@@ -569,9 +569,10 @@ string`) now get the union return type. The mobile app passes a string token, so
     #27, the bad-id 404s and the 400 body, merge with it at go-live, as agreed with the code owner,
     the user, 2026-11-06); the
     credentialed-CORS review below; the Heroku config vars from #295 (`VITE_SENTRY_DSN`,
-    `WORKSPACE_CSP_REPORT_URI`; ✅ set, the user said 2026-11-25, with `VITE_MAPTILER_KEY`, `VITE_NREL_KEY`, `WORKSPACE_CSP_ENFORCE=0`); run `import_forecast_zones` first or clear the
-    `forecast_zone_for:` cache keys after (see "Production deploy step for the place
-    endpoints" below).
+    `WORKSPACE_CSP_REPORT_URI`; ✅ set, the user said 2026-11-25, with `VITE_MAPTILER_KEY`, `VITE_NREL_KEY`, `WORKSPACE_CSP_ENFORCE=0`); the forecast zones: ✅ not needed (2026-11-28, the post-deploy
+    dry run: all 3 `custom` zones were already on production, from geometry in production since
+    July, and the 24-hour `forecast_zone_for:` cache had turned over since the deploy; the user
+    skipped the apply, see `POST_DEPLOY.md` step 4).
   - **MapTiler key** (step 5 spec 1, 2026-11-11): confirm `VITE_MAPTILER_KEY` reaches
     sjvair.com's Heroku build of the dashboard, and that the key's domain restriction covers
     `/workspace/`. Without it, every Map widget says the map is unavailable.
@@ -796,13 +797,6 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   for it. The server stores unknown values as received and logs them. **Revisit when** the
   ingest log shows the new value: add the level in sjvair.com `camp/apps/forecasts/scales.py`.
   Meanwhile the Forecast strip shows the feed's text (step 4 spec 4, 2026-11-08).
-
-- **Production deploy step for the place endpoints.** _Deferred 2026-11-03 (step 3 spec 1)._
-  `forecasts/place/` caches its zone answers for 24 hours, so a place resolved before the 3
-  `custom` forecast zones exist keeps its answer after they are imported. Run
-  `import_forecast_zones` before deploying, or clear the `forecast_zone_for:` cache keys
-  after the import. **Revisit when** shipping sjvair.com `develop` to production (with the
-  "everything ready" deploy above).
 
 - **The dashboard needs sjvair.com #351 deployed first.** _Noted 2026-11-22 (step 5 spec 7c)._
   The dashboard pins `@sjvair/sdk` `5.0.0-beta.17`, whose `RegionsMeta` throws when
