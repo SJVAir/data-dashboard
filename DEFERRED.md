@@ -595,7 +595,16 @@ string`) now get the union return type. The mobile app passes a string token, so
     1. **Deploy** away from :40–:50 and with no `SummaryBackfillJob` running. The release phase runs
        `summaries/0007_summary_peaks`, which sets `lock_timeout` to 10 s, so a blocked migration fails the release fast; rerun
        it at a quiet time.
-    2. _Not done yet: a read-only production check on 2026-11-26 (with the user's yes, cache bypassed) still found Fresno – Garland's O3 hourly at 2026-09-24 17:00 PT = -999.0._ **AirNow -999 hours already stored** (found 2026-11-09): the importer has skipped AirNow's -999 missing-value code
+    2. _Not done yet: a read-only production check on 2026-11-26 (with the user's yes, cache bypassed) still found Fresno – Garland's O3 hourly at 2026-09-24 17:00 PT = -999.0._
+       _**Deferred 2026-11-28 (the user):** the post-deploy `airnow-scan` found 1,823 −999 hours in 32 AirNow monitors,
+       2022-01-26 → 2026-10-21. The `airnow-fix` step as written would re-import every valley AirNow monitor and rebuild
+       the 32 monitors and all their regions over the whole ~5 years, far more load than the sparse damage needs. Not
+       applied. A sjvair.com session reworks it to fix only the affected days and the periods above them, with the CIMIS
+       fix's load rules (`prompt-sjvaircom-airnow-999-targeted.txt`). **Why deferred:** that session reuses the
+       `restamp_cimis` load fix's `rebuild_summaries` measurements and pattern; the hours have been there since 2022, so
+       a day's wait costs nothing. **Revisit when** the `restamp_cimis` load-fix PR (session `sjvair-com-cb`) is merged:
+       start the AirNow session then. The summaries repair (POST_DEPLOY steps 7–9) waits for this fix and the CIMIS one._
+       **AirNow -999 hours already stored** (found 2026-11-09): the importer has skipped AirNow's -999 missing-value code
        since sjvair.com a7507e9d (2026-10-22, already on `main`), but earlier hours stay. Public data from www.sjvair.com
        showed an O3 hourly summary of -999 (count 1, `is_complete` true) for Fresno – Garland at 2026-09-24 17:00 PT (spec 5
        session, one read-only pull, with the user's yes). Run `backfill_airnow` (scoped) over the -999 range, then rebuild
