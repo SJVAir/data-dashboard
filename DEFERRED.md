@@ -746,8 +746,8 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
        after its :50 run" warnings.
 
     Known leftovers: an hour where every monitor's health score is 0 correctly gets no region
-    row, and `--region-hours` keeps listing it (fix open as sjvair.com #357, 2026-12-01: those
-    hours move to a new `region hour skipped:` line). Retired regions need `--region=<pk>`, since
+    row, and `--region-hours` keeps listing it (fixed by sjvair.com #357, merged and deployed
+    2026-12-01: those hours move to a new `region hour skipped:` line). Retired regions need `--region=<pk>`, since
     `--region-type` covers current regions only. Misaligned rows of unfinished periods (such
     as the current year's) are deleted and come back at the scheduled rollup.
 
@@ -776,12 +776,6 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
     in #357. Revisit if a widget shows a region hour present for one pollutant and absent for
     another while the monitors reported both.
 
-    **#357 is open, not merged (the user, 2026-12-01).** Until it merges, production's
-    `--region-hours` lists weighted-0 hours, and the fill recomputes them without writing rows
-    (tract since 2026-06-14: about 680,000 hours, roughly 2 hours of work). Its worktree
-    `sjvair.com/.worktrees/region-hours-weighted-zero` and branch
-    `fix/region-hours-weighted-zero` (local and origin) stay until it is merged or closed.
-    Revisit before the tract, zip code and mtrs `--region-hours` applies.
 
     **How the list grows until the deploy:**
     - Skipped region hours: about every hour the old code's region job starts late.
