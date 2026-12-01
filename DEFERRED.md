@@ -746,9 +746,29 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
        after its :50 run" warnings.
 
     Known leftovers: an hour where every monitor's health score is 0 correctly gets no region
-    row, and `--region-hours` keeps listing it. Retired regions need `--region=<pk>`, since
+    row, and `--region-hours` keeps listing it (fix open as sjvair.com #357, 2026-12-01: those
+    hours move to a new `region hour skipped:` line). Retired regions need `--region=<pk>`, since
     `--region-type` covers current regions only. Misaligned rows of unfinished periods (such
     as the current year's) are deleted and come back at the scheduled rollup.
+
+    **Real region-hour gaps (out of #357's scope; sjvair-com-72, read-only, 2026-12-01).**
+    Production tract weeks show 6 real gaps a week in July 2025 and 366–671 a week in mid-2026.
+    The fill writes them, but nothing stops new ones. Late readings alone can't cause them:
+    only the :45 parent writes hourly monitor rows, and it never re-runs an hour. The likely
+    causes:
+    1. Before #305, a region job started late summarized the next hour, so the hour was never
+       written for any region. #305 fixes this for starts less than 60 minutes late.
+    2. Membership changed after the hour was written: an AirGradient position set later (the
+       nightly 23:03 UTC update, or never), or a tract boundary or import added afterwards.
+       This fits whole weeks on 1–2-monitor tracts.
+    3. A small race: region children (priority 90) can be dequeued while monitor children
+       (100) still run on other workers.
+    4. `rebuild_summaries --monitors-only` run without the `--regions-only` follow-up.
+
+    `check_summary_integrity` flags only hours where every region is missing, so single-region
+    gaps go unflagged. Why deferred: #357 is only the dry-run noise fix. Revisit after the
+    region `--region-hours` applies, with a read-only production check of the 2026-07-05 Merced
+    tracts: does the gap end at a 23:00 UTC boundary, or at the Region or Boundary created date?
 
     **How the list grows until the deploy:**
     - Skipped region hours: about every hour the old code's region job starts late.
