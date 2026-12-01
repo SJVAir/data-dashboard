@@ -770,6 +770,19 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
     region `--region-hours` applies, with a read-only production check of the 2026-07-05 Merced
     tracts: does the gap end at a 23:00 UTC boundary, or at the Region or Boundary created date?
 
+    **Region hours missing one entry type (the user's call, 2026-12-01).** `--region-hours`
+    counts a region hour as missing only when it has no row of any type. An hour that has some
+    entry types but is missing another is out of scope. Why: the user kept the any-row rule
+    in #357. Revisit if a widget shows a region hour present for one pollutant and absent for
+    another while the monitors reported both.
+
+    **#357 is open, not merged (the user, 2026-12-01).** Until it merges, production's
+    `--region-hours` lists weighted-0 hours, and the fill recomputes them without writing rows
+    (tract since 2026-06-14: about 680,000 hours, roughly 2 hours of work). Its worktree
+    `sjvair.com/.worktrees/region-hours-weighted-zero` and branch
+    `fix/region-hours-weighted-zero` (local and origin) stay until it is merged or closed.
+    Revisit before the tract, zip code and mtrs `--region-hours` applies.
+
     **How the list grows until the deploy:**
     - Skipped region hours: about every hour the old code's region job starts late.
     - #301's late months, quarters and seasons: each period the old schedule misses.
