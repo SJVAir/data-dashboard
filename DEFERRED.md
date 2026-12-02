@@ -776,7 +776,6 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
     in #357. Revisit if a widget shows a region hour present for one pollutant and absent for
     another while the monitors reported both.
 
-
     **How the list grows until the deploy:**
     - Skipped region hours: about every hour the old code's region job starts late.
     - #301's late months, quarters and seasons: each period the old schedule misses.
