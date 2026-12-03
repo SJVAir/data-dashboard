@@ -1993,6 +1993,16 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   rule. The Data Portal gives a place its weather through the nearby-stations list
   (`monitors/weather/place/`) and one station's summaries. **Revisit when** a place needs one
   blended weather value instead of a station's.
+- **sjvair.com: CIMIS ETr is never stored.** _Deferred 2026-12-02 (the user; found in the production
+  `cimis-restamp` dry run)._ ETr (alfalfa reference evapotranspiration, `HlyAsceEtr`) is meant to be
+  saved like ETo: the CIMIS model maps it with `'summarize': True`, it has an entry model, the meta
+  catalog lists it (bar chart, sum rollup), and the import requests `hly-asce-etr`. But all 23 stations
+  hold 0 `etr` rows, on production and the local stack. The import's `readings()` skips an item without
+  an error when the record lacks it, CIMIS flags it unavailable (`Qc` `N`) or its value is empty, so the
+  guess (not checked) is that CIMIS's hourly answers carry no usable `HlyAsceEtr`. Why deferred: it
+  touches no air-quality data or post-deploy repair. To do: look at a raw CIMIS hourly response for
+  `HlyAsceEtr`, then fix the import or drop ETr from the CIMIS config and the catalog. **Revisit when**
+  sjvair.com next works on CIMIS, or before the dashboard offers ETr as a dataset.
 - **Wind direction summaries (circular mean).** _Deferred 2026-11-05 (Data Portal layers, the
   user)._ `winddirection` stays raw: averaging angles is wrong. A circular mean (and perhaps a
   prevailing-direction stat) would need its own aggregation. **Revisit when** a chart or the
