@@ -28,6 +28,7 @@
 <DropdownMenu.Root>
 	<DropdownMenu.Trigger
 		aria-label={m.help_menu()}
+		data-tour="help"
 		class={cn(buttonVariants({ variant: "ghost", size: "icon" }))}
 	>
 		<CircleQuestionMark aria-hidden="true" />

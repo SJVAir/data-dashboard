@@ -10,6 +10,8 @@ import type { AppContext } from "$lib/store/app.svelte";
 import { STARTER_ID } from "$lib/starter/starter";
 import { chartType } from "$lib/widgets/chart";
 import { registerWidgetType, type Addable, type WidgetType } from "$lib/widgets/registry";
+import { onTour } from "$lib/tour/signals";
+import type { TourEvent } from "$lib/tour/events";
 import { navigate } from "../../router";
 import { addWidget, startGetData, dashboardActions } from "./dashboard";
 import { isDisabled } from "./types";
@@ -117,6 +119,19 @@ describe("Add widget", () => {
 			release(DATA);
 			await again;
 			expect(apply).toHaveBeenCalledTimes(2);
+		});
+
+		it("direct add emits widget-added direct, with the new widget's id", async () => {
+			const { a, apply } = appOn("d1");
+			const seen: TourEvent[] = [];
+			const stop = onTour((event) => seen.push(event));
+			const done = addWidget(a, "slow");
+			expect(seen).toEqual([]);
+			release(DATA);
+			await done;
+			stop();
+			const widgetId = apply.mock.calls[0][0].widget.id;
+			expect(seen).toEqual([{ kind: "widget-added", via: "direct", widgetId }]);
 		});
 
 		it("another type's Add proceeds while one waits", async () => {

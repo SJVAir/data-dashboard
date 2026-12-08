@@ -18,6 +18,8 @@ import { createMemoryPlatform } from "$lib/platform/memory";
 import { blankDashboard, STARTER_ID, starterTemplate } from "$lib/starter/starter";
 import { getMetadata } from "$lib/data";
 import { APP_CONTEXT_KEY, LAST_OPENED_KEY, initApp, type AppContext } from "$lib/store/app.svelte";
+import { onTour } from "$lib/tour/signals";
+import type { TourEvent } from "$lib/tour/events";
 import { createMemoryTabHub } from "$lib/store/tab-channel";
 import { animationsSettled } from "../test/animations";
 import { openSection } from "../test/sections";
@@ -164,6 +166,20 @@ test("Add to the dashboard you came from: lands there with the widget focused an
 	await userEvent.keyboard("{Control>}z{/Control}");
 	expect(app.current.session!.doc.body.widgets).toEqual([]);
 	expect(app.current.session!.canUndo).toBe(false);
+});
+
+test("emits widget-added after a successful add", async () => {
+	const seen: TourEvent[] = [];
+	const stop = onTour((event) => seen.push(event));
+	try {
+		const app = await appAt(fromDashboard, ["Home", "School"]);
+		expect(seen).toEqual([]);
+		await addButton("Home").click();
+		const { widget } = await landed(app, "d1");
+		expect(seen).toEqual([{ kind: "widget-added", via: "portal", widgetId: widget.id }]);
+	} finally {
+		stop();
+	}
 });
 
 test("from /data the target is the last-opened dashboard; the menu lists the others and New dashboard", async () => {

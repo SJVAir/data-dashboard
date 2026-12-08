@@ -20,11 +20,15 @@
 
 <!-- The types that can be added (in registration order); until one registers, nothing can be, so it's disabled. -->
 <DropdownMenu.Root>
-	<DropdownMenu.Trigger class={buttonVariants({ variant })} disabled={types.length === 0}>
+	<DropdownMenu.Trigger
+		class={buttonVariants({ variant })}
+		data-tour="add-widget"
+		disabled={types.length === 0}
+	>
 		<Plus aria-hidden="true" />
 		{m.add_widget()}
 	</DropdownMenu.Trigger>
-	<DropdownMenu.Content align="start" class="min-w-48">
+	<DropdownMenu.Content align="start" class="min-w-48" data-tour="add-widget-menu">
 		{#each types as { type, run } (type.type)}
 			<DropdownMenu.Item onSelect={run}>
 				<type.icon aria-hidden="true" />

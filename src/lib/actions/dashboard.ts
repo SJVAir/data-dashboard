@@ -22,6 +22,7 @@ import {
 } from "$lib/components/dialogs/lazy.svelte";
 import { afterMenuClose } from "$lib/components/menu/menu-state.svelte";
 import type { ChosenPlace } from "$lib/data/schema";
+import { emitTour } from "$lib/tour/signals";
 import { barShowsPlace, placesToReplace } from "$lib/places/replace";
 import { sameRef } from "$lib/places/types";
 import { starterSource } from "$lib/starter/source";
@@ -165,6 +166,7 @@ function placeAdded(app: AppContext, widgetType: WidgetType, type: string, added
 		widget,
 		index: widgets.length
 	});
+	emitTour({ kind: "widget-added", via: "direct", widgetId: widget.id });
 	const onAdded = widgetType.onAdded;
 	if (!onAdded) return;
 	// On the starter the edit lands in its copy once the hand-off resolves (the copy is current
@@ -424,6 +426,15 @@ async function deleteDashboard(app: AppContext, id?: string): Promise<void> {
 }
 
 /**
+ * The open dashboard's menu offers "Change place…": it can be edited and a widget shows the bar's
+ * place (the bar itself, closed or not). The welcome tour points at the menu on this condition.
+ */
+export function offersChangePlace(app: AppContext): boolean {
+	const { session } = app.current;
+	return !!session && session.readOnly === false && barShowsPlace(session.doc);
+}
+
+/**
  * The dashboard's actions; provided on the dashboard, listed in the picker, and on the list's
  * rows (with that row's dashboard `id`, which the manage actions then work on instead of the
  * current dashboard).
@@ -488,7 +499,7 @@ export function dashboardActions(app: AppContext, id?: string): MenuProvider {
 			},
 			// The open dashboard's place bar, closed or not, while a widget shows its place (as the bar
 			// itself): what its "Change place" does.
-			...(id === undefined && !locked && session && barShowsPlace(session.doc)
+			...(id === undefined && offersChangePlace(app)
 				? [
 						{
 							id: "change-place",

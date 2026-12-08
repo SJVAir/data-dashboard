@@ -2,6 +2,7 @@
 	import { onDestroy, onMount, untrack } from "svelte";
 	import { toast } from "svelte-sonner";
 	import { blockNavigation } from "sv-router";
+	import { emitTour } from "$lib/tour/signals";
 	import { addFromDraft, addTargets, landedIn } from "$lib/get-data/add";
 	import DiscardDialog from "$lib/get-data/DiscardDialog.svelte";
 	import { flushDraft, loadDraft, type Draft } from "$lib/get-data/draft.svelte";
@@ -204,6 +205,7 @@
 		if (!handOff) flushDraft();
 		// Added: the page goes without asking.
 		requestFocus({ kind: "added", id: added.widgetId });
+		emitTour({ kind: "widget-added", via: "portal", widgetId: added.widgetId });
 		// Still busy until the page has gone, so a second click can't add another.
 		try {
 			if (
@@ -326,6 +328,7 @@
 		<h1
 			bind:this={heading}
 			id="get-data-heading"
+			data-tour="portal-heading"
 			tabindex="-1"
 			class="text-primary px-(--grid-gap) pt-(--grid-gap) text-lg font-semibold outline-none"
 		>

@@ -31,6 +31,7 @@
 <div class="flex min-w-0">
 	<Button
 		class="min-w-0 rounded-r-none"
+		data-tour="portal-add"
 		disabled={busy}
 		aria-describedby={describedby}
 		onclick={() => onadd(selected.id)}

@@ -56,6 +56,7 @@
 	{#if ondownload}
 		<Button
 			variant="outline"
+			data-tour="portal-download"
 			disabled={downloading || !!blocked}
 			aria-describedby={describedBy}
 			onclick={ondownload}
@@ -64,7 +65,12 @@
 		</Button>
 	{/if}
 	{#if onsave}
-		<Button disabled={!!blocked} aria-describedby={describedBy} onclick={onsave}>
+		<Button
+			data-tour="portal-save"
+			disabled={!!blocked}
+			aria-describedby={describedBy}
+			onclick={onsave}
+		>
 			{m.get_data_save()}
 		</Button>
 	{:else if add}

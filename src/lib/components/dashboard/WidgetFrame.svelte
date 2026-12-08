@@ -682,6 +682,7 @@
 				: "shadow-card")
 	]}
 	data-picked-up={pickedUp ? "" : undefined}
+	data-tour-widget={widget.id}
 	data-added={added ? "" : undefined}
 	{inert}
 	onkeydown={trapTab}
@@ -756,6 +757,7 @@
 				variant="ghost"
 				size="icon-sm"
 				aria-label={m.widget_menu({ title })}
+				data-tour="widget-menu"
 				onclick={() => more && openMenuFor(more, { widgetId: widget.id })}
 			>
 				<Ellipsis aria-hidden="true" />
