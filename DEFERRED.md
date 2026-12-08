@@ -3724,6 +3724,12 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   signing in on another browser offers the tour again there. **Why deferred:** preferences
   aren't synced at all yet ("Server-synced preferences" above); per-space flags would offer it
   again after every sign-in or sign-out. **Revisit with** server-synced preferences.
+- **Test gap: the "How do I…" bold-names E2E is long and brittle.** _Deferred 2026-12-08 (welcome
+  tour final review)._ `e2e/how-do-i.spec.ts` ("every bold name in every answer is on a page or
+  menu it names") walks many pages and menus, depends on two `goBack` calls, and matches exact
+  picker names. **Why deferred:** it's the only check that every bold name in an answer exists in
+  the UI, which is worth its length; splitting it now would only move the same steps around.
+  **Revisit if** it flakes in CI (split it per answer, or give the pages it visits direct URLs).
 - **A tour of Analysis.** _Deferred 2026-12-08 (welcome tour brainstorm)._ The welcome tour covers
   the dashboard and the Data Portal. **Why deferred:** Analysis (Release 3) isn't built.
   **Revisit when** the Analysis view ships (add a chapter on the same step engine, and its
