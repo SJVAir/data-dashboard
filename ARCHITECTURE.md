@@ -156,6 +156,85 @@ Decided 2026-09-28. The dashboard a first-time visitor sees (not a blank page):
   (a 211–238 ms task) before anything scrolled near. Until it loads, the frame's title reads the
   type label "Map" (see `DEFERRED.md`).
 
+### Welcome tour and "How do I…"
+
+Decided and built 2026-12-08 (`docs/superpowers/specs/2026-12-08-welcome-tour-design.md`). It
+answers two needs: people feel **safe to try things**, and they can **find the button**.
+
+- **One tour in two chapters, started only from an offer.** Chapter 1 ("Getting around") has up to
+  five stops on the dashboard (the picker, Change place, a widget's menu, Undo, Help) and ends by
+  offering chapter 2 (**Show me** / **Not now**). Chapter 2 ("Adding a widget") waits for the
+  person to press the real buttons and follows them from the dashboard into the Data Portal and
+  back to the new widget. A viewer flow runs on share links, and a Data Portal flow (Next/Back
+  stops, nothing to press) runs from the portal's own card. A stop whose target isn't on screen is
+  skipped, and the step count counts only the stops shown. Steps are data (`src/lib/tour/flows.ts`);
+  one engine (`engine.ts`) runs every flow, and `TourRunner` follows the person.
+- **Hooks, not selectors on text.** Each target is a `data-tour="…"` attribute on the real control
+  (`targets.ts`); the widget a chapter 2 add produced is `data-tour-widget`. A browser test checks
+  every hook exists where its step expects it. `dashboard-menu` is set only on a dashboard menu
+  that offers **Change place…**, and is the fallback for the Change place stop when the bar is
+  closed.
+- **Built on bits-ui.** Each stop is a non-modal Popover pinned to its target (`customAnchor`, no
+  focus trap, outside clicks ignored), and a bottom sheet on phones, where the target is scrolled
+  above the sheet. The highlight is an outline ring from the focus-ring token, not an overlay (an
+  overlay would read as modal). No tour library: driver.js was passed over (its popovers aren't
+  accessible as shipped), Shepherd and Intro.js are AGPL.
+- **Offer cards, never by themselves.** A small `position: fixed` region card (bottom-right, a sheet
+  on phones) shows after the grid's first frame and idle, so the welcome Note's LCP is untouched.
+  It doesn't take focus, is announced once per page load that shows it (it isn't announced again
+  after hiding for a toast, dialog or fullscreen), and waits while a toast, dialog or fullscreen
+  widget is up. **No thanks**, the close button, finishing chapter 1 and ending the tour all answer
+  it; **ignored, it stops after 3 visits** (a visit is a page load that showed it). The dashboard
+  card's buttons are **No thanks** and **Start tour**; the Data Portal's own card says **Take a
+  look**. After **Make a copy** from a share link, a copy card offers chapter 2 unless it was done.
+  Reaching chapter 2's portal stops marks the Data Portal offer answered.
+- **"Seen" is per device, not per space.** `platform.tour` (`TourFlags`: three offers with
+  `answered` and `shown` 0–3, and `chapter2Done`) is a small synchronous setting beside
+  `DisplayPreferences`; the web version is one `localStorage` key (`sjvair-workspace:tour`),
+  read as fresh when invalid. Signing out doesn't reset it, **Clear browser data** does (it
+  removes every app key), and Help → **Take the tour** always works. Nothing else is stored: no
+  step reached, no timestamps, no telemetry of who took or finished the tour. Server-synced flags
+  are in `DEFERRED.md`.
+- **The tour is held in memory.** Crossing routes keeps its state in app memory, not the URL or a
+  document, so a reload ends it quietly. Edits are ordinary `applyChange` edits (undo, autosave,
+  the starter's `copyStarter` hand-off and its toast); the tour adds no change kinds.
+- **Wandering off pauses, it doesn't lose.** Another route, Cancel in the Data Portal, or closing
+  the Add widget menu without choosing shows "You've left the tour's path." with **Resume** (back
+  to the last stop that fits where the person is) and **End tour**. A dialog the person opened
+  pauses the tour until it closes. A target gone for good skips its stop.
+- **Escape order.** An open menu or dialog takes the first Escape; a **fullscreen widget takes
+  the first Escape too** (the tour waits while one is open), and the next Escape ends the tour.
+  Ending returns focus to the current target, or to where it was when the tour started.
+- **Accessibility.** Each stop is a non-modal `role="dialog"` named by its heading, with "Step N
+  of M". An explaining stop focuses its heading; a waiting stop (and the new widget's stop, whose
+  widget the add flow already focused) leaves focus on the target, attaches the text as its
+  description for the stop's length, and announces it once. Nothing is timed. Reduced motion
+  removes smooth scrolling and the popover slide. axe checks cover a stop and the offer card in
+  light and dark, desktop and phone. Screen-reader behaviour (NVDA with Firefox, VoiceOver with
+  Safari) is a hand check.
+- **Button names come from the buttons' own messages.** A stop or answer is a Markdown message
+  with parameters, filled by `withNames` (`src/lib/help/markdown-params.ts`) from the very
+  message the button uses (`m.add_widget`, `m.undo`, …), escaped and rendered bold through the
+  Notes renderer with raw HTML off: no `{@html}`, and a translation can't name a button
+  differently from the button. The same holds for section names (**When**, **Where**, **What**)
+  and "Use my location" in the answers, and for the Data Portal's last stop, which names whichever
+  button the action bar shows: **Add to {name}**, or **Save changes** when it was opened on a
+  widget, plus **Download CSV** only when shown (the Map has none). The welcome Note's new line
+  pointing to Help → Take the tour uses the same rule, and stays a `{ message }` reference.
+- **Help.** **Take the tour** (the viewer tour on a share link), **How do I add a widget?**
+  (hidden for viewers) and **How do I…** sit above the theme group. From a page that isn't a
+  dashboard, the first two go home (the last-opened dashboard or the starter) and start there.
+  The list (`src/lib/help/`) is a lazy dialog, a full-height sheet on phones: a search field
+  filters 14 questions in three groups (a question and its steps are searched), each a disclosure
+  with numbered steps naming the real buttons, and "Add a widget" ends with **Show me**.
+- **Size.** The offer check, Help items and `tourState` are in the initial chunk; the engine, the
+  runner, the cards and the list with its messages are lazy. The initial bundle is 220.6 KB
+  compressed (budget 250 KB). Lighthouse on the starter (the E2E fakes, mobile preset) is within
+  noise of the build before the tour: see `docs/reference/lighthouse-2026-11-23.md` and the
+  "startup chain" entry in `DEFERRED.md`.
+- **"Clear my data" is "Clear browser data…"** (the dialog: "Clear browser data?"): it only ever
+  cleared this browser, and it's how the offer cards come back.
+
 ### Data Portal (formerly Get data, the Data Explorer and the Widget Creation view)
 
 **Built in step 4 spec 3 as "Get data"** (renamed from the Data Explorer by the user,

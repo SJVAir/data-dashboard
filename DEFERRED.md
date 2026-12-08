@@ -2789,6 +2789,13 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   up front again: the 2026-11-23 "Map fetched up front" numbers are the ones that apply; re-measure
   at the revisit. **Revisit** shortly after launch (the user, 2026-11-23: launch doesn't wait for
   it; it was "at go-live").
+  _Looked at 2026-12-08 (the welcome tour, on the E2E fakes, DevTools throttling, median of 3;
+  gzip / uncompressed):_ first visit LCP 5.53 s / 9.43 s, saved dashboard 5.43 s / 8.96 s, CLS
+  0.109, with the tour; 5.44 s / 9.26 s and 5.30 s / 8.89 s, CLS 0.109, on the same day without
+  it (`237ffac`). The tour adds about 0.1 to 0.2 s of LCP (1 to 3%, near the run-to-run spread; TBT
+  was lower, 372 and 332 ms against 536 and 499 ms gzipped) and 5 KB of script. The 2026-11-23
+  "Map fetched up front" numbers (5.37 s / 9.14 s, CLS 0.055) are older: the starter's layout
+  changed since, which is why CLS doubled before the tour. LCP still misses 2.5 s, as it did.
 
 - **Additional widget types.** _Deferred 2026-09-23 (IDEA.md Q8)._ Brainstormed but not in
   the first-release widget set (see `ARCHITECTURE.md` → "Widget catalog"). **Revisit
