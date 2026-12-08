@@ -54,7 +54,8 @@ export interface Tour {
  * - `next` and `back` skip stops that don't fit and never cross into another route: Next before a
  *   stop on another route stays put (that crossing is a waiting stop's event). Next does nothing
  *   on a waiting stop, and ends the tour after the last stop. Only that and `end()` end a tour
- *   (and `resume` with nothing that fits, and a portal add with no new-widget stop).
+ *   (and `resume` with nothing that fits, a portal add with no new-widget stop, and Make a copy
+ *   in the viewer tour).
  * - `handle` decides from the event alone (a `route` event's own route), never from `env`.
  * - A "direct-added" stop is a branch off the main path, reached only by a direct add; it isn't
  *   counted on the main path, and Next from it ends the tour.
@@ -195,6 +196,10 @@ export function createTour(flow: FlowId, flows: Record<FlowId, StepDef[]> = FLOW
 				if (def.waitsFor === "widget-added") return advance(findAfter(at, () => true));
 				return;
 			}
+
+			// Make a copy is the viewer tour's way out: the person did what it showed them, so it
+			// ends as Done does (the host then offers chapter 2 on the copy).
+			if (event.kind === "copy-made" && flow === "viewer") return end();
 
 			if (event.kind === "route") {
 				// Only a crossing to another kind of route (the portal) is the awaited move.

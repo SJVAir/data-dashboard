@@ -275,6 +275,24 @@ test.describe("the viewer tour", () => {
 		await expect(viewer).toHaveURL(/\/workspace\/dashboards\/[0-9a-f-]{36}$/);
 		await expect(offer(viewer, "This copy is yours")).toBeVisible();
 	});
+
+	test("Make a copy at the Make a copy stop ends the tour quietly and offers chapter 2", async ({
+		page,
+		documentsServer
+	}) => {
+		const viewer = await viewerPage(page, documentsServer);
+		await offer(viewer).getByRole("button", { name: "Start tour" }).click();
+		await expectStop(viewer, "A shared dashboard");
+		await next(viewer, "A widget's menu");
+		await next(viewer, "Make a copy");
+		await viewer.getByRole("button", { name: "Make a copy" }).click();
+		await expect(viewer).toHaveURL(/\/workspace\/dashboards\/[0-9a-f-]{36}$/);
+		await expect(offer(viewer, "This copy is yours")).toBeVisible();
+		await expect(stop(viewer)).toHaveCount(0);
+		await expect(viewer.getByText("You've left the tour's path.")).toHaveCount(0);
+		await expect(viewer.getByText("Tour ended.", { exact: false })).toHaveCount(0);
+		expect(await storedFlags(viewer)).toMatchObject({ dashboardOffer: { answered: true } });
+	});
 });
 
 test.describe("phone", () => {

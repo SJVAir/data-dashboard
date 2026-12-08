@@ -125,6 +125,19 @@ describe("the step engine", () => {
 		expect(c2.canBack(portal)).toBe(false);
 	});
 
+	test("the viewer tour ends quietly when the person makes a copy", () => {
+		const viewer = createTour("viewer");
+		const shared = env("shared", ["shared-heading", "widget-menu", "make-copy", "help"]);
+		viewer.next(shared);
+		viewer.next(shared);
+		expect(viewer.stop(shared)?.id).toBe("v-copy");
+		viewer.handle({ kind: "copy-made" }, shared);
+		expect(viewer.status()).toBe("ended");
+		// The route change to the copy that follows doesn't bring it back as paused.
+		viewer.handle({ kind: "route", route: "dashboard" }, env("dashboard", DASHBOARD_ALL));
+		expect(viewer.status()).toBe("ended");
+	});
+
 	test("a waiting stop advances only on its event", () => {
 		const tour = createTour("chapter2", CHAPTER2);
 		const e = env("dashboard", DASHBOARD_ALL);
