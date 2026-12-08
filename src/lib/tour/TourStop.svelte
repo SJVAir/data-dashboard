@@ -17,13 +17,16 @@
 	/**
 	 * One stop of a tour: a non-modal dialog pinned to its target (a bottom sheet on phones).
 	 * `anchor` is the stop's target, or the Help button while paused (`stop` is then unused and
-	 * may be null). `canBack` defaults to "not the first stop".
+	 * may be null); with no anchor (paused, Help not found) it's a sheet on every width.
+	 * `canBack` defaults to "not the first stop". `restored`: this stop was shown before a wait
+	 * (a dialog or fullscreen), so it doesn't scroll, take focus or announce again.
 	 */
 	let {
 		stop,
 		anchor,
 		status,
 		canBack,
+		restored = false,
 		onnext,
 		onback,
 		onend,
@@ -33,9 +36,10 @@
 		ontryagain
 	}: {
 		stop: Stop | null;
-		anchor: HTMLElement;
+		anchor: HTMLElement | null;
 		status: TourStatus;
 		canBack?: boolean;
+		restored?: boolean;
 		onnext: () => void;
 		onback: () => void;
 		onend: () => void;
@@ -67,8 +71,8 @@
 	// The target is ringed (and, when described, gets the stop's body as its description) while
 	// the stop shows. The paused state's Help button isn't a target.
 	$effect(() => {
-		if (paused) return;
 		const el = anchor;
+		if (paused || !el) return;
 		const describe = describes;
 		el.setAttribute("data-tour-active", "");
 		const previous = el.getAttribute("aria-describedby");
@@ -85,13 +89,13 @@
 	// height is the target's scroll margin while it scrolls, and a spacer as tall as the sheet ends
 	// the page, so a target at the very bottom can still scroll clear of it.
 	let sheetHeight = $state(0);
-	let scrolledFor: string | null = null;
+	let scrolledFor: string | null = untrack(() => (restored ? key : null));
 	$effect(() => {
 		const k = key;
 		const el = anchor;
 		const onPhone = phone.current;
 		const height = sheetHeight;
-		if (onPhone && height === 0) return;
+		if (!el || (onPhone && height === 0)) return;
 		untrack(() => {
 			if (scrolledFor === k) return;
 			scrolledFor = k;
@@ -109,12 +113,12 @@
 
 	// Focus once per stop: an explaining stop focuses its heading; a describing stop focuses the
 	// target (unless focus is already in it) and is announced once.
-	let focusedFor: string | null = null;
+	let focusedFor: string | null = untrack(() => (restored ? key : null));
 	$effect(() => {
 		const k = key;
 		const h = heading;
 		const el = anchor;
-		if (!describes && !h) return;
+		if (describes ? !el : !h) return;
 		untrack(() => {
 			if (focusedFor === k) return;
 			focusedFor = k;
@@ -122,7 +126,7 @@
 				h!.focus({ preventScroll: true });
 				return;
 			}
-			if (shown!.waits && !el.contains(document.activeElement)) el.focus({ preventScroll: true });
+			if (shown!.waits && !el!.contains(document.activeElement)) el!.focus({ preventScroll: true });
 			announce(m.tour_announce({ title: shown!.title, body: plainText(shown!.body) }));
 		});
 	});
@@ -179,7 +183,7 @@
 <!-- Not modal (no aria-modal, no focus trap, no overlay): the page stays usable, since chapter 2
 needs the person to press real controls. Outside clicks don't close it; Escape is the runner's (this
 layer only defers to any other menu or dialog, so they take Escape first). -->
-{#if phone.current}
+{#if phone.current || !anchor}
 	<div aria-hidden="true" data-tour-spacer style:height="{sheetHeight}px"></div>
 	<div
 		bind:offsetHeight={sheetHeight}
@@ -193,7 +197,7 @@ layer only defers to any other menu or dialog, so they take Escape first). -->
 {:else}
 	<Popover.Root open={true}>
 		<Popover.Content
-			customAnchor={anchor}
+			customAnchor={anchor!}
 			trapFocus={false}
 			interactOutsideBehavior="ignore"
 			escapeKeydownBehavior="defer-otherwise-ignore"

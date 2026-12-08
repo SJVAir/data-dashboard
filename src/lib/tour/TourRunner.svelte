@@ -2,6 +2,7 @@
 	import { onMount, untrack } from "svelte";
 	import { on } from "svelte/events";
 	import { announce } from "$lib/a11y/announcer.svelte";
+	import { fullscreenOpen } from "$lib/layout/fullscreen-view.svelte";
 	import { m } from "$lib/paraglide/messages.js";
 	import { useApp } from "$lib/store/app.svelte";
 	import { isActive, route } from "../../router";
@@ -41,6 +42,17 @@
 	let anchor = $state.raw<HTMLElement | null>(null);
 	let paused = $state(false);
 	let canBack = $state(false);
+	/** Whether a stop (or the paused state) is on screen. */
+	let showing = $state(false);
+	/**
+	 * The stop showing now is the one shown before a wait (a dialog or fullscreen): it doesn't take
+	 * focus or announce again.
+	 */
+	let restored = $state(false);
+	/** The last shown stop's key (`TourStop`'s: id and step, or "paused"). */
+	let lastKey: string | null = null;
+	/** The last stop's target (the paused state's fallback anchor if Help isn't found). */
+	let lastTarget: HTMLElement | null = null;
 	let pauseTimer: ReturnType<typeof setTimeout> | undefined;
 
 	function routeKind(): RouteKind {
@@ -80,8 +92,12 @@
 		};
 	}
 
-	/** A dialog the person opened is up (not the stop): the tour waits until it closes. */
-	function dialogOpen(): boolean {
+	/**
+	 * A dialog the person opened is up (not the stop), or a widget is fullscreen (it keeps Tab
+	 * inside itself and takes the first Escape): the tour waits until it closes.
+	 */
+	function waiting(): boolean {
+		if (fullscreenOpen()) return true;
 		return !!document.querySelector(
 			'[role="dialog"][data-state="open"]:not([data-tour-stop]), [role="alertdialog"][data-state="open"]'
 		);
@@ -147,20 +163,31 @@
 		const e = env();
 		let nextStop: Stop | null = null;
 		let nextAnchor: HTMLElement | null = null;
-		if (dialogOpen()) {
-			// Wait: nothing shows until the person's dialog closes.
+		let nextShowing = false;
+		if (waiting()) {
+			// Nothing shows until the person's dialog (or the fullscreen widget) closes.
 		} else if (paused) {
+			// Pinned to Help; else the last stop's target; else a sheet with no anchor.
 			nextStop = stop;
-			nextAnchor = find("help");
+			nextAnchor = find("help") ?? (lastTarget?.isConnected ? lastTarget : null);
+			nextShowing = true;
 		} else if (status === "running") {
 			// Null while running: the page isn't ready yet; a later change shows it.
 			nextStop = tour.stop(e);
 			nextAnchor = nextStop ? find(nextStop.target) : null;
 			if (!nextAnchor) nextStop = null;
 			if (nextStop) remember(nextStop, e);
+			nextShowing = nextStop !== null;
 		}
+		if (nextShowing) {
+			const key = paused ? "paused" : `${nextStop!.id}:${nextStop!.step}`;
+			if (!showing) restored = key === lastKey;
+			lastKey = key;
+		}
+		if (nextShowing && !paused) lastTarget = nextAnchor;
 		if (!sameStop(stop, nextStop)) stop = nextStop;
 		if (anchor !== nextAnchor) anchor = nextAnchor;
+		if (showing !== nextShowing) showing = nextShowing;
 		const back = !paused && nextStop !== null && tour.canBack(e);
 		if (canBack !== back) canBack = back;
 	}
@@ -227,7 +254,8 @@
 			tour.handle(event, env());
 			refresh();
 		});
-		// Escape anywhere ends the tour, unless another menu or dialog was open to take it. That's
+		// Escape anywhere ends the tour, unless another menu or dialog, or a fullscreen widget (the
+		// tour waits then, so no stop's layer marks the key handled), was open to take it. That's
 		// checked before any handler runs: bits-ui's layers hear Escape one after another, and a
 		// menu that closes on it leaves its layer before the stop's layer hears the same key. The
 		// stop's own layer marks the key handled, so default-prevented counts only without it.
@@ -236,7 +264,7 @@
 			window,
 			"keydown",
 			(event: KeyboardEvent) => {
-				if (event.key === "Escape") othersOpen = otherLayersOpen();
+				if (event.key === "Escape") othersOpen = fullscreenOpen() || otherLayersOpen();
 			},
 			{ capture: true }
 		);
@@ -244,18 +272,24 @@
 			if (event.key !== "Escape" || othersOpen) return;
 			if (!event.defaultPrevented || stopLayerOpen()) finish(true);
 		});
+		// What the targets and dialogs need: nodes coming and going, open/closed state (bits-ui's
+		// `data-state`, `<details open>`), and hiding (`hidden`, `inert`). Not `class`, which changes
+		// constantly while a chart or map animates; a layout that hides a target by width alone
+		// changes on resize.
 		const observer = new MutationObserver(schedule);
 		observer.observe(document.body, {
 			subtree: true,
 			childList: true,
 			attributes: true,
-			attributeFilter: ["data-state", "hidden", "inert", "class"]
+			attributeFilter: ["data-state", "open", "hidden", "inert"]
 		});
+		const offResize = on(window, "resize", schedule);
 		refresh();
 		return () => {
 			offSignals();
 			offKeys();
 			offCapture();
+			offResize();
 			observer.disconnect();
 			cancelAnimationFrame(frame);
 			clearTimeout(pauseTimer);
@@ -264,12 +298,13 @@
 	});
 </script>
 
-{#if anchor && (stop || paused)}
+{#if showing}
 	<TourStop
 		{stop}
 		{anchor}
 		status={paused ? "paused" : "running"}
 		{canBack}
+		{restored}
 		onnext={() => act((e) => tour.next(e))}
 		onback={() => act((e) => tour.back(e))}
 		onend={() => finish(true)}

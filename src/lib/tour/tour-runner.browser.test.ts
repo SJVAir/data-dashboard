@@ -2,7 +2,8 @@ import "../../app.css";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
 import { page, userEvent } from "vitest/browser";
-import { announcer } from "$lib/a11y/announcer.svelte";
+import { ANNOUNCE_GAP_MS, announce, announcer } from "$lib/a11y/announcer.svelte";
+import { fullscreenOpen } from "$lib/layout/fullscreen-view.svelte";
 import type { Dashboard, WidgetInstance } from "$lib/documents/schema";
 import { setPlatform } from "$lib/platform";
 import { createMemoryPlatform } from "$lib/platform/memory";
@@ -152,6 +153,70 @@ test("waits while the place picker is open", async () => {
 	await userEvent.keyboard("{Escape}");
 	await expect.element(stop("Change place")).toBeVisible();
 	expect(onend).not.toHaveBeenCalled();
+	// Shown again, the stop leaves focus where the picker put it back (its button).
+	await animationsSettled(stopEl()!);
+	await new Promise((r) => setTimeout(r, 100));
+	expect(document.activeElement).toBe(hook("place-bar-change"));
+});
+
+test("a waiting stop shown again after a dialog doesn't take focus or announce again", async () => {
+	await starter("chapter2");
+	await expect.element(stop("Add a widget")).toBeVisible();
+	await expect.poll(() => announcer.text).toMatch(/^Add a widget\. /);
+	announce("marker");
+	await expect.poll(() => announcer.text).toBe("marker");
+	await animationsSettled(stopEl()!);
+	const change = hook("place-bar-change")!;
+	await userEvent.click(change);
+	await expect.poll(() => stopEl()).toBeNull();
+	await userEvent.keyboard("{Escape}");
+	await expect.element(stop("Add a widget")).toBeVisible();
+	await new Promise((r) => setTimeout(r, ANNOUNCE_GAP_MS * 3));
+	expect(announcer.text).toBe("marker");
+	expect(document.activeElement).toBe(change);
+	// Still described while it shows.
+	expect(hook("add-widget")!.getAttribute("aria-describedby")).toBeTruthy();
+});
+
+for (const [label, width, height] of [
+	["desktop", 1280, 800],
+	["phone", 390, 844]
+] as const) {
+	test(`a fullscreen widget takes the first Escape, the tour the next (${label})`, async () => {
+		await page.viewport(width, height);
+		const { onend } = await tourOn("chapter1", async () =>
+			history.replaceState(null, "", "/workspace/?widget=starter-1")
+		);
+		await expect.poll(() => fullscreenOpen()).toBe(true);
+		await expect.poll(() => document.querySelector("[data-tour-widget]")).not.toBeNull();
+		// The tour waits while the widget is fullscreen.
+		await new Promise((r) => setTimeout(r, 200));
+		expect(stopEl()).toBeNull();
+		await userEvent.keyboard("{Escape}");
+		await expect.poll(() => fullscreenOpen()).toBe(false);
+		await expect.element(stop("Your dashboard")).toBeVisible();
+		expect(onend).not.toHaveBeenCalled();
+		await userEvent.keyboard("{Escape}");
+		await expect.poll(() => onend.mock.calls.length).toBe(1);
+		expect(fullscreenOpen()).toBe(false);
+	});
+}
+
+test("the paused state falls back to a sheet when Help and the last target are gone", async () => {
+	await starter("chapter2");
+	await expect.element(stop("Add a widget")).toBeVisible();
+	await animationsSettled(stopEl()!);
+	await userEvent.click(hook("add-widget")!);
+	await expect.element(stop("Pick a type")).toBeVisible();
+	hook("help")!.removeAttribute("data-tour");
+	// Closing the menu pauses; its target (the menu) is gone too.
+	await userEvent.keyboard("{Escape}");
+	const paused = stop("You've left the tour's path.");
+	await expect.element(paused).toBeVisible();
+	expect(getComputedStyle(paused.element()).position).toBe("fixed");
+	await animationsSettled(stopEl()!);
+	await paused.getByRole("button", { name: "Resume" }).click();
+	await expect.element(stop("Add a widget")).toBeVisible();
 });
 
 test("End tour from a waiting stop", async () => {

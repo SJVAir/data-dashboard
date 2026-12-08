@@ -289,9 +289,29 @@ test("the chapter 2 offer and the direct-added buttons", async () => {
 	expect(onnext).toHaveBeenCalledOnce();
 });
 
-for (const theme of ["light", "dark"] as const) {
-	test(`no axe violations on a stop (${theme})`, async () => {
+test("with no anchor the paused state is a sheet at any width", async () => {
+	const onresume = vi.fn();
+	await render(StopHarness, {
+		props: { stop: null, status: "paused", noAnchor: true, handlers: { onresume } }
+	});
+	await settled();
+	const sheet = page.getByRole("dialog", { name: "You've left the tour's path." });
+	await expect.element(sheet).toBeVisible();
+	expect(getComputedStyle(sheet.element()).position).toBe("fixed");
+	expect(Math.round(sheet.element().getBoundingClientRect().bottom)).toBe(window.innerHeight);
+	await sheet.getByRole("button", { name: "Resume" }).click();
+	expect(onresume).toHaveBeenCalledOnce();
+});
+
+for (const [theme, width, height] of [
+	["light", 1280, 800],
+	["dark", 1280, 800],
+	["light", 390, 844],
+	["dark", 390, 844]
+] as const) {
+	test(`no axe violations on a stop (${theme}, ${width}×${height})`, async () => {
 		document.documentElement.setAttribute("data-theme", theme);
+		await page.viewport(width, height);
 		await render(StopHarness, { props: { stop: explaining } });
 		await settled();
 		const results = await axe.run(stopEl()!);

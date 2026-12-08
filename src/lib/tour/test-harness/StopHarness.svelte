@@ -15,8 +15,9 @@
 	let {
 		stop,
 		status = "running",
-		handlers = {}
-	}: { stop: Stop | null; status?: TourStatus; handlers?: Handlers } = $props();
+		handlers = {},
+		noAnchor = false
+	}: { stop: Stop | null; status?: TourStatus; handlers?: Handlers; noAnchor?: boolean } = $props();
 
 	let target = $state<HTMLButtonElement | null>(null);
 	let help = $state<HTMLButtonElement | null>(null);
@@ -40,7 +41,7 @@
 {#if target && help}
 	<TourStop
 		{stop}
-		anchor={status === "paused" ? help : target}
+		anchor={noAnchor ? null : status === "paused" ? help : target}
 		{status}
 		onnext={handlers.onnext ?? noop}
 		onback={handlers.onback ?? noop}
