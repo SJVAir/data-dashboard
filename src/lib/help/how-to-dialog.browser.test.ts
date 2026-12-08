@@ -7,6 +7,7 @@ import HowToDialog from "./HowToDialog.svelte";
 import { howTo, openHowTo } from "$lib/components/dialogs/lazy.svelte";
 import { animationsSettled } from "../../test/animations";
 import { startTour } from "$lib/tour/launch.svelte";
+import { navigate } from "../../router";
 
 vi.mock("$lib/tour/launch.svelte", () => ({ startTour: vi.fn() }));
 
@@ -18,8 +19,10 @@ beforeEach(async () => {
 	await expect.element(page.getByRole("dialog", { name: "How do I…" })).toBeVisible();
 });
 
+const originalUrl = location.href;
 afterEach(() => {
 	howTo.open = false;
+	history.replaceState(null, "", originalUrl);
 	document.documentElement.removeAttribute("data-theme");
 });
 
@@ -80,4 +83,16 @@ test("phone width is a full-height sheet", async () => {
 	expect(Math.round(box.height)).toBe(window.innerHeight);
 	expect(Math.round(box.width)).toBe(window.innerWidth);
 	await userEvent.keyboard("{Escape}");
+});
+
+test("no Show me on a share link (nothing to add a widget to until there's a copy)", async () => {
+	howTo.open = false;
+	await navigate("/shared/:token", { params: { token: "abc" } });
+	openHowTo();
+	await page.getByRole("button", { name: "Add a widget" }).click();
+	await animationsSettled(document.body);
+	await expect
+		.element(page.getByRole("listitem").filter({ hasText: "Data widgets open the Data Portal" }))
+		.toBeVisible();
+	expect(page.getByRole("button", { name: "Show me" }).elements()).toHaveLength(0);
 });

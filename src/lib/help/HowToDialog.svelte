@@ -9,6 +9,7 @@
 	import { m } from "$lib/paraglide/messages.js";
 	import { startTour } from "$lib/tour/launch.svelte";
 	import NoteBlocks from "$lib/widgets/notes/NoteBlocks.svelte";
+	import { isActive } from "../../router";
 	import { matchHowTos, type HowToGroup } from "./howto";
 
 	const GROUPS: { id: HowToGroup; heading: () => string }[] = [
@@ -25,6 +26,9 @@
 	$effect(() => {
 		if (!howTo.open) query = "";
 	});
+
+	// A share link has nothing to add a widget to until there's a copy (as Help's own item).
+	const shared = $derived(isActive("/shared/:token"));
 
 	function showMe() {
 		howTo.open = false;
@@ -70,7 +74,7 @@
 								</h4>
 								<Collapsible.Content class="grid gap-2 px-3 pb-3 text-sm">
 									<NoteBlocks blocks={toNoteBlocks(item.answer())} />
-									{#if item.showMe}
+									{#if item.showMe && !shared}
 										<div>
 											<Button variant="outline" size="sm" onclick={showMe}>
 												{m.tour_show_me()}
