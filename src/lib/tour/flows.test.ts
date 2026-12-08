@@ -142,10 +142,41 @@ describe("the flows", () => {
 		expect(addTo(false).body).toBe("Happy with it? Press **Add to My dashboard**.");
 	});
 
-	test("When is skipped for types without a range", () => {
-		const stops = walk("portal", env("portal", PORTAL, { portalHasWhen: false }));
-		expect(stops.map((s) => s.id)).not.toContain("c2-when");
-		expect(stops.map((s) => s.total)).toEqual([5, 5, 5, 5, 5]);
+	test("When shows for types without a range too, on the Where section", () => {
+		// Current conditions, "Can we go outside?", Forecast: no When section, Where comes first.
+		const nowOnly = [...PORTAL.filter((t) => t !== "portal-when"), "portal-where-section"] as const;
+		const stops = walk("portal", env("portal", [...nowOnly], { portalHasWhen: false }));
+		expect(stops.map((s) => s.id)).toContain("c2-when");
+		const when = stops.find((s) => s.id === "c2-when")!;
+		expect(when).toMatchObject({ title: "When", target: "portal-where-section", step: 2 });
+		expect(when.body).toBe(
+			"This widget always shows the latest data, so there are no dates to choose."
+		);
+		expect(stops.map((s) => s.total)).toEqual([6, 6, 6, 6, 6, 6]);
+		// With a range: unchanged.
+		const ranged = walk("portal", env("portal", PORTAL)).find((s) => s.id === "c2-when")!;
+		expect(ranged).toMatchObject({ target: "portal-when", body: "Choose the dates to show." });
+	});
+
+	test("chapter 2's total is the same on the dashboard and in the Data Portal", () => {
+		const nowOnly: TargetId[] = [
+			...PORTAL.filter((t) => t !== "portal-when"),
+			"portal-where-section"
+		];
+		for (const portalTargets of [PORTAL, nowOnly]) {
+			const tour = createTour("chapter2");
+			// On the dashboard nothing of the Data Portal is on the page.
+			const dash = env("dashboard", [...DASHBOARD, "add-widget"], { portalHasWhen: false });
+			const before = tour.stop(dash)!.total;
+			tour.handle({ kind: "add-menu-open" }, dash);
+			const portal = env("portal", portalTargets, {
+				portalHasWhen: portalTargets.includes("portal-when")
+			});
+			tour.handle({ kind: "route", route: "portal" }, portal);
+			expect(tour.stop(portal)!.id).toBe("c2-portal");
+			expect(tour.stop(portal)!.total).toBe(before);
+			expect(before).toBe(9);
+		}
 	});
 
 	test("button names in the bodies are escaped", () => {

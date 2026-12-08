@@ -51,9 +51,12 @@ const PORTAL_STOPS: StepDef[] = [
 	{
 		id: "c2-when",
 		route: "portal",
-		target: (env) => (env.portalHasWhen ? "portal-when" : null),
+		// Always shown, so chapter 2's count doesn't change on reaching the Data Portal. A type
+		// without dates (always the latest data) has no When section: the stop says so, on the
+		// Where section, which comes first for those types.
+		target: (env) => (env.portalHasWhen ? "portal-when" : "portal-where-section"),
 		title: () => m.tour_when_title(),
-		body: () => m.tour_when_body()
+		body: (env) => (env.portalHasWhen ? m.tour_when_body() : m.tour_when_none_body())
 	},
 	{
 		id: "c2-where",

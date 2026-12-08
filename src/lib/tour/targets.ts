@@ -11,6 +11,7 @@ export type TargetId =
 	| "portal-heading"
 	| "portal-when"
 	| "portal-where"
+	| "portal-where-section"
 	| "portal-what"
 	| "portal-preview"
 	| "portal-add"

@@ -1236,7 +1236,12 @@
 				</section>
 			{/if}
 
-			<section class="flex flex-col gap-2" aria-labelledby="{uid}-where">
+			<!-- The tour's When stop points here for a type without dates (Where comes first). -->
+			<section
+				class="flex flex-col gap-2"
+				aria-labelledby="{uid}-where"
+				data-tour="portal-where-section"
+			>
 				<h2 id="{uid}-where" class="text-primary text-sm font-semibold">{m.get_data_where()}</h2>
 				<WhereControl
 					{picks}

@@ -1698,6 +1698,7 @@
 	"tour_portal_body": "This is the Data Portal, where a widget's data is chosen. It's already filled in, and the preview shows what you'll get.",
 	"tour_when_title": "When",
 	"tour_when_body": "Choose the dates to show.",
+	"tour_when_none_body": "This widget always shows the latest data, so there are no dates to choose.",
 	"tour_where_title": "Where",
 	"tour_where_body": "Press **{change}** to choose places. Some widgets can show several places, to compare them.",
 	"tour_what_title": "What",

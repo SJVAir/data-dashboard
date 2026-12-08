@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
 import { userEvent } from "vitest/browser";
 import type { Dashboard, WidgetInstance } from "$lib/documents/schema";
+import { setPlatform } from "$lib/platform";
 import { createMemoryPlatform } from "$lib/platform/memory";
 import { blankDashboard } from "$lib/starter/starter";
 import { APP_CONTEXT_KEY, initApp, type AppContext } from "$lib/store/app.svelte";
@@ -153,6 +154,20 @@ test("the Data Portal (add): its hooks match once", async () => {
 	] as const)
 		await once(id);
 	expect(matches("portal-save").length).toBe(0);
+});
+
+test("the Data Portal for a type without dates: the When stop's target is the Where section", async () => {
+	// Its preview (Current conditions) reads the now-client, which takes the global platform.
+	setPlatform(createMemoryPlatform());
+	await appOn([], () =>
+		navigate("/dashboards/:id/widgets/new", {
+			params: { id: "d1" },
+			search: { type: "current-conditions" }
+		})
+	);
+	await once("portal-where-section");
+	await once("portal-where");
+	expect(matches("portal-when").length).toBe(0);
 });
 
 test("the Data Portal (edit): Save and Download match once", async () => {
