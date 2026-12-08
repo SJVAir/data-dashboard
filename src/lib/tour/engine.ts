@@ -38,7 +38,7 @@ export interface Tour {
 	next(env: TourEnv): void;
 	back(env: TourEnv): void;
 	canBack(env: TourEnv): boolean; // whether `back` would move (no side effects)
-	canNext(env: TourEnv): boolean; // whether `next` would move rather than end (no side effects)
+	canNext(env: TourEnv): boolean; // Next (true) or Done (false), no side effects
 	handle(event: TourEvent, env: TourEnv): void;
 	resume(env: TourEnv): void; // to the first stop that fits env.route
 	end(): void;
@@ -53,9 +53,11 @@ export interface Tour {
  *   the current stop's route, without moving the tour or ending it: `null` means ended, or
  *   nothing fits this page (the runner shows the paused state, or waits for the page to render).
  * - `next` and `back` skip stops that don't fit and never cross into another route (that crossing
- *   is a waiting stop's event). Next does nothing on a waiting stop, and ends the tour when no
- *   later stop fits this page: `canNext` false means the stop shows Done instead of a dead Next
- *   (the Data Portal opened on a widget, after a resume). Only that and `end()` end a tour
+ *   is a waiting stop's event). Next does nothing on a waiting stop. It ends the tour only when
+ *   no later stop on this route applies (none's target resolves): `canNext` false, and the stop
+ *   shows Done instead of a dead Next. A later target that resolves but isn't on the page yet
+ *   (the Data Portal still loading) keeps Next, which stays put until it renders. Only that and
+ *   `end()` end a tour
  *   (and `resume` with nothing that fits, a portal add with no new-widget stop, and Make a copy
  *   in the viewer tour).
  * - `handle` decides from the event alone (a `route` event's own route), never from `env`.
@@ -149,20 +151,24 @@ export function createTour(flow: FlowId, flows: Record<FlowId, StepDef[]> = FLOW
 	};
 
 	/**
-	 * Where Next goes: the nearest later fitting main-path stop before any stop for another route;
-	 * -1 when there's none (Next ends the tour), null when Next does nothing (nothing showing, or
-	 * a waiting stop). From a branch Next always ends.
+	 * Where Next goes, among the later main-path stops before any stop for another route: the
+	 * nearest that fits the page; "wait" when none fits yet but one's target resolves (the page is
+	 * still rendering it: Next stays put, and still reads Next); -1 when no later target resolves
+	 * (Next reads Done and ends the tour). null when Next does nothing (nothing showing, or a
+	 * waiting stop). From a branch Next always ends.
 	 */
-	const nextTarget = (env: TourEnv): number | null => {
+	const nextTarget = (env: TourEnv): number | "wait" | null => {
 		const at = current(env);
 		if (at === null || steps[at].waitsFor) return null;
 		if (isBranch(at)) return -1;
+		let pending = false;
 		for (let i = at + 1; i < steps.length; i++) {
 			if (isBranch(i)) continue;
 			if (steps[i].route !== env.route) break;
 			if (fits(i, env)) return i;
+			if (resolve(i, env) !== null) pending = true;
 		}
-		return -1;
+		return pending ? "wait" : -1;
 	};
 
 	/** Where Back goes: the nearest earlier fitting main-path stop on the same route, or -1. */
@@ -194,7 +200,7 @@ export function createTour(flow: FlowId, flows: Record<FlowId, StepDef[]> = FLOW
 		},
 		next(env) {
 			const to = nextTarget(env);
-			if (to === null) return;
+			if (to === null || to === "wait") return;
 			if (to < 0) end();
 			else moveTo(to);
 		},
@@ -203,7 +209,10 @@ export function createTour(flow: FlowId, flows: Record<FlowId, StepDef[]> = FLOW
 			if (to >= 0) moveTo(to);
 		},
 		canBack: (env) => backTarget(env) >= 0,
-		canNext: (env) => (nextTarget(env) ?? -1) >= 0,
+		canNext: (env) => {
+			const to = nextTarget(env);
+			return to === "wait" || (to !== null && to >= 0);
+		},
 		handle(event) {
 			if (status === "ended") return;
 			const at = index;

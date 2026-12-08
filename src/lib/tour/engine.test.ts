@@ -330,23 +330,53 @@ describe("the step engine", () => {
 		expect(tour.stop(env("other", []))).toBeNull();
 		expect(tour.status()).toBe("paused");
 		tour.resume(portal);
-		// Next never moves onto the dashboard's new-widget stop when the portal's Add is missing:
-		// there's nowhere to go on this page, so the stop offers Done, which ends the tour.
+		// Next never moves onto the dashboard's new-widget stop while the portal's Add is still
+		// loading: its target resolves, so Next stays put (it neither moves nor ends the tour).
 		const noAdd = env("portal", ["portal-heading", "portal-where"]);
 		tour.next(noAdd);
 		expect(tour.stop(noAdd)?.id).toBe("where");
-		expect(tour.canNext(noAdd)).toBe(false);
+		expect(tour.canNext(noAdd)).toBe(true);
 		tour.next(noAdd);
-		expect(tour.status()).toBe("ended");
+		expect(tour.stop(noAdd)?.id).toBe("where");
+		expect(tour.status()).toBe("running");
+		// Once it renders, Next goes on.
+		tour.next(env("portal", PORTAL_ALL));
+		expect(tour.stop(env("portal", PORTAL_ALL))?.id).toBe("add-to");
 	});
 
-	test("canNext says whether a later stop fits this page", () => {
+	test("a stop whose later targets haven't rendered yet shows Next, and Next waits", () => {
+		const tour = createTour("chapter2", CHAPTER2);
+		tour.handle({ kind: "add-menu-open" }, env("dashboard", DASHBOARD_ALL));
+		// The Data Portal shows only its heading until its draft loads.
+		const loading = env("portal", ["portal-heading"]);
+		tour.handle({ kind: "route", route: "portal" }, loading);
+		expect(tour.stop(loading)?.id).toBe("portal");
+		expect(tour.canNext(loading)).toBe(true);
+		tour.next(loading);
+		expect(tour.status()).toBe("running");
+		expect(tour.stop(loading)?.id).toBe("portal");
+		const loaded = env("portal", PORTAL_ALL);
+		tour.next(loaded);
+		expect(tour.stop(loaded)?.id).toBe("where");
+	});
+
+	test("canNext says whether a later stop on this page applies", () => {
 		const tour = createTour("chapter2", PLAIN);
 		const all = env("dashboard", DASHBOARD_ALL);
 		expect(tour.canNext(all)).toBe(true);
-		// Only the place bar is left after a and it's gone, but c and d fit.
+		// The place bar is gone, but c and d fit; with only a on the page, the later targets still
+		// apply (they may be rendering), so it's still Next.
 		expect(tour.canNext(env("dashboard", ["dashboard-picker", "help"]))).toBe(true);
-		expect(tour.canNext(env("dashboard", ["dashboard-picker"]))).toBe(false);
+		expect(tour.canNext(env("dashboard", ["dashboard-picker"]))).toBe(true);
+		// No later stop applies (its target resolves to null): Done, and Next ends the tour.
+		const optional = createTour(
+			"chapter2",
+			flows([step("x", "dashboard", "help"), step("y", "dashboard", () => null)])
+		);
+		const page = env("dashboard", DASHBOARD_ALL);
+		expect(optional.canNext(page)).toBe(false);
+		optional.next(page);
+		expect(optional.status()).toBe("ended");
 		for (let i = 0; i < 3; i++) tour.next(all);
 		expect(tour.stop(all)?.id).toBe("d");
 		expect(tour.canNext(all)).toBe(false);

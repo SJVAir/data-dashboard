@@ -279,6 +279,26 @@ describe("the flows", () => {
 		expect(tour.status()).toBe("ended");
 	});
 
+	test("arriving at the Data Portal before it renders: Next, not Done", () => {
+		for (const portalAction of ["add", "save"] as const) {
+			const tour = createTour("chapter2");
+			const dash = env("dashboard", [...DASHBOARD, "add-widget"]);
+			tour.handle({ kind: "add-menu-open" }, dash);
+			const loading = env("portal", ["portal-heading"], { portalAction, portalHasWhen: false });
+			tour.handle({ kind: "route", route: "portal" }, loading);
+			expect(tour.stop(loading)?.id).toBe("c2-portal");
+			expect(tour.canNext(loading)).toBe(true);
+			tour.next(loading);
+			expect(tour.status()).toBe("running");
+			expect(tour.stop(loading)?.id).toBe("c2-portal");
+		}
+		const portal = createTour("portal");
+		const loading = env("portal", ["portal-heading"], { portalHasWhen: false });
+		expect(portal.canNext(loading)).toBe(true);
+		portal.next(loading);
+		expect(portal.status()).toBe("running");
+	});
+
 	test("the viewer version", () => {
 		const stops = walk(
 			"viewer",
