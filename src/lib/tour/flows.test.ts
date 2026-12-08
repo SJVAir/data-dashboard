@@ -1,0 +1,217 @@
+import { describe, expect, test } from "vitest";
+import { createTour, type FlowId, type Stop, type TourEnv } from "./engine";
+import type { RouteKind } from "./events";
+import type { TargetId } from "./targets";
+
+const DASHBOARD: TargetId[] = [
+	"dashboard-picker",
+	"place-bar-change",
+	"dashboard-menu",
+	"widget-menu",
+	"undo",
+	"help"
+];
+const PORTAL: TargetId[] = [
+	"portal-heading",
+	"portal-when",
+	"portal-where",
+	"portal-what",
+	"portal-preview",
+	"portal-add",
+	"portal-save",
+	"portal-download"
+];
+
+function env(
+	route: RouteKind,
+	present: TargetId[],
+	extra: Partial<Omit<TourEnv, "exists">> = {}
+): TourEnv {
+	return {
+		route,
+		starter: false,
+		portalAction: "add",
+		portalDownload: true,
+		portalHasWhen: true,
+		portalAddLabel: "Add to My dashboard",
+		...extra,
+		exists: (target) => present.includes(target)
+	};
+}
+
+/** Every stop of a flow without waiting stops, pressing Next until it ends. */
+function walk(flow: FlowId, e: TourEnv): Stop[] {
+	const tour = createTour(flow);
+	const stops: Stop[] = [];
+	for (let stop = tour.stop(e); stop; stop = tour.stop(e)) {
+		stops.push(stop);
+		tour.next(e);
+	}
+	expect(tour.status()).toBe("ended");
+	return stops;
+}
+
+describe("the flows", () => {
+	test("chapter 1 on the starter has 5 stops", () => {
+		const stops = walk("chapter1", env("dashboard", DASHBOARD, { starter: true }));
+		expect(stops.map((s) => [s.id, s.target, s.step, s.total])).toEqual([
+			["c1-dashboard", "dashboard-picker", 1, 5],
+			["c1-place", "place-bar-change", 2, 5],
+			["c1-widget-menu", "widget-menu", 3, 5],
+			["c1-undo", "undo", 4, 5],
+			["c1-help", "help", 5, 5]
+		]);
+		expect(stops[0].title).toBe("Your dashboard");
+		expect(stops[0].body).toContain("**Undo** takes back any change");
+		expect(stops[1].body).toBe(
+			"Press **Change place** to pick your school, city or ZIP Code. Every widget showing this " +
+				"place follows."
+		);
+		expect(stops[2].body).toContain("**Open in Data Portal**");
+		expect(stops[3].body).toContain("saves this dashboard as your own copy");
+		expect(stops[4].buttons).toBe("chapter2-offer");
+		expect(stops.slice(0, 4).every((s) => s.buttons === "nav" && !s.waits)).toBe(true);
+		// Off the starter, the undo stop says there's no Save button instead.
+		const own = walk("chapter1", env("dashboard", DASHBOARD));
+		expect(own[3].body).toContain("there's no Save button");
+	});
+
+	test("chapter 1 retargets Change place to the dashboard menu when the bar is closed", () => {
+		const closed = DASHBOARD.filter((t) => t !== "place-bar-change");
+		const stops = walk("chapter1", env("dashboard", closed));
+		expect(stops[1]).toMatchObject({ id: "c1-place", target: "dashboard-menu", total: 5 });
+		expect(stops[1].body).toMatch(/^\*\*Change place…\*\* is in this menu\./);
+	});
+
+	test("chapter 1 skips Change place with no bar and no menu entry", () => {
+		const none = DASHBOARD.filter((t) => t !== "place-bar-change" && t !== "dashboard-menu");
+		const stops = walk("chapter1", env("dashboard", none));
+		expect(stops.map((s) => s.id)).toEqual([
+			"c1-dashboard",
+			"c1-widget-menu",
+			"c1-undo",
+			"c1-help"
+		]);
+		expect(stops.map((s) => s.total)).toEqual([4, 4, 4, 4]);
+	});
+
+	test("the portal flow ends on Save when opened on a widget", () => {
+		const add = walk("portal", env("portal", PORTAL));
+		expect(add.map((s) => s.id)).toEqual([
+			"c2-portal",
+			"c2-when",
+			"c2-where",
+			"c2-what",
+			"c2-preview",
+			"p-finish"
+		]);
+		expect(add[5]).toMatchObject({ target: "portal-add", buttons: "done", waits: false });
+		expect(add[5].body).toContain("press **Add to My dashboard**");
+		const save = walk("portal", env("portal", PORTAL, { portalAction: "save" }));
+		expect(save[5]).toMatchObject({ id: "p-finish", target: "portal-save", buttons: "done" });
+		expect(save[5].body).toContain("press **Save changes** to change the widget");
+	});
+
+	test("the download sentence appears only when the bar shows Download CSV", () => {
+		const shown = walk("portal", env("portal", PORTAL)).at(-1)!;
+		const hidden = walk("portal", env("portal", PORTAL, { portalDownload: false })).at(-1)!;
+		expect(shown.body).toContain("**Download CSV**");
+		expect(hidden.body).not.toContain("Download CSV");
+		const saveHidden = walk(
+			"portal",
+			env("portal", PORTAL, { portalAction: "save", portalDownload: false })
+		).at(-1)!;
+		expect(saveHidden.body).not.toContain("Download CSV");
+
+		// Chapter 2's Add stop, reached through the Add widget menu and the portal.
+		const addTo = (download: boolean): Stop => {
+			const tour = createTour("chapter2");
+			const dash = env("dashboard", [...DASHBOARD, "add-widget"]);
+			tour.handle({ kind: "add-menu-open" }, dash);
+			const portal = env("portal", PORTAL, { portalDownload: download });
+			tour.handle({ kind: "route", route: "portal" }, portal);
+			for (let i = 0; i < 5; i++) tour.next(portal);
+			const stop = tour.stop(portal)!;
+			expect(stop).toMatchObject({ id: "c2-add-to", waits: true });
+			return stop;
+		};
+		expect(addTo(true).body).toBe(
+			"Happy with it? Press **Add to My dashboard**. Or use **Download CSV** to get the data " +
+				"without adding a widget."
+		);
+		expect(addTo(false).body).toBe("Happy with it? Press **Add to My dashboard**.");
+	});
+
+	test("When is skipped for types without a range", () => {
+		const stops = walk("portal", env("portal", PORTAL, { portalHasWhen: false }));
+		expect(stops.map((s) => s.id)).not.toContain("c2-when");
+		expect(stops.map((s) => s.total)).toEqual([5, 5, 5, 5, 5]);
+	});
+
+	test("button names in the bodies are escaped", () => {
+		const stops = walk(
+			"portal",
+			env("portal", PORTAL, { portalAddLabel: "Add to *Ms. Lee's* class_room" })
+		);
+		expect(stops.at(-1)!.body).toContain("**Add to \\*Ms. Lee's\\* class\\_room**");
+	});
+
+	test("chapter 2 runs from Add widget to the new widget", () => {
+		const tour = createTour("chapter2");
+		const dash = env("dashboard", [...DASHBOARD, "add-widget"], { starter: true });
+		expect(tour.stop(dash)).toMatchObject({ id: "c2-add", target: "add-widget", waits: true });
+		expect(tour.stop(dash)!.body).toContain("Adding a widget saves this dashboard");
+		expect(tour.stop(dash)!.body).toContain("Press **Add widget**.");
+		tour.handle({ kind: "add-menu-open" }, dash);
+		const open = env("dashboard", [...DASHBOARD, "add-widget", "add-widget-menu"]);
+		expect(tour.stop(open)).toMatchObject({ id: "c2-pick", waits: true });
+		expect(tour.stop(open)!.body).toBe("Choose a data widget, like **Chart**.");
+		const portal = env("portal", PORTAL);
+		tour.handle({ kind: "route", route: "portal" }, portal);
+		expect(tour.stop(portal)).toMatchObject({ id: "c2-portal", step: 3, total: 9 });
+		expect(tour.stop(portal)!.body).toContain("Data Portal");
+		tour.next(portal);
+		tour.next(portal);
+		expect(tour.stop(portal)!.body).toContain("Press **Change** to choose places");
+		const added = env("dashboard", [...DASHBOARD, "add-widget", "added-widget"], {
+			addedWidgetId: "w1"
+		});
+		tour.handle({ kind: "widget-added", via: "portal", widgetId: "w1" }, portal);
+		tour.handle({ kind: "route", route: "dashboard" }, added);
+		expect(tour.stop(added)).toMatchObject({
+			id: "c2-new-widget",
+			target: "added-widget",
+			buttons: "done",
+			step: 9,
+			total: 9
+		});
+		expect(tour.stop(added)!.body).toContain("**Undo** removes it");
+
+		// A direct add (a Note or the Map) lands on the direct-added stop.
+		const direct = createTour("chapter2");
+		direct.handle({ kind: "add-menu-open" }, dash);
+		direct.handle({ kind: "widget-added", via: "direct", widgetId: "n1" }, added);
+		expect(direct.stop(added)).toMatchObject({
+			id: "c2-direct",
+			target: "added-widget",
+			buttons: "direct-added"
+		});
+	});
+
+	test("the viewer version", () => {
+		const stops = walk(
+			"viewer",
+			env("shared", ["shared-heading", "widget-menu", "make-copy", "help"])
+		);
+		expect(stops.map((s) => [s.id, s.target, s.buttons])).toEqual([
+			["v-shared", "shared-heading", "nav"],
+			["v-widget-menu", "widget-menu", "nav"],
+			["v-copy", "make-copy", "nav"],
+			["v-help", "help", "done"]
+		]);
+		expect(stops[1].title).toBe("A widget's menu");
+		expect(stops[2].body).toBe(
+			"To keep changes or add widgets, press **Make a copy**. The original stays as it is."
+		);
+	});
+});
