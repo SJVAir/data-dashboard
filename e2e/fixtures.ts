@@ -40,6 +40,7 @@ export type DocumentsServer = {
 	newDevice(): Promise<Device>;
 };
 
+// Must match `TOUR_KEY` in src/lib/platform/web/tour.ts (e2e can't import the `$lib` alias).
 const TOUR_KEY = "sjvair-workspace:tour";
 
 /** Answers every tour offer in `context`'s pages, unless the device already has tour flags. */

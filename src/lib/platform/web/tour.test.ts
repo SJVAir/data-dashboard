@@ -30,6 +30,28 @@ describe("web tour flags", () => {
 		expect(flags.portalOffer.shown).toBe(0);
 	});
 
+	test("write then read round-trips", () => {
+		const storage = fakeStorage(null);
+		const flags = {
+			dashboardOffer: { answered: true, shown: 2 },
+			portalOffer: { answered: false, shown: 1 },
+			copyOffer: { answered: true, shown: 0 },
+			chapter2Done: true
+		};
+		createWebTour(storage).write(flags);
+		expect(createWebTour(storage).read()).toEqual(flags);
+	});
+
+	test("one invalid offer resets all flags to fresh", () => {
+		const raw = JSON.stringify({
+			dashboardOffer: { answered: true, shown: 2 },
+			portalOffer: { answered: "yes", shown: 1 },
+			copyOffer: { answered: true, shown: 0 },
+			chapter2Done: true
+		});
+		expect(createWebTour(fakeStorage(raw)).read()).toEqual(FRESH_TOUR_FLAGS);
+	});
+
 	test("blocked writes are dropped silently", () => {
 		const blocked = {
 			getItem: () => null,

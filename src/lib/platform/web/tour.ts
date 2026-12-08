@@ -16,7 +16,7 @@ const schema = z.object({
 });
 
 function fresh(): TourFlags {
-	return structuredClone(FRESH_TOUR_FLAGS);
+	return structuredClone(FRESH_TOUR_FLAGS) as TourFlags;
 }
 
 /** The tour's per-device flags in `localStorage`; anything invalid or unreadable reads as fresh. */

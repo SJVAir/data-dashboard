@@ -203,7 +203,10 @@ export type MemoryPlatform = Platform & {
 export type MemoryPlatformOptions = {
 	/** Defaults to `createMemoryIdentity()` (signed out). */
 	identity?: MemoryIdentity;
-	/** Defaults to every offer answered, so tests don't meet offers unless they pass `FRESH_TOUR_FLAGS`. */
+	/**
+	 * Defaults to every offer answered, so tests don't meet offers unless they pass
+	 * `FRESH_TOUR_FLAGS`.
+	 */
 	tour?: TourFlags;
 };
 
@@ -475,7 +478,7 @@ export function createMemoryPlatform(options: MemoryPlatformOptions = {}): Memor
 				originals.clear();
 				journal.clear();
 				records.clear();
-				tourFlags = structuredClone(FRESH_TOUR_FLAGS);
+				tourFlags = structuredClone(FRESH_TOUR_FLAGS) as TourFlags;
 			}
 		}
 	};

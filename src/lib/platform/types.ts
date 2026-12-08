@@ -261,12 +261,18 @@ export type TourFlags = {
 	copyOffer: OfferState; // "add a widget to your copy", after Make a copy
 	chapter2Done: boolean;
 };
-export const FRESH_TOUR_FLAGS: TourFlags = {
-	dashboardOffer: { answered: false, shown: 0 },
-	portalOffer: { answered: false, shown: 0 },
-	copyOffer: { answered: false, shown: 0 },
+/** Frozen: clone it (`structuredClone`) before changing anything. */
+export const FRESH_TOUR_FLAGS: Readonly<{
+	dashboardOffer: Readonly<OfferState>;
+	portalOffer: Readonly<OfferState>;
+	copyOffer: Readonly<OfferState>;
+	chapter2Done: boolean;
+}> = Object.freeze({
+	dashboardOffer: Object.freeze({ answered: false, shown: 0 }),
+	portalOffer: Object.freeze({ answered: false, shown: 0 }),
+	copyOffer: Object.freeze({ answered: false, shown: 0 }),
 	chapter2Done: false
-};
+});
 /** The tour's per-device flags (not per space, not synced; cleared by `reset.clearAll`). */
 export interface TourFlagStorage {
 	read(): TourFlags;
