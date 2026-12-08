@@ -1,4 +1,5 @@
 import "../../app.css";
+import { blockNavigation } from "sv-router";
 import { toast } from "svelte-sonner";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
@@ -249,6 +250,19 @@ test("Help-style start from another page goes home first", async () => {
 	startTour("chapter1");
 	await expect.poll(() => location.pathname).toBe("/workspace/");
 	await expect.element(page.getByRole("dialog", { name: "Your dashboard" })).toBeVisible();
+});
+
+test("a start from another page whose leaving is refused (Keep editing) starts nothing", async () => {
+	await open(() => navigate("/dashboards"), structuredClone(FRESH_TOUR_FLAGS) as TourFlags);
+	const unblock = blockNavigation(() => false);
+	try {
+		startTour("chapter1");
+		await new Promise((r) => setTimeout(r, 200));
+		expect(location.pathname).toBe("/workspace/dashboards");
+		expect(tourState.running).toBeNull();
+	} finally {
+		unblock();
+	}
 });
 
 test("the card is announced once, not again when it comes back", async () => {

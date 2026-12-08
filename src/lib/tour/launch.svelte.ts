@@ -42,7 +42,9 @@ function onDashboard(): boolean {
 
 /**
  * Starts a tour (the offer cards and Help call this). Chapters 1 and 2 start on a dashboard, so
- * from anywhere else (Help, from a menu page) this goes home first.
+ * from anywhere else (Help, from a menu page) this goes home first, and starts only if it got
+ * there: the Data Portal with unsaved edits can keep the person (Keep editing), and the router
+ * resolves the navigation either way.
  */
 export function startTour(flow: FlowId): void {
 	tourState.offer = null;
@@ -51,7 +53,9 @@ export function startTour(flow: FlowId): void {
 		tourState.running = flow;
 	};
 	if ((flow === "chapter1" || flow === "chapter2") && !onDashboard()) {
-		void navigate("/").then(begin);
+		void navigate("/").then(() => {
+			if (onDashboard()) begin();
+		});
 		return;
 	}
 	begin();
