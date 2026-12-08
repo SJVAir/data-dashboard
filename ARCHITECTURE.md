@@ -257,8 +257,9 @@ Facility Emissions explorers are "the explorers"). It doesn't overlap Release 3'
 choose how to show it, then **Add to dashboard** or **Download CSV** (no widget needed just to
 download). It opens already filled in: from the nav or "Add widget", the last draft, or for a
 first-timer **Fresno County · PM2.5 · last 30 days**; from a widget's **"Open in Data Portal"**, that
-widget's data. Notes (and later the Map) are added directly from "Add widget", since they don't
-start from data. Built fresh; the only carry-over from v1 is the idea of per-dataset options,
+widget's data. Notes are added directly from "Add widget", since they don't start from data;
+the Map goes through the Data Portal like Chart, starting at the dashboard's place (the user,
+2026-12-08). Built fresh; the only carry-over from v1 is the idea of per-dataset options,
 now inside the dataset sections.
 
 **Layout (option A).**
@@ -3055,13 +3056,16 @@ maxPollutantLayers: 1, maxPlaces: 25 }`, `thresholds`, `analyzable` and `downloa
   Chart and Table have no cap since spec 7a, so Show as never asks which places to keep: the
   "choose which to keep" dialog of 6b (`keepsOnSwitch`, the Where control's keep mode) was
   removed; a one-place type and the Map still block with `"places"`.
-- **`addable(doc)`.** `addable` now gets the dashboard it's added to. The Map's gives one PM2.5
+- **`addable(doc)`.** `addable` now gets the dashboard it's added to. The Map's gave one PM2.5
   layer whose place is the bar's place when the bar shows, else the dashboard's most common
   single place, else Fresno County (`placesToReplace(doc)[0]`, then `DEFAULT_LAYER`). Notes
-  ignores the argument.
+  ignores the argument. **The Map lost its `addable` on 2026-12-08 (the user's decision):**
+  Add widget → Map now opens the Data Portal with Show as Map, and its starting draft is the
+  same data (`mapStartDraft`, `src/lib/get-data/map-start.ts`: that place, every monitor type,
+  smoke and fire), not the last saved draft. Notes is the only direct add.
 - **Add widget lists each type once.** A type with `addable` is added directly even if it is
-  also a data type, so the Map appears once, as a direct add, and isn't in Add widget's Get
-  data list (`addWidgetEntries()` in `registry.ts`).
+  also a data type, so it isn't also in Add widget's Data Portal list (`addWidgetEntries()` in
+  `registry.ts`). Only Notes has `addable` now; the Map is listed once, as a Data Portal type.
 - **Title:** generated, never saved. One place reads "PM2.5 · {place}" (`label_join`, with the
   viewer, so "(your location)" and "(shared location)" read right); several read "PM2.5 · {n}
   places" (`label_join` and `get_data_places_count`).
@@ -3172,9 +3176,10 @@ accidentally offer everything. Chart and Data table declare
 Notes declares none. The types with a list are the **data types**: "Add widget" opens the Data Portal
 for them, and the Data Portal's **What** sections and **Show as** choices come from their lists (see
 "Data Portal"). **`addable`** is a direct add: "Add widget" adds the type with the data it returns,
-given the open dashboard (`addable(doc)`, step 5 spec 1). Notes has it, and so does the Map,
-which is also a data type: a type with `addable` is added directly and listed once, not also
-through the Data Portal. Chart and Data table dropped it in spec 3.
+given the open dashboard (`addable(doc)`, step 5 spec 1). Only Notes has it now: a type with
+`addable` is added directly and listed once, not also through the Data Portal. Chart and Data
+table dropped it in spec 3, and the Map on 2026-12-08 (the user's decision; its Data Portal
+start is the dashboard's place).
 
 **Analysis actions on widgets without a date range** (decided 2026-09-24). IDEA.md asks
 for "Mark for analysis" / "Analyze" on all widgets, but a Collection item needs a date

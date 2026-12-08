@@ -149,13 +149,29 @@ test("chapter 1 then chapter 2 on the starter, and Undo removes the new widget",
 	});
 });
 
-test("picking Map in chapter 2 ends on the direct-added stop", async ({ page }) => {
+test("picking Map in chapter 2 goes into the Data Portal with Show as Map", async ({ page }) => {
 	await gotoStarter(page);
 	await chapter1ToShowMe(page);
 	await pickType(page, "Map");
+	await expect(page.getByRole("heading", { level: 1, name: "Data Portal" })).toBeVisible();
+	await expect(page.getByRole("radio", { name: "Map" })).toBeChecked();
+	await expectStop(page, "The Data Portal");
+});
+
+test("picking Note in chapter 2 ends on the direct-added stop", async ({ page }) => {
+	await gotoStarter(page);
+	await chapter1ToShowMe(page);
+	await pickType(page, "Note");
 	await expectStop(page, "Added");
 	await expect(stop(page, "Added")).toContainText("This widget is added straight away");
 	await expect(stop(page, "Added").getByRole("button", { name: "Try again" })).toBeVisible();
+	// A new Note opens its editor, and the stop waits until it closes.
+	const editor = page.getByRole("dialog", { name: "Edit note" });
+	await expect(editor).toBeVisible();
+	await expect(stop(page)).toHaveCount(0);
+	await page.keyboard.press("Escape");
+	await expect(editor).toBeHidden();
+	await expectStop(page, "Added");
 	await stop(page).getByRole("button", { name: "Done" }).click();
 	await expect(stop(page)).toHaveCount(0);
 });

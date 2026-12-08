@@ -115,17 +115,17 @@ export function startGetData(app: AppContext, type: string): void | Promise<unkn
 }
 
 /**
- * The types whose add waits on its lookup (the Map's monitor types): another Add of that type is
+ * The types whose add waits on its lookup (an async `addable`): another Add of that type is
  * ignored meanwhile; any other type adds as usual.
  */
 const pendingAdds = new Set<string>();
 
 /**
  * Adds a widget of `type` below everything else on the current dashboard: at the type's default
- * size, with its `addable` data (one undo step). When the data needs a lookup first (the Map's
- * monitor types, a bounded wait: `mapStartDataWithTypes`), the widget is added once it's done,
- * only if the same dashboard is still current, and the returned promise settles then; a second
- * Add of the same type while one waits does nothing.
+ * size, with its `addable` data (one undo step). When the data needs a lookup first (an async
+ * `addable`), the widget is added once it's done, only if the same dashboard is still current,
+ * and the returned promise settles then; a second Add of the same type while one waits does
+ * nothing.
  */
 export function addWidget(app: AppContext, type: string): void | Promise<void> {
 	const session = editable(app);

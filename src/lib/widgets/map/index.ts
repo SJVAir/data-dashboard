@@ -3,7 +3,6 @@ import { m } from "$lib/paraglide/messages.js";
 import type { WidgetType } from "../registry";
 import { HMS_FIRE, HMS_SMOKE, MAP_MAX_STOPS, MAP_TYPE } from "./options";
 import { showInItems } from "./show-in-items";
-import { mapStartDataWithTypes } from "./start";
 
 export { MAP_TYPE } from "./options";
 
@@ -32,7 +31,6 @@ export const mapType: WidgetType = {
 		maxPlaces: 25
 	},
 	menu: (_ctx, env) => showInItems(env),
-	addable: async (doc) => ({ data: await mapStartDataWithTypes(doc) }),
 	load: () => import("./module"),
 	// The chunk is large and its evaluation a long task: an off-screen Map waits (D20).
 	loadWhenNear: true

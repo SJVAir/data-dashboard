@@ -141,6 +141,15 @@ describe("calendar types", () => {
 });
 
 describe("the Map type", () => {
+	test("goes through the Data Portal: no direct add, listed once as a data type", async () => {
+		const { mapType } = await import("./map");
+		registerWidgetType(mapType);
+		expect(mapType.addable).toBeUndefined();
+		const entries = addWidgetEntries().filter((e) => e.type.type === mapType.type);
+		expect(entries).toHaveLength(1);
+		expect(entries[0].direct).toBe(false);
+	});
+
 	test("is a range type that offers Now, with no pinned resolution, up to 366 stops", async () => {
 		const { mapType } = await import("./map");
 		expect(mapType.time).toBe("range");

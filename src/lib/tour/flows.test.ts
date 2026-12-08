@@ -218,7 +218,7 @@ describe("the flows", () => {
 		});
 		expect(tour.stop(added)!.body).toContain("**Undo** removes it");
 
-		// A direct add (a Note or the Map) lands on the direct-added stop.
+		// A direct add (a Note) lands on the direct-added stop.
 		const direct = createTour("chapter2");
 		direct.handle({ kind: "add-menu-open" }, dash);
 		direct.handle({ kind: "widget-added", via: "direct", widgetId: "n1" }, added);

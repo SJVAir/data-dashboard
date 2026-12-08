@@ -166,7 +166,7 @@ export const FLOWS: Record<FlowId, StepDef[]> = {
 			body: () => withNames(m.tour_pick_body, { chart: m.widget_chart_title }),
 			waitsFor: "route"
 		},
-		// Reached only when a type that's added straight away (a Note, the Map) is picked.
+		// Reached only when a type that's added straight away (a Note) is picked.
 		addedWidget(
 			"c2-direct",
 			() => m.tour_direct_title(),
