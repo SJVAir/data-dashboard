@@ -225,7 +225,9 @@ New here? Open **{help}** (the ? at the top) and choose **{tour}**.`
       phone rows change, update the expectation and say so in the commit).
 - [ ] **Step 5:** check + lint; remove the `DEFERRED.md` entry "The welcome Note's bold 'Change
       place' must match the bar's button" (done: names are parameters); commit
-      `Notes: button names in the welcome Note come from the buttons' messages`.
+      `Notes: button names in the welcome Note come from the buttons' messages`, saying in the
+      message that the match with the bar's button is now structural, so the DEFERRED entry is
+      done.
 
 ### Task 4: The step engine and the flows
 
@@ -701,11 +703,15 @@ full-height sheet`. `help-menu.browser.test.ts`: the three items, `Take the tour
     the named buttons exist on the page they name (open the menus and find each label).
 - [ ] **Step 2:** Run `npx playwright test e2e/tour.spec.ts e2e/how-do-i.spec.ts` (Chromium) —
       PASS; push and dispatch CI `e2e-full` on the pushed head early.
-- [ ] **Step 3: Full suites, one after another:** `npm run test:unit`, `npm run test:browser`,
-      `npm run test:e2e`, `npm run check`, `npm run lint`, `npm run build && npm run check:build
-&& npm run check:budget`. Report the initial bundle number.
-- [ ] **Step 4: LCP:** run the Lighthouse check the way `docs/reference/lighthouse-2026-11-23.md`
-      describes on the starter; LCP must not be worse than its "Map fetched up front" numbers
+- [ ] **Step 3: Full suites in CI, not locally** (the user's speed rule, 2026-11-24/25): push,
+      and dispatch CI's `e2e-full` on an intermediate head early (CI's Firefox has no WebGL);
+      no local TZ=America/New_York run is needed when CI runs. Locally run only `npm run check`,
+      `npm run lint`, `npm run build && npm run check:build && npm run check:budget`. Run the
+      full local suites (one after another) only as a fallback if CI can't. Report the initial
+      bundle number.
+- [ ] **Step 4: LCP:** run `npm run perf:lighthouse` (pinned, through npx; never a dependency),
+      as `docs/reference/lighthouse-2026-11-23.md` describes, on the starter; never commit raw
+      results from a stack run (they carry the MapTiler key); LCP must not be worse than its "Map fetched up front" numbers
       (the card shows after paint). Record the result in the PR.
 - [ ] **Step 5: Docs.** Write the `ARCHITECTURE.md` section; check `DEFERRED.md` (the three
       tour entries exist; the "bold Change place" entry is gone; "The startup chain keeps LCP…"
