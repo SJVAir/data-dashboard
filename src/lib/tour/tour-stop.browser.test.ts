@@ -289,6 +289,18 @@ test("the chapter 2 offer and the direct-added buttons", async () => {
 	expect(onnext).toHaveBeenCalledOnce();
 });
 
+test("a stop with nowhere to go shows Done, not Next", async () => {
+	const onnext = vi.fn();
+	await render(StopHarness, {
+		props: { stop: { ...explaining, step: 4, total: 5 }, canNext: false, handlers: { onnext } }
+	});
+	await settled();
+	const dialog = page.getByRole("dialog");
+	await expect.element(dialog.getByRole("button", { name: "Next" })).not.toBeInTheDocument();
+	await dialog.getByRole("button", { name: "Done" }).click();
+	expect(onnext).toHaveBeenCalledOnce();
+});
+
 test("with no anchor the paused state is a sheet at any width", async () => {
 	const onresume = vi.fn();
 	await render(StopHarness, {

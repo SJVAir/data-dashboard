@@ -198,6 +198,56 @@ describe("the flows", () => {
 		});
 	});
 
+	test("chapter 2 after a direct add, resumed in the portal opened on a widget, ends on Save", () => {
+		// Pick the Map (added straight away), then ⋯ → Open in Data Portal on it: Save changes.
+		const tour = createTour("chapter2");
+		const dash = env("dashboard", [...DASHBOARD, "add-widget", "add-widget-menu"]);
+		tour.handle({ kind: "add-menu-open" }, dash);
+		const added = env("dashboard", [...DASHBOARD, "add-widget", "added-widget"], {
+			addedWidgetId: "map1"
+		});
+		tour.handle({ kind: "widget-added", via: "direct", widgetId: "map1" }, added);
+		expect(tour.stop(added)?.id).toBe("c2-direct");
+		const edit = env(
+			"portal",
+			PORTAL.filter((t) => t !== "portal-add"),
+			{ portalAction: "save", addedWidgetId: "map1" }
+		);
+		tour.handle({ kind: "route", route: "portal" }, edit);
+		expect(tour.status()).toBe("paused");
+		tour.resume(edit);
+		expect(tour.status()).toBe("running");
+		const seen: Stop[] = [];
+		for (let i = 0; i < 10 && tour.status() !== "ended"; i++) {
+			const stop = tour.stop(edit)!;
+			seen.push(stop);
+			// Never a dead Next: every non-waiting stop either has somewhere to go or says Done.
+			expect(tour.canNext(edit) || stop.buttons === "done").toBe(true);
+			tour.next(edit);
+		}
+		expect(seen.map((s) => s.id)).toEqual([
+			"c2-portal",
+			"c2-when",
+			"c2-where",
+			"c2-what",
+			"c2-preview",
+			"c2-save"
+		]);
+		const last = seen.at(-1)!;
+		expect(last).toMatchObject({
+			target: "portal-save",
+			waits: false,
+			buttons: "done",
+			step: 8,
+			total: 8
+		});
+		expect(last.body).toBe(
+			"When you're ready, press **Save changes** to change the widget, or use **Download CSV** " +
+				"to get its data."
+		);
+		expect(tour.status()).toBe("ended");
+	});
+
 	test("the viewer version", () => {
 		const stops = walk(
 			"viewer",

@@ -330,13 +330,33 @@ describe("the step engine", () => {
 		expect(tour.stop(env("other", []))).toBeNull();
 		expect(tour.status()).toBe("paused");
 		tour.resume(portal);
-		// Next stays on the portal when the next portal stop's target is missing.
+		// Next never moves onto the dashboard's new-widget stop when the portal's Add is missing:
+		// there's nowhere to go on this page, so the stop offers Done, which ends the tour.
 		const noAdd = env("portal", ["portal-heading", "portal-where"]);
 		tour.next(noAdd);
 		expect(tour.stop(noAdd)?.id).toBe("where");
+		expect(tour.canNext(noAdd)).toBe(false);
 		tour.next(noAdd);
-		expect(tour.stop(noAdd)?.id).toBe("where");
-		expect(tour.status()).toBe("running");
+		expect(tour.status()).toBe("ended");
+	});
+
+	test("canNext says whether a later stop fits this page", () => {
+		const tour = createTour("chapter2", PLAIN);
+		const all = env("dashboard", DASHBOARD_ALL);
+		expect(tour.canNext(all)).toBe(true);
+		// Only the place bar is left after a and it's gone, but c and d fit.
+		expect(tour.canNext(env("dashboard", ["dashboard-picker", "help"]))).toBe(true);
+		expect(tour.canNext(env("dashboard", ["dashboard-picker"]))).toBe(false);
+		for (let i = 0; i < 3; i++) tour.next(all);
+		expect(tour.stop(all)?.id).toBe("d");
+		expect(tour.canNext(all)).toBe(false);
+		// A waiting stop has no Next at all.
+		const c2 = createTour("chapter2", CHAPTER2);
+		expect(c2.canNext(env("dashboard", [...DASHBOARD_ALL, "add-widget-menu"]))).toBe(false);
+		// Nothing showing, or ended.
+		expect(c2.canNext(env("portal", PORTAL_ALL))).toBe(false);
+		tour.end();
+		expect(tour.canNext(all)).toBe(false);
 	});
 
 	test("next does nothing on a waiting stop", () => {

@@ -38,6 +38,7 @@ export interface Tour {
 	next(env: TourEnv): void;
 	back(env: TourEnv): void;
 	canBack(env: TourEnv): boolean; // whether `back` would move (no side effects)
+	canNext(env: TourEnv): boolean; // whether `next` would move rather than end (no side effects)
 	handle(event: TourEvent, env: TourEnv): void;
 	resume(env: TourEnv): void; // to the first stop that fits env.route
 	end(): void;
@@ -51,9 +52,10 @@ export interface Tour {
  *   Only a fitting stop is ever shown. `stop()` skips forward past stops that don't fit, within
  *   the current stop's route, without moving the tour or ending it: `null` means ended, or
  *   nothing fits this page (the runner shows the paused state, or waits for the page to render).
- * - `next` and `back` skip stops that don't fit and never cross into another route: Next before a
- *   stop on another route stays put (that crossing is a waiting stop's event). Next does nothing
- *   on a waiting stop, and ends the tour after the last stop. Only that and `end()` end a tour
+ * - `next` and `back` skip stops that don't fit and never cross into another route (that crossing
+ *   is a waiting stop's event). Next does nothing on a waiting stop, and ends the tour when no
+ *   later stop fits this page: `canNext` false means the stop shows Done instead of a dead Next
+ *   (the Data Portal opened on a widget, after a resume). Only that and `end()` end a tour
  *   (and `resume` with nothing that fits, a portal add with no new-widget stop, and Make a copy
  *   in the viewer tour).
  * - `handle` decides from the event alone (a `route` event's own route), never from `env`.
@@ -124,7 +126,10 @@ export function createTour(flow: FlowId, flows: Record<FlowId, StepDef[]> = FLOW
 		const path = isBranch(at)
 			? [...steps.keys()].filter((i) => i === at || (i < at && !isBranch(i)))
 			: [...steps.keys()].filter((i) => !isBranch(i));
-		const shown = path.filter((i) => counted(i, at, env));
+		// A Done stop that shows ends the path: nothing after it is reached (Save in the Data Portal
+		// opened on a widget comes before the new-widget stop).
+		const last = path.find((i) => steps[i].buttons === "done" && resolve(i, env) !== null);
+		const shown = path.filter((i) => (last === undefined || i <= last) && counted(i, at, env));
 		return {
 			id: def.id,
 			target: resolve(at, env)!,
@@ -140,6 +145,23 @@ export function createTour(flow: FlowId, flows: Record<FlowId, StepDef[]> = FLOW
 	/** The first later main-path stop matching `test`, or -1. */
 	const findAfter = (from: number, test: (i: number) => boolean): number => {
 		for (let i = from + 1; i < steps.length; i++) if (!isBranch(i) && test(i)) return i;
+		return -1;
+	};
+
+	/**
+	 * Where Next goes: the nearest later fitting main-path stop before any stop for another route;
+	 * -1 when there's none (Next ends the tour), null when Next does nothing (nothing showing, or
+	 * a waiting stop). From a branch Next always ends.
+	 */
+	const nextTarget = (env: TourEnv): number | null => {
+		const at = current(env);
+		if (at === null || steps[at].waitsFor) return null;
+		if (isBranch(at)) return -1;
+		for (let i = at + 1; i < steps.length; i++) {
+			if (isBranch(i)) continue;
+			if (steps[i].route !== env.route) break;
+			if (fits(i, env)) return i;
+		}
 		return -1;
 	};
 
@@ -171,21 +193,17 @@ export function createTour(flow: FlowId, flows: Record<FlowId, StepDef[]> = FLOW
 			return at === null ? null : toStop(at, env);
 		},
 		next(env) {
-			const at = current(env);
-			if (at === null || steps[at].waitsFor) return;
-			if (isBranch(at)) return end();
-			for (let i = at + 1; i < steps.length; i++) {
-				if (isBranch(i)) continue;
-				if (steps[i].route !== env.route) return;
-				if (fits(i, env)) return moveTo(i);
-			}
-			end();
+			const to = nextTarget(env);
+			if (to === null) return;
+			if (to < 0) end();
+			else moveTo(to);
 		},
 		back(env) {
 			const to = backTarget(env);
 			if (to >= 0) moveTo(to);
 		},
 		canBack: (env) => backTarget(env) >= 0,
+		canNext: (env) => (nextTarget(env) ?? -1) >= 0,
 		handle(event) {
 			if (status === "ended") return;
 			const at = index;

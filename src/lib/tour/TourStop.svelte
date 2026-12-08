@@ -18,7 +18,8 @@
 	 * One stop of a tour: a non-modal dialog pinned to its target (a bottom sheet on phones).
 	 * `anchor` is the stop's target, or the Help button while paused (`stop` is then unused and
 	 * may be null); with no anchor (paused, Help not found) it's a sheet on every width.
-	 * `canBack` defaults to "not the first stop". `restored`: this stop was shown before a wait
+	 * `canBack` defaults to "not the first stop". `canNext` false (no later stop fits this page)
+	 * makes Next read Done, which ends the tour, so there's never a Next that does nothing. `restored`: this stop was shown before a wait
 	 * (a dialog or fullscreen), so it doesn't scroll, take focus or announce again.
 	 */
 	let {
@@ -26,6 +27,7 @@
 		anchor,
 		status,
 		canBack,
+		canNext = true,
 		restored = false,
 		onnext,
 		onback,
@@ -39,6 +41,7 @@
 		anchor: HTMLElement | null;
 		status: TourStatus;
 		canBack?: boolean;
+		canNext?: boolean;
 		restored?: boolean;
 		onnext: () => void;
 		onback: () => void;
@@ -173,7 +176,7 @@
 			{/if}
 			{#if !shown!.waits}
 				<Button size="sm" onclick={onnext}>
-					{shown!.buttons === "done" ? m.tour_done() : m.tour_next()}
+					{shown!.buttons === "done" || !canNext ? m.tour_done() : m.tour_next()}
 				</Button>
 			{/if}
 		{/if}

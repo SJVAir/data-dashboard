@@ -90,14 +90,20 @@ const addedWidget = (
 function finishBody(env: TourEnv): string {
 	const add = () => env.portalAddLabel;
 	const download = m.get_data_download_csv;
-	if (env.portalAction === "save") {
-		return env.portalDownload
-			? withNames(m.tour_portal_save_body_download, { save: m.get_data_save, download })
-			: withNames(m.tour_portal_save_body, { save: m.get_data_save });
-	}
+	if (env.portalAction === "save") return saveBody(env);
 	return env.portalDownload
 		? withNames(m.tour_portal_finish_body_download, { add, download })
 		: withNames(m.tour_portal_finish_body, { add });
+}
+
+/** Save changes (the Data Portal opened on a widget), and Download CSV if shown. */
+function saveBody(env: TourEnv): string {
+	return env.portalDownload
+		? withNames(m.tour_portal_save_body_download, {
+				save: m.get_data_save,
+				download: m.get_data_download_csv
+			})
+		: withNames(m.tour_portal_save_body, { save: m.get_data_save });
 }
 
 export const FLOWS: Record<FlowId, StepDef[]> = {
@@ -168,7 +174,7 @@ export const FLOWS: Record<FlowId, StepDef[]> = {
 		{
 			id: "c2-add-to",
 			route: "portal",
-			target: "portal-add",
+			target: (env) => (env.portalAction === "add" ? "portal-add" : null),
 			title: () => m.tour_add_to_title(),
 			body: (env) =>
 				env.portalDownload
@@ -178,6 +184,16 @@ export const FLOWS: Record<FlowId, StepDef[]> = {
 						})
 					: withNames(m.tour_add_to_body, { add: () => env.portalAddLabel }),
 			waitsFor: "widget-added"
+		},
+		// The Data Portal opened on a widget (resumed there after a direct add): its bar shows
+		// Save changes, not Add to, so chapter 2 ends here, as the portal flow does.
+		{
+			id: "c2-save",
+			route: "portal",
+			target: (env) => (env.portalAction === "save" ? "portal-save" : null),
+			title: () => m.tour_portal_finish_title(),
+			body: saveBody,
+			buttons: "done"
 		},
 		addedWidget(
 			"c2-new-widget",

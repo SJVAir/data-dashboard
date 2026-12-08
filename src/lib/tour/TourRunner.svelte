@@ -45,6 +45,7 @@
 	let anchor = $state.raw<HTMLElement | null>(null);
 	let paused = $state(false);
 	let canBack = $state(false);
+	let canNext = $state(true);
 	/** Whether a stop (or the paused state) is on screen. */
 	let showing = $state(false);
 	/**
@@ -205,6 +206,8 @@
 		if (showing !== nextShowing) showing = nextShowing;
 		const back = !paused && nextStop !== null && tour.canBack(e);
 		if (canBack !== back) canBack = back;
+		const forward = !paused && nextStop !== null && tour.canNext(e);
+		if (canNext !== forward) canNext = forward;
 	}
 
 	/** Re-reads the page at most once per frame (DOM changes come in bursts). */
@@ -337,6 +340,7 @@
 		{anchor}
 		status={paused ? "paused" : "running"}
 		{canBack}
+		{canNext}
 		{restored}
 		onnext={() => act((e) => tour.next(e))}
 		onback={() => act((e) => tour.back(e))}
