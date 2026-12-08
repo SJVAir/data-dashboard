@@ -103,6 +103,28 @@ describe("the step engine", () => {
 		expect(tour.stop(noBar)?.id).toBe("a");
 	});
 
+	test("canBack says whether Back would move", () => {
+		const tour = createTour("chapter2", PLAIN);
+		const all = env("dashboard", DASHBOARD_ALL);
+		expect(tour.canBack(all)).toBe(false);
+		tour.next(all);
+		expect(tour.canBack(all)).toBe(true);
+		// Nothing before it fits the page now.
+		expect(tour.canBack(env("dashboard", ["place-bar-change"]))).toBe(false);
+		// The first portal stop: the one before it is on another route.
+		const c2 = createTour("chapter2", CHAPTER2);
+		const dash = env("dashboard", DASHBOARD_ALL);
+		c2.handle({ kind: "add-menu-open" }, dash);
+		c2.handle({ kind: "route", route: "portal" }, dash);
+		const portal = env("portal", PORTAL_ALL);
+		expect(c2.stop(portal)?.id).toBe("portal");
+		expect(c2.canBack(portal)).toBe(false);
+		c2.next(portal);
+		expect(c2.canBack(portal)).toBe(true);
+		c2.end();
+		expect(c2.canBack(portal)).toBe(false);
+	});
+
 	test("a waiting stop advances only on its event", () => {
 		const tour = createTour("chapter2", CHAPTER2);
 		const e = env("dashboard", DASHBOARD_ALL);

@@ -37,6 +37,7 @@ export interface Tour {
 	stop(env: TourEnv): Stop | null; // null when ended or nothing fits this page (no side effects)
 	next(env: TourEnv): void;
 	back(env: TourEnv): void;
+	canBack(env: TourEnv): boolean; // whether `back` would move (no side effects)
 	handle(event: TourEvent, env: TourEnv): void;
 	resume(env: TourEnv): void; // to the first stop that fits env.route
 	end(): void;
@@ -134,6 +135,19 @@ export function createTour(flow: FlowId, flows: Record<FlowId, StepDef[]> = FLOW
 		return -1;
 	};
 
+	/** Where Back goes: the nearest earlier fitting main-path stop on the same route, or -1. */
+	const backTarget = (env: TourEnv): number => {
+		const at = current(env);
+		if (at === null) return -1;
+		const route = steps[at].route;
+		for (let i = at - 1; i >= 0; i--) {
+			if (isBranch(i)) continue;
+			if (steps[i].route !== route) return -1;
+			if (fits(i, env)) return i;
+		}
+		return -1;
+	};
+
 	/** Advances past a waiting stop whose event came (even while paused: the person did it). */
 	const advance = (to: number) => {
 		if (to < 0) return end();
@@ -160,15 +174,10 @@ export function createTour(flow: FlowId, flows: Record<FlowId, StepDef[]> = FLOW
 			end();
 		},
 		back(env) {
-			const at = current(env);
-			if (at === null) return;
-			const route = steps[at].route;
-			for (let i = at - 1; i >= 0; i--) {
-				if (isBranch(i)) continue;
-				if (steps[i].route !== route) return;
-				if (fits(i, env)) return moveTo(i);
-			}
+			const to = backTarget(env);
+			if (to >= 0) moveTo(to);
 		},
+		canBack: (env) => backTarget(env) >= 0,
 		handle(event) {
 			if (status === "ended") return;
 			const at = index;

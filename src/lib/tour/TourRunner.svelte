@@ -1,0 +1,284 @@
+<script lang="ts">
+	import { onMount, untrack } from "svelte";
+	import { on } from "svelte/events";
+	import { announce } from "$lib/a11y/announcer.svelte";
+	import { m } from "$lib/paraglide/messages.js";
+	import { useApp } from "$lib/store/app.svelte";
+	import { isActive, route } from "../../router";
+	import { createTour, type FlowId, type Stop, type Tour, type TourEnv } from "./engine";
+	import type { RouteKind } from "./events";
+	import { markAnswered, markChapter2Done } from "./flags";
+	import { onTour } from "./signals";
+	import { targetSelector, type TargetId } from "./targets";
+	import TourStop from "./TourStop.svelte";
+
+	/**
+	 * Runs one tour over the live page: turns the router, the DOM and app signals into the engine's
+	 * env and events, and shows the current stop. Its state is only in memory (a reload ends it).
+	 * `onend` is called once, when the tour ends.
+	 */
+	let { flow, onend }: { flow: FlowId; onend: () => void } = $props();
+
+	const app = useApp();
+
+	/** How long a paused state waits before showing (picking a type closes the Add widget menu
+	 * just before the route changes, which isn't wandering off). */
+	const PAUSE_DELAY_MS = 300;
+
+	let tour: Tour = createTour(untrack(() => flow));
+	/** The widget the last add produced (cleared when a tour starts). */
+	let addedWidgetId: string | undefined;
+	/** Where focus was when the tour started (it goes back there if the target is gone). */
+	const startFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+	let finished = false;
+	let lastRoute: RouteKind = untrack(routeKind);
+	let menuOpen = false;
+	let portalAnswered = false;
+	let chapter2Marked = false;
+
+	// What's shown: the stop and its target (or the paused state, pinned to Help), or nothing.
+	let stop = $state.raw<Stop | null>(null);
+	let anchor = $state.raw<HTMLElement | null>(null);
+	let paused = $state(false);
+	let canBack = $state(false);
+	let pauseTimer: ReturnType<typeof setTimeout> | undefined;
+
+	function routeKind(): RouteKind {
+		if (isActive("/") || isActive("/dashboards/:id")) return "dashboard";
+		if (isActive("/shared/:token")) return "shared";
+		if (
+			isActive("/dashboards/:id/widgets/new") ||
+			isActive("/dashboards/:id/widgets/:widgetId/edit") ||
+			isActive("/data")
+		) {
+			return "portal";
+		}
+		return "other";
+	}
+
+	/** The first match of a target's hook. */
+	function find(target: TargetId): HTMLElement | null {
+		return document.querySelector<HTMLElement>(targetSelector(target, { addedWidgetId }));
+	}
+
+	/** On the page, rendered, and not inside an inert or hidden ancestor. */
+	function exists(target: TargetId): boolean {
+		const el = find(target);
+		return !!el && el.getClientRects().length > 0 && !el.closest("[inert], [hidden]");
+	}
+
+	function env(): TourEnv {
+		return {
+			route: routeKind(),
+			starter: app.current.isStarter,
+			portalAction: exists("portal-save") ? "save" : "add",
+			portalDownload: exists("portal-download"),
+			portalHasWhen: exists("portal-when"),
+			portalAddLabel: find("portal-add")?.textContent?.trim() ?? "",
+			addedWidgetId,
+			exists
+		};
+	}
+
+	/** A dialog the person opened is up (not the stop): the tour waits until it closes. */
+	function dialogOpen(): boolean {
+		return !!document.querySelector(
+			'[role="dialog"][data-state="open"]:not([data-tour-stop]), [role="alertdialog"][data-state="open"]'
+		);
+	}
+
+	/** The stop's popover is open (a bits-ui escape layer; the phone sheet isn't one). */
+	function stopLayerOpen(): boolean {
+		return !!document.querySelector('[data-tour-stop][data-state="open"]');
+	}
+
+	/**
+	 * Another bits-ui layer (menu, dialog, popover, select) is open and takes Escape first. bits-ui
+	 * keeps its open escape layers in this global registry (shared across copies of the library).
+	 */
+	function otherLayersOpen(): boolean {
+		const layers = (globalThis as { bitsEscapeLayers?: Map<unknown, unknown> }).bitsEscapeLayers;
+		return (layers?.size ?? 0) > (stopLayerOpen() ? 1 : 0);
+	}
+
+	function sameStop(a: Stop | null, b: Stop | null): boolean {
+		return JSON.stringify(a) === JSON.stringify(b);
+	}
+
+	/** Tells the tour the Add widget menu opened or closed (its trigger's `data-state`). */
+	function watchMenu() {
+		const open = find("add-widget")?.getAttribute("data-state") === "open";
+		if (open === menuOpen) return;
+		menuOpen = open;
+		tour.handle({ kind: open ? "add-menu-open" : "add-menu-closed" }, env());
+	}
+
+	function remember(shown: Stop, e: TourEnv) {
+		const flags = app.platform.tour;
+		if (!portalAnswered && shown.id.startsWith("c2-") && e.route === "portal") {
+			portalAnswered = true;
+			flags.write(markAnswered(flags.read(), "portalOffer"));
+		}
+		if (!chapter2Marked && (shown.id === "c2-new-widget" || shown.id === "c2-direct")) {
+			chapter2Marked = true;
+			flags.write(markChapter2Done(flags.read()));
+		}
+	}
+
+	/** Reads the page and the tour, and updates what's shown (only what changed). */
+	function refresh() {
+		if (finished) return;
+		watchMenu();
+		const status = tour.status();
+		if (status === "ended") return finish();
+		if (status === "running") {
+			clearTimeout(pauseTimer);
+			pauseTimer = undefined;
+			paused = false;
+		} else if (!paused && pauseTimer === undefined) {
+			// Shown after a moment, if still paused (a route change may resume it first).
+			pauseTimer = setTimeout(() => {
+				pauseTimer = undefined;
+				if (tour.status() !== "paused") return;
+				paused = true;
+				refresh();
+			}, PAUSE_DELAY_MS);
+		}
+		const e = env();
+		let nextStop: Stop | null = null;
+		let nextAnchor: HTMLElement | null = null;
+		if (dialogOpen()) {
+			// Wait: nothing shows until the person's dialog closes.
+		} else if (paused) {
+			nextStop = stop;
+			nextAnchor = find("help");
+		} else if (status === "running") {
+			// Null while running: the page isn't ready yet; a later change shows it.
+			nextStop = tour.stop(e);
+			nextAnchor = nextStop ? find(nextStop.target) : null;
+			if (!nextAnchor) nextStop = null;
+			if (nextStop) remember(nextStop, e);
+		}
+		if (!sameStop(stop, nextStop)) stop = nextStop;
+		if (anchor !== nextAnchor) anchor = nextAnchor;
+		const back = !paused && nextStop !== null && tour.canBack(e);
+		if (canBack !== back) canBack = back;
+	}
+
+	/** Re-reads the page at most once per frame (DOM changes come in bursts). */
+	let frame = 0;
+	function schedule() {
+		if (frame || finished) return;
+		frame = requestAnimationFrame(() => {
+			frame = 0;
+			refresh();
+		});
+	}
+
+	/**
+	 * Ends the tour: focus to the current stop's target if still there, else where focus was at
+	 * the start (else Help, when that was a Help menu item that has closed).
+	 */
+	function finish(byPerson = false) {
+		if (finished) return;
+		finished = true;
+		tour.end();
+		clearTimeout(pauseTimer);
+		cancelAnimationFrame(frame);
+		const target = paused ? null : anchor;
+		stop = null;
+		anchor = null;
+		const back = [target, startFocus, find("help")].find((el) => el?.isConnected);
+		back?.focus({ preventScroll: true });
+		if (byPerson) announce(m.tour_ended({ help: m.help_menu() }));
+		onend();
+	}
+
+	/** Starts chapter 2 in place of this tour (Show me, Try again). */
+	function startChapter2() {
+		tour = createTour("chapter2");
+		addedWidgetId = undefined;
+		chapter2Marked = false;
+		paused = false;
+		refresh();
+	}
+
+	function act(action: (e: TourEnv) => void) {
+		action(env());
+		refresh();
+	}
+
+	// Route changes: the tour hears a change of route kind; any navigation re-reads the page.
+	$effect(() => {
+		void route.pathname;
+		const kind = routeKind();
+		untrack(() => {
+			if (kind !== lastRoute) {
+				lastRoute = kind;
+				tour.handle({ kind: "route", route: kind }, env());
+			}
+			schedule();
+		});
+	});
+
+	onMount(() => {
+		const offSignals = onTour((event) => {
+			if (event.kind === "widget-added") addedWidgetId = event.widgetId;
+			tour.handle(event, env());
+			refresh();
+		});
+		// Escape anywhere ends the tour, unless another menu or dialog was open to take it. That's
+		// checked before any handler runs: bits-ui's layers hear Escape one after another, and a
+		// menu that closes on it leaves its layer before the stop's layer hears the same key. The
+		// stop's own layer marks the key handled, so default-prevented counts only without it.
+		let othersOpen = false;
+		const offCapture = on(
+			window,
+			"keydown",
+			(event: KeyboardEvent) => {
+				if (event.key === "Escape") othersOpen = otherLayersOpen();
+			},
+			{ capture: true }
+		);
+		const offKeys = on(window, "keydown", (event: KeyboardEvent) => {
+			if (event.key !== "Escape" || othersOpen) return;
+			if (!event.defaultPrevented || stopLayerOpen()) finish(true);
+		});
+		const observer = new MutationObserver(schedule);
+		observer.observe(document.body, {
+			subtree: true,
+			childList: true,
+			attributes: true,
+			attributeFilter: ["data-state", "hidden", "inert", "class"]
+		});
+		refresh();
+		return () => {
+			offSignals();
+			offKeys();
+			offCapture();
+			observer.disconnect();
+			cancelAnimationFrame(frame);
+			clearTimeout(pauseTimer);
+			finished = true;
+		};
+	});
+</script>
+
+{#if anchor && (stop || paused)}
+	<TourStop
+		{stop}
+		{anchor}
+		status={paused ? "paused" : "running"}
+		{canBack}
+		onnext={() => act((e) => tour.next(e))}
+		onback={() => act((e) => tour.back(e))}
+		onend={() => finish(true)}
+		onresume={() => {
+			paused = false;
+			act((e) => tour.resume(e));
+		}}
+		onshowme={startChapter2}
+		onnotnow={() => finish(true)}
+		ontryagain={startChapter2}
+	/>
+{/if}

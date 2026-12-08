@@ -1670,6 +1670,7 @@
 	"tour_paused": "You've left the tour's path.",
 	"tour_resume": "Resume",
 	"tour_ended": "Tour ended. You can take it again from {help}.",
+	"tour_announce": "{title}. {body}",
 	"tour_dashboard_title": "Your dashboard",
 	"tour_dashboard_body": "This is your dashboard. Each box is a widget showing data for one place. Try anything: **{undo}** takes back any change.",
 	"tour_place_title": "Change place",
