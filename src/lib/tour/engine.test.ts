@@ -227,6 +227,63 @@ describe("the step engine", () => {
 		expect(nowhere.stop(portal)).toBeNull();
 	});
 
+	test("a route wait doesn't advance on a move within its own route", () => {
+		const tour = createTour("chapter2", CHAPTER2);
+		const dash = env("dashboard", DASHBOARD_ALL);
+		const open = env("dashboard", [...DASHBOARD_ALL, "add-widget-menu"]);
+		tour.handle({ kind: "add-menu-open" }, dash);
+		// Another dashboard, picked while the Add widget menu is open: not the portal.
+		tour.handle({ kind: "route", route: "dashboard" }, open);
+		expect(tour.status()).toBe("running");
+		expect(tour.stop(open)?.id).toBe("pick");
+		// Closed without choosing, then switched dashboards: still paused, and Resume works.
+		tour.handle({ kind: "add-menu-closed" }, dash);
+		tour.handle({ kind: "route", route: "dashboard" }, dash);
+		expect(tour.status()).toBe("paused");
+		tour.resume(dash);
+		expect(tour.stop(dash)?.id).toBe("add");
+	});
+
+	test("never shows a stop for another route", () => {
+		const tour = createTour("chapter2", CHAPTER2);
+		const dash = env("dashboard", DASHBOARD_ALL);
+		tour.handle({ kind: "add-menu-open" }, dash);
+		// Just arrived in the Data Portal, before it renders.
+		const empty = env("portal", [], { addedWidgetId: "w1" });
+		tour.handle({ kind: "route", route: "portal" }, empty);
+		expect(tour.stop(empty)).toBeNull();
+		expect(tour.status()).toBe("running");
+		const portal = env("portal", PORTAL_ALL);
+		expect(tour.stop(portal)?.id).toBe("portal");
+		// Paused somewhere else: nothing to show there, and the tour isn't ended.
+		tour.handle({ kind: "route", route: "other" }, env("other", []));
+		expect(tour.stop(env("other", []))).toBeNull();
+		expect(tour.status()).toBe("paused");
+		tour.resume(portal);
+		// Next stays on the portal when the next portal stop's target is missing.
+		const noAdd = env("portal", ["portal-heading", "portal-where"]);
+		tour.next(noAdd);
+		expect(tour.stop(noAdd)?.id).toBe("where");
+		tour.next(noAdd);
+		expect(tour.stop(noAdd)?.id).toBe("where");
+		expect(tour.status()).toBe("running");
+	});
+
+	test("next does nothing on a waiting stop", () => {
+		const tour = createTour("chapter2", CHAPTER2);
+		const dash = env("dashboard", [...DASHBOARD_ALL, "add-widget-menu"]);
+		tour.next(dash);
+		expect(tour.stop(dash)?.id).toBe("add");
+	});
+
+	test("a direct add counts only from the pick-a-type stop", () => {
+		const tour = createTour("chapter2", CHAPTER2);
+		const added = env("dashboard", [...DASHBOARD_ALL, "added-widget"], { addedWidgetId: "n1" });
+		// Added some other way (the dashboard's ⋯ menu) before the Add widget menu opened.
+		tour.handle({ kind: "widget-added", via: "direct", widgetId: "n1" }, added);
+		expect(tour.stop(added)?.id).toBe("add");
+	});
+
 	test("end ends", () => {
 		const tour = createTour("chapter2", PLAIN);
 		const e = env("dashboard", DASHBOARD_ALL);

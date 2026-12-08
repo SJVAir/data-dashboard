@@ -34,7 +34,7 @@ export type TourStatus = "running" | "paused" | "ended";
 export interface Tour {
 	readonly flow: FlowId;
 	status(): TourStatus;
-	stop(env: TourEnv): Stop | null; // null when ended
+	stop(env: TourEnv): Stop | null; // null when ended or nothing fits this page (no side effects)
 	next(env: TourEnv): void;
 	back(env: TourEnv): void;
 	handle(event: TourEvent, env: TourEnv): void;
@@ -46,15 +46,20 @@ export interface Tour {
  * A tour over one flow. Plain state, no DOM: the runner passes what it sees as `env` and turns
  * app signals into events.
  *
- * - A stop shows when its target resolves and, on the current route, `env.exists` it. A stop on
- *   another route can't be checked, so it counts as shown. `stop()` skips forward past a stop
- *   that doesn't show (without moving the tour); `next` and `back` skip too, and `back` never
- *   crosses into another route.
+ * - A stop fits the page when it's for `env.route`, its target resolves, and `env.exists` it.
+ *   Only a fitting stop is ever shown. `stop()` skips forward past stops that don't fit, within
+ *   the current stop's route, without moving the tour or ending it: `null` means ended, or
+ *   nothing fits this page (the runner shows the paused state, or waits for the page to render).
+ * - `next` and `back` skip stops that don't fit and never cross into another route: Next before a
+ *   stop on another route stays put (that crossing is a waiting stop's event). Next does nothing
+ *   on a waiting stop, and ends the tour after the last stop. Only that and `end()` end a tour
+ *   (and `resume` with nothing that fits, and a portal add with no new-widget stop).
+ * - `handle` decides from the event alone (a `route` event's own route), never from `env`.
  * - A "direct-added" stop is a branch off the main path, reached only by a direct add; it isn't
  *   counted on the main path, and Next from it ends the tour.
- * - `step`/`total` count the stops shown. A passed waiting stop counts (its target, like the open
- *   Add widget menu, goes away by design), and a stop beyond a waiting stop counts if its target
- *   resolves (the page changes before it's reached).
+ * - `step`/`total` count the stops shown. A stop for another route, or beyond a waiting stop,
+ *   counts if its target resolves (it can't be checked on this page). A passed waiting stop
+ *   counts (its target, like the open Add widget menu, goes away by design).
  */
 export function createTour(flow: FlowId, flows: Record<FlowId, StepDef[]> = FLOWS): Tour {
 	const steps = flows[flow];
@@ -68,11 +73,11 @@ export function createTour(flow: FlowId, flows: Record<FlowId, StepDef[]> = FLOW
 		const target = steps[i].target;
 		return typeof target === "function" ? target(env) : target;
 	};
-	/** Shown now: the target resolves and, on this route, is on the page. */
-	const shows = (i: number, env: TourEnv): boolean => {
+	/** Fits the page: for this route, and its target resolves and is on the page. */
+	const fits = (i: number, env: TourEnv): boolean => {
+		if (steps[i].route !== env.route) return false;
 		const target = resolve(i, env);
-		if (target === null) return false;
-		return steps[i].route !== env.route || env.exists(target);
+		return target !== null && env.exists(target);
 	};
 
 	const moveTo = (i: number) => {
@@ -83,12 +88,13 @@ export function createTour(flow: FlowId, flows: Record<FlowId, StepDef[]> = FLOW
 		status = "ended";
 	};
 
-	/** The stop showing now: the current one, or the first shown main-path stop after it. */
+	/** The stop showing now: the current one, or the first fitting main-path stop after it on
+	 * the same route (never past a stop for another route). */
 	const current = (env: TourEnv): number | null => {
 		if (status === "ended") return null;
-		for (let i = index; i < steps.length; i++) {
+		for (let i = index; i < steps.length && steps[i].route === env.route; i++) {
 			if (i !== index && isBranch(i)) continue;
-			if (shows(i, env)) return i;
+			if (fits(i, env)) return i;
 		}
 		return null;
 	};
@@ -140,18 +146,18 @@ export function createTour(flow: FlowId, flows: Record<FlowId, StepDef[]> = FLOW
 		status: () => status,
 		stop(env) {
 			const at = current(env);
-			if (at === null) {
-				end();
-				return null;
-			}
-			return toStop(at, env);
+			return at === null ? null : toStop(at, env);
 		},
 		next(env) {
 			const at = current(env);
-			if (at === null || isBranch(at)) return end();
-			const to = findAfter(at, (i) => shows(i, env));
-			if (to < 0) return end();
-			moveTo(to);
+			if (at === null || steps[at].waitsFor) return;
+			if (isBranch(at)) return end();
+			for (let i = at + 1; i < steps.length; i++) {
+				if (isBranch(i)) continue;
+				if (steps[i].route !== env.route) return;
+				if (fits(i, env)) return moveTo(i);
+			}
+			end();
 		},
 		back(env) {
 			const at = current(env);
@@ -160,7 +166,7 @@ export function createTour(flow: FlowId, flows: Record<FlowId, StepDef[]> = FLOW
 			for (let i = at - 1; i >= 0; i--) {
 				if (isBranch(i)) continue;
 				if (steps[i].route !== route) return;
-				if (shows(i, env)) return moveTo(i);
+				if (fits(i, env)) return moveTo(i);
 			}
 		},
 		handle(event) {
@@ -170,9 +176,9 @@ export function createTour(flow: FlowId, flows: Record<FlowId, StepDef[]> = FLOW
 
 			if (event.kind === "widget-added") {
 				if (event.via === "direct") {
-					// From a waiting stop before the branch (picking a type that's added straight away).
-					const branch = steps.findIndex((s, i) => i > at && s.buttons === "direct-added");
-					if (branch >= 0 && def.waitsFor) return advance(branch);
+					// At the pick-a-type stop (the waiting stop just before the branch): a type that's
+					// added straight away was picked.
+					if (def.waitsFor && steps[at + 1]?.buttons === "direct-added") return advance(at + 1);
 				} else if (def.route === "portal") {
 					// Wherever the widget landed (another dashboard too): its stop, or the end.
 					return advance(findAfter(at, (i) => steps[i].target === "added-widget"));
@@ -182,7 +188,8 @@ export function createTour(flow: FlowId, flows: Record<FlowId, StepDef[]> = FLOW
 			}
 
 			if (event.kind === "route") {
-				if (def.waitsFor === "route") {
+				// Only a crossing to another kind of route (the portal) is the awaited move.
+				if (def.waitsFor === "route" && event.route !== def.route) {
 					const to = findAfter(at, (i) => steps[i].route === event.route);
 					if (to >= 0) return advance(to);
 				}
@@ -199,18 +206,17 @@ export function createTour(flow: FlowId, flows: Record<FlowId, StepDef[]> = FLOW
 		},
 		resume(env) {
 			if (status === "ended") return;
-			const fits = (i: number) => steps[i].route === env.route && shows(i, env);
 			// The first stop not yet passed on this route; else the last passed one that fits (the
 			// Add widget menu closed: back to Add widget).
 			let to = -1;
 			for (let i = index; i < steps.length; i++) {
 				if (i !== index && isBranch(i)) continue;
-				if (fits(i)) {
+				if (fits(i, env)) {
 					to = i;
 					break;
 				}
 			}
-			for (let i = index - 1; to < 0 && i >= 0; i--) if (!isBranch(i) && fits(i)) to = i;
+			for (let i = index - 1; to < 0 && i >= 0; i--) if (!isBranch(i) && fits(i, env)) to = i;
 			if (to < 0) return end();
 			moveTo(to);
 			status = "running";
