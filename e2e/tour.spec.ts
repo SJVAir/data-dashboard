@@ -58,6 +58,18 @@ async function waitPastOffer(page: Page): Promise<void> {
 	await page.waitForTimeout(2500);
 }
 
+type Box = { x: number; y: number; width: number; height: number };
+
+/** The two boxes don't overlap (by more than a pixel's rounding). */
+function apart(a: Box, b: Box): boolean {
+	return (
+		a.x + a.width <= b.x + 1 ||
+		b.x + b.width <= a.x + 1 ||
+		a.y + a.height <= b.y + 1 ||
+		b.y + b.height <= a.y + 1
+	);
+}
+
 async function gotoStarter(page: Page): Promise<void> {
 	await page.goto("./");
 	await expect(widgetTitles(page)).toHaveText(STARTER_TITLES);
@@ -331,7 +343,81 @@ test.describe("phone", () => {
 		}
 		await expect(stop(page).getByRole("button", { name: "Show me" })).toBeVisible();
 	});
+
+	test("chapter 1 then chapter 2 on the starter, and Undo removes the new widget", async ({
+		page
+	}) => {
+		await gotoStarter(page);
+		await chapter1ToShowMe(page);
+		await pickType(page, "Chart");
+		await expect(page.getByRole("heading", { level: 1, name: "Data Portal" })).toBeVisible();
+		await expectStop(page, "The Data Portal");
+		await next(page, "When");
+		await next(page, "Where");
+		await next(page, "What");
+		await next(page, "Preview");
+		await next(page, "Add it");
+		await expect
+			.poll(async () => {
+				const add = await addToButton(page).boundingBox();
+				const s = await stop(page).boundingBox();
+				return !!add && !!s && add.y + add.height <= s.y + 1;
+			}, "Add to sits above the sheet")
+			.toBe(true);
+		await addToButton(page).click();
+		await expectStop(page, "Your new widget");
+		await expect(widgetTitles(page)).toHaveCount(STARTER_TITLES.length + 1);
+		await stop(page).getByRole("button", { name: "Done" }).click();
+		await expect(stop(page)).toHaveCount(0);
+		await nav(page).getByRole("button", { name: "Undo", exact: true }).click();
+		await expect(widgetTitles(page)).toHaveCount(STARTER_TITLES.length);
+	});
+
+	test("the card leaves room to scroll Add widget clear of it", async ({ page }) => {
+		await gotoStarter(page);
+		await expect(offer(page)).toBeVisible();
+		const add = page.getByRole("button", { name: "Add widget" }).last();
+		await add.focus();
+		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+		await expect
+			.poll(async () => {
+				const a = await add.boundingBox();
+				const o = await offer(page).boundingBox();
+				return !!a && !!o && a.y + a.height <= o.y + 1;
+			}, "Add widget sits above the card")
+			.toBe(true);
+	});
 });
+
+for (const [size, viewport] of [
+	["desktop", { width: 1280, height: 800 }],
+	["phone", { width: 390, height: 844 }]
+] as const) {
+	test(`the Data Portal card leaves the action bar reachable (${size})`, async ({ page }) => {
+		await page.setViewportSize(viewport);
+		await page.goto("./data");
+		await expect(page.getByRole("heading", { level: 1, name: "Data Portal" })).toBeVisible();
+		const card = offer(page, "New to the Data Portal?");
+		await expect(card).toBeVisible();
+		for (const name of ["Cancel", "Download CSV"]) {
+			const button = page.getByRole("button", { name, exact: true });
+			await expect
+				.poll(async () => {
+					const b = await button.boundingBox();
+					const o = await card.boundingBox();
+					return !!b && !!o && apart(b, o);
+				}, `${name} is clear of the card`)
+				.toBe(true);
+		}
+		// Focused by keyboard, Add to stays in view and clear of the card, and a click reaches it.
+		await addToButton(page).focus();
+		const add = await addToButton(page).boundingBox();
+		const box = await card.boundingBox();
+		expect(add && box && apart(add, box)).toBe(true);
+		expect(add!.y + add!.height).toBeLessThanOrEqual(viewport.height + 1);
+		await addToButton(page).click({ trial: true });
+	});
+}
 
 for (const colorScheme of ["light", "dark"] as const) {
 	for (const [size, viewport] of [

@@ -185,8 +185,33 @@ test.describe("the buttons the answers name", () => {
 	});
 });
 
-test("the list has no violations", async ({ page }) => {
-	const dialog = await openList(page);
-	await expect(dialog).toBeVisible();
-	await expectNoViolations(page);
+for (const colorScheme of ["light", "dark"] as const) {
+	for (const [size, viewport] of [
+		["desktop", { width: 1280, height: 800 }],
+		["phone", { width: 390, height: 844 }]
+	] as const) {
+		test.describe(`${colorScheme} mode, ${size}`, () => {
+			test.use({ colorScheme, viewport });
+
+			test("the list, with an answer open, has no violations", async ({ page }) => {
+				const dialog = await openList(page);
+				await dialog.getByRole("button", { name: "Add a widget" }).click();
+				await expect(dialog.getByRole("button", { name: "Show me" })).toBeVisible();
+				await expectNoViolations(page);
+			});
+		});
+	}
+}
+
+test("Help, How do I add a widget? starts chapter 2 on the dashboard", async ({ page }) => {
+	await page.goto("./");
+	await expect(widgetTitles(page)).toHaveText(STARTER_TITLES);
+	await page.getByRole("button", { name: "Help", exact: true }).click();
+	await page.getByRole("menuitem", { name: "How do I add a widget?" }).click();
+	const stop = page.locator("[data-tour-stop]");
+	await expect(stop.getByRole("heading", { name: "Add a widget", exact: true })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Add widget" })).toHaveAttribute(
+		"data-tour-active",
+		""
+	);
 });
