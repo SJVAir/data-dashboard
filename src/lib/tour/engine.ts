@@ -57,9 +57,8 @@ export interface Tour {
  *   no later stop on this route applies (none's target resolves): `canNext` false, and the stop
  *   shows Done instead of a dead Next. A later target that resolves but isn't on the page yet
  *   (the Data Portal still loading) keeps Next, which stays put until it renders. Only that and
- *   `end()` end a tour
- *   (and `resume` with nothing that fits, a portal add with no new-widget stop, and Make a copy
- *   in the viewer tour).
+ *   `end()` end a tour (and `resume` with nothing that fits, a portal add with no new-widget
+ *   stop, Make a copy in the viewer tour, and leaving a Done stop's route: Save changes).
  * - `handle` decides from the event alone (a `route` event's own route), never from `env`.
  * - A "direct-added" stop is a branch off the main path, reached only by a direct add; it isn't
  *   counted on the main path, and Next from it ends the tour.
@@ -241,6 +240,9 @@ export function createTour(flow: FlowId, flows: Record<FlowId, StepDef[]> = FLOW
 					const to = findAfter(at, (i) => steps[i].route === event.route);
 					if (to >= 0) return advance(to);
 				}
+				// Leaving a Done stop is doing what it said (Save changes goes back to the dashboard): the
+				// tour ends quietly instead of saying they've left its path.
+				if (event.route !== def.route && def.buttons === "done") return end();
 				if (event.route !== def.route) status = "paused";
 				return;
 			}

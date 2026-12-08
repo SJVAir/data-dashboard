@@ -299,6 +299,30 @@ describe("the flows", () => {
 		expect(portal.status()).toBe("running");
 	});
 
+	test("pressing the real Save changes ends the tour quietly, not paused", () => {
+		const edit = env("portal", PORTAL, { portalAction: "save", portalHasWhen: true });
+		const dash = env("dashboard", DASHBOARD);
+		// Chapter 2's Save stop (resumed in the Data Portal opened on a widget).
+		const c2 = createTour("chapter2");
+		c2.handle({ kind: "add-menu-open" }, env("dashboard", [...DASHBOARD, "add-widget"]));
+		c2.handle({ kind: "route", route: "portal" }, edit);
+		for (let i = 0; i < 5; i++) c2.next(edit);
+		expect(c2.stop(edit)?.id).toBe("c2-save");
+		// Save goes back to the widget on its dashboard.
+		c2.handle({ kind: "route", route: "dashboard" }, dash);
+		expect(c2.status()).toBe("ended");
+		// The portal flow's last stop, the same.
+		const portal = createTour("portal");
+		for (let i = 0; i < 5; i++) portal.next(edit);
+		expect(portal.stop(edit)?.id).toBe("p-finish");
+		portal.handle({ kind: "route", route: "dashboard" }, dash);
+		expect(portal.status()).toBe("ended");
+		// Leaving from a stop that isn't Done still pauses.
+		const early = createTour("portal");
+		early.handle({ kind: "route", route: "dashboard" }, dash);
+		expect(early.status()).toBe("paused");
+	});
+
 	test("the viewer version", () => {
 		const stops = walk(
 			"viewer",
