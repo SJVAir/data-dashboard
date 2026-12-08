@@ -6,18 +6,26 @@ import { render } from "vitest-browser-svelte";
 import { page, userEvent } from "vitest/browser";
 import { ANNOUNCE_GAP_MS, announce, announcer } from "$lib/a11y/announcer.svelte";
 import { holdFullscreen } from "$lib/layout/fullscreen-view.svelte";
+import type { Dashboard } from "$lib/documents/schema";
 import { setPlatform } from "$lib/platform";
-import { createMemoryPlatform } from "$lib/platform/memory";
+import { createMemoryPlatform, type MemoryPlatform } from "$lib/platform/memory";
 import { FRESH_TOUR_FLAGS, type TourFlags } from "$lib/platform/types";
+import { blankDashboard } from "$lib/starter/starter";
 import { APP_CONTEXT_KEY, initApp, type AppContext } from "$lib/store/app.svelte";
 import { createMemoryTabHub } from "$lib/store/tab-channel";
+import { saveFields } from "$lib/sync/merge";
+import type { RemoteDocuments } from "$lib/sync/remote";
+import { createFakeRemote } from "$lib/sync/remote-fake";
+import { makeDoc } from "$lib/sync/test-support";
 import App from "../../App.svelte";
 import { navigate } from "../../router";
 import { emitTour } from "./signals";
 import { resetOfferVisits, startTour, tourState } from "./launch.svelte";
 
+// A share link never loads unless a test publishes one on `mocked.remote`.
+const mocked = vi.hoisted(() => ({ remote: null as RemoteDocuments | null }));
 vi.mock("$lib/shared/remote", () => ({
-	sharedRemote: async () => ({ shared: async () => new Promise(() => {}) })
+	sharedRemote: async () => mocked.remote ?? { shared: async () => new Promise(() => {}) }
 }));
 vi.mock("$lib/data", async () => {
 	const { createQueryClient } = await import("$lib/data/query/client");
@@ -42,6 +50,7 @@ const originalUrl = location.href;
 beforeEach(async () => {
 	await page.viewport(1280, 800);
 	resetOfferVisits();
+	mocked.remote = null;
 });
 const apps: AppContext[] = [];
 afterEach(async () => {
@@ -52,18 +61,49 @@ afterEach(async () => {
 
 async function open(
 	go: () => Promise<unknown>,
-	tour: TourFlags = structuredClone(FRESH_TOUR_FLAGS) as TourFlags
+	tour: TourFlags = structuredClone(FRESH_TOUR_FLAGS) as TourFlags,
+	seed?: (app: AppContext, platform: MemoryPlatform) => Promise<void>
 ) {
 	const platform = createMemoryPlatform({ tour });
 	setPlatform(platform);
 	const app = await initApp(platform, { channel: createMemoryTabHub().channel(), tabId: "t1" });
 	apps.push(app);
+	await seed?.(app, platform);
 	await go();
 	await render(App, { context: new Map([[APP_CONTEXT_KEY, app]]) });
 	return { app, platform };
 }
 
+/** Stores a dashboard of the person's own with id `id`. */
+function seedDashboard(id: string) {
+	return async (app: AppContext, platform: MemoryPlatform) => {
+		const doc: Dashboard = { ...blankDashboard(new Date()), id, name: "Mine" };
+		await platform.documents.commit(app.space, { docId: id, baseVersion: null, doc, entries: [] });
+		await app.index.refresh();
+	};
+}
+
+/** Publishes a dashboard on a fake server and returns its share link's token. */
+async function shareLink(): Promise<string> {
+	const fake = createFakeRemote({ accountId: "owner" });
+	const doc = makeDoc("s1");
+	await fake.save(doc.id, {
+		...saveFields(doc),
+		baseVersion: null,
+		changes: [],
+		accountId: "owner",
+		buildId: "owner-build",
+		snapshot: null
+	});
+	const token = await fake.share(doc.id);
+	fake.signedInAs = null;
+	mocked.remote = fake;
+	return token;
+}
+
 const card = (name: string) => page.getByRole("region", { name });
+/** Past the host's paint-then-idle wait (2 s at most), for checks that no card shows. */
+const waitPastOffer = () => new Promise((r) => setTimeout(r, 2300));
 const dashboardCard = () => card("New here?");
 
 test("offers on the starter after paint", async () => {
@@ -115,7 +155,8 @@ test("waits while fullscreen", async () => {
 });
 
 test("offers the viewer card on a share link", async () => {
-	await open(() => navigate("/shared/:token", { params: { token: "abc" } }));
+	const token = await shareLink();
+	await open(() => navigate("/shared/:token", { params: { token } }));
 	await expect
 		.element(page.getByText("Take a 1-minute tour of this shared dashboard."))
 		.toBeVisible();
@@ -129,7 +170,7 @@ test("offers the portal card on /data", async () => {
 test("offers chapter 2 after Make a copy", async () => {
 	const tour = structuredClone(FRESH_TOUR_FLAGS) as TourFlags;
 	tour.dashboardOffer.answered = true;
-	await open(() => navigate("/"), tour);
+	await open(() => navigate("/"), tour, seedDashboard("copy1"));
 	emitTour({ kind: "copy-made" });
 	await navigate("/dashboards/:id", { params: { id: "copy1" } });
 	await expect.element(card("This copy is yours")).toBeVisible();
@@ -139,7 +180,7 @@ test("doesn't offer copyOffer after chapter 2 is done", async () => {
 	const tour = structuredClone(FRESH_TOUR_FLAGS) as TourFlags;
 	tour.dashboardOffer.answered = true;
 	tour.chapter2Done = true;
-	await open(() => navigate("/"), tour);
+	await open(() => navigate("/"), tour, seedDashboard("copy1"));
 	emitTour({ kind: "copy-made" });
 	await navigate("/dashboards/:id", { params: { id: "copy1" } });
 	await new Promise((r) => setTimeout(r, 600));
@@ -212,7 +253,8 @@ test("the card stays gone after a tour ends", async () => {
 });
 
 test("the viewer card's button is Start tour", async () => {
-	await open(() => navigate("/shared/:token", { params: { token: "abc" } }));
+	const token = await shareLink();
+	await open(() => navigate("/shared/:token", { params: { token } }));
 	await expect.element(card("New here?").getByRole("button", { name: "Start tour" })).toBeVisible();
 });
 
@@ -236,12 +278,11 @@ test("the close button answers the card", async () => {
 test("the copy card starts chapter 2", async () => {
 	const tour = structuredClone(FRESH_TOUR_FLAGS) as TourFlags;
 	tour.dashboardOffer.answered = true;
-	await open(() => navigate("/"), tour);
+	await open(() => navigate("/"), tour, seedDashboard("copy1"));
 	emitTour({ kind: "copy-made" });
 	await navigate("/dashboards/:id", { params: { id: "copy1" } });
 	await expect.element(card("This copy is yours")).toBeVisible();
 	await page.getByRole("button", { name: "Start tour" }).click();
-	// The copy's dashboard doesn't exist here, so chapter 2 has nothing to point at: the flow runs.
 	expect(tourState.running).toBe("chapter2");
 });
 
@@ -366,4 +407,39 @@ test("a toast that comes while the card shows sits above it, and the card stays"
 	await expect
 		.poll(() => overlaps(offer.getBoundingClientRect(), shown.getBoundingClientRect()))
 		.toBe(false);
+});
+
+test("no card on a dashboard that isn't found", async () => {
+	await open(() => navigate("/dashboards/:id", { params: { id: "nope" } }));
+	await expect.element(page.getByRole("heading", { level: 1 })).toBeVisible();
+	await waitPastOffer();
+	expect(document.querySelector("[data-tour-offer]")).toBeNull();
+});
+
+test("no card on a read-only dashboard", async () => {
+	await open(
+		() => navigate("/dashboards/:id", { params: { id: "d1" } }),
+		undefined,
+		async (app, platform) => {
+			await seedDashboard("d1")(app, platform);
+			(await app.sessions.get("d1"))!.readOnly = "newer";
+		}
+	);
+	await waitPastOffer();
+	expect(document.querySelector("[data-tour-offer]")).toBeNull();
+});
+
+test("no card on a share link that doesn't load", async () => {
+	await open(() => navigate("/shared/:token", { params: { token: "abc" } }));
+	await waitPastOffer();
+	expect(document.querySelector("[data-tour-offer]")).toBeNull();
+});
+
+test("the card on your own dashboard", async () => {
+	await open(
+		() => navigate("/dashboards/:id", { params: { id: "d1" } }),
+		undefined,
+		seedDashboard("d1")
+	);
+	await expect.element(dashboardCard()).toBeVisible();
 });

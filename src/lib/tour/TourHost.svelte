@@ -18,6 +18,7 @@
 		tourState
 	} from "./launch.svelte";
 	import { onTour } from "./signals";
+	import { targetSelector } from "./targets";
 
 	/**
 	 * Decides when to offer the tour, and mounts the runner while one runs. It never holds up
@@ -37,7 +38,8 @@
 
 	/** The flags, held reactive: every write goes through `writeFlags`, and a tour (whose runner
 	 * writes flags itself) re-reads them when it ends. */
-	const { tour } = useApp().platform;
+	const app = useApp();
+	const { tour } = app.platform;
 	let flags = $state.raw(tour.read());
 	function writeFlags(next: TourFlags): void {
 		tour.write(next);
@@ -65,8 +67,17 @@
 	let Card = $state.raw<Component<CardProps> | null>(null);
 	let Runner = $state.raw<Runner | null>(null);
 
+	/** A share link that loaded (its heading is on the page), not one that failed or is loading. */
+	let sharedShown = $state(false);
+
 	function dashboardRoute(): boolean {
 		return isActive("/") || isActive("/dashboards/:id");
+	}
+
+	/** A dashboard the person can edit is showing: not a not-found page, not a read-only one. */
+	function editableDashboard(): boolean {
+		const session = app.current.session;
+		return dashboardRoute() && !!session && !session.readOnly;
 	}
 
 	/** The offer this page could make now (before the waiting rules), or null. */
@@ -74,9 +85,11 @@
 		const pathname = route.pathname;
 		if (!painted) return null;
 		if (copyFrom !== null && pathname !== copyFrom && dashboardRoute()) {
-			return !flags.chapter2Done && eligible("copyOffer") ? "copyOffer" : null;
+			return editableDashboard() && !flags.chapter2Done && eligible("copyOffer")
+				? "copyOffer"
+				: null;
 		}
-		if (dashboardRoute() || isActive("/shared/:token")) {
+		if (editableDashboard() || (isActive("/shared/:token") && sharedShown)) {
 			return eligible("dashboardOffer") ? "dashboardOffer" : null;
 		}
 		if (
@@ -217,11 +230,12 @@
 			if (event.kind === "copy-made") copyFrom = untrack(() => route.pathname);
 		});
 
-		// Toasts and dialogs: wait until they're gone.
+		// Toasts and dialogs: wait until they're gone. A share link: wait until it has loaded.
 		let checkFrame = 0;
 		const check = () => {
 			checkFrame = 0;
 			toastUp = !!document.querySelector("[data-sonner-toast]");
+			sharedShown = !!document.querySelector(targetSelector("shared-heading"));
 			dialogUp = !!document.querySelector(
 				'[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]'
 			);
