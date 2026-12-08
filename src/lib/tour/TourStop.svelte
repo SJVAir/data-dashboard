@@ -18,9 +18,10 @@
 	 * One stop of a tour: a non-modal dialog pinned to its target (a bottom sheet on phones).
 	 * `anchor` is the stop's target, or the Help button while paused (`stop` is then unused and
 	 * may be null); with no anchor (paused, Help not found) it's a sheet on every width.
-	 * `canBack` defaults to "not the first stop". `canNext` false (no later stop fits this page)
-	 * makes Next read Done, which ends the tour, so there's never a Next that does nothing. `restored`: this stop was shown before a wait
-	 * (a dialog or fullscreen), so it doesn't scroll, take focus or announce again.
+	 * `canBack` defaults to "not the first stop". `canNext` false (no later stop on this page
+	 * applies) makes Next read Done, which ends the tour, so there's never a Next that does
+	 * nothing. `restored`: this stop was shown before a wait (a dialog or fullscreen), so it
+	 * doesn't scroll, take focus or announce again.
 	 */
 	let {
 		stop,

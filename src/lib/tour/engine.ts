@@ -128,7 +128,10 @@ export function createTour(flow: FlowId, flows: Record<FlowId, StepDef[]> = FLOW
 			? [...steps.keys()].filter((i) => i === at || (i < at && !isBranch(i)))
 			: [...steps.keys()].filter((i) => !isBranch(i));
 		// A Done stop that shows ends the path: nothing after it is reached (Save in the Data Portal
-		// opened on a widget comes before the new-widget stop).
+		// opened on a widget comes before the new-widget stop). This doesn't check the Done stop's
+		// route: it assumes a Done stop whose target resolves is reached on its own route, as in
+		// every current flow. A future flow with a Done stop that resolves while the tour is on
+		// another route (and isn't reached there) would cut the count short.
 		const last = path.find((i) => steps[i].buttons === "done" && resolve(i, env) !== null);
 		const shown = path.filter((i) => (last === undefined || i <= last) && counted(i, at, env));
 		return {
