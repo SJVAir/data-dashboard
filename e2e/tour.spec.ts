@@ -230,6 +230,8 @@ test.describe("fullscreen takes the first Escape", () => {
 			await expect(page.getByRole("button", { name: "Exit fullscreen" })).toBeHidden();
 			// The tour is still going: it waited while the widget was fullscreen.
 			await expectStop(page, "Your dashboard");
+			// Escape from the stop ends it (Escape on other controls is theirs).
+			await stop(page).getByRole("heading", { name: "Your dashboard" }).focus();
 			await page.keyboard.press("Escape");
 			await expect(stop(page)).toHaveCount(0);
 		});

@@ -202,9 +202,11 @@ answers two needs: people feel **safe to try things**, and they can **find the b
   the Add widget menu without choosing shows "You've left the tour's path." with **Resume** (back
   to the last stop that fits where the person is) and **End tour**. A dialog the person opened
   pauses the tour until it closes. A target gone for good skips its stop.
-- **Escape order.** An open menu or dialog takes the first Escape; a **fullscreen widget takes
-  the first Escape too** (the tour waits while one is open), and the next Escape ends the tour.
-  Ending returns focus to the current target, or to where it was when the tour started.
+- **Escape order.** Escape ends the tour from the stop or its highlighted target (or with nothing
+  focused); Escape on another control is that control's. An open menu or dialog takes the first
+  Escape; a **fullscreen widget takes the first Escape too** (the tour waits while one is open),
+  and the next Escape from the stop ends the tour. Ending returns focus to the current target (or
+  the first control in it), else to where it was when the tour started, else Help.
 - **Accessibility.** Each stop is a non-modal `role="dialog"` named by its heading, with "Step N
   of M". An explaining stop focuses its heading; a waiting stop (and the new widget's stop, whose
   widget the add flow already focused) leaves focus on the target, attaches the text as its

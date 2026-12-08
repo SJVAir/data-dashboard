@@ -214,11 +214,30 @@ for (const [label, width, height] of [
 		await expect.poll(() => fullscreenOpen()).toBe(false);
 		await expect.element(stop("Your dashboard")).toBeVisible();
 		expect(onend).not.toHaveBeenCalled();
+		// The next Escape from the stop ends the tour.
+		await animationsSettled(stopEl()!);
+		stopEl()!.querySelector<HTMLElement>("h2")!.focus();
 		await userEvent.keyboard("{Escape}");
 		await expect.poll(() => onend.mock.calls.length).toBe(1);
 		expect(fullscreenOpen()).toBe(false);
 	});
 }
+
+test("Escape on another control on the page leaves the tour running", async () => {
+	const { onend } = await starter("chapter1");
+	await expect.element(stop("Your dashboard")).toBeVisible();
+	await animationsSettled(stopEl()!);
+	// Help isn't this stop's target (the dashboard picker is).
+	hook("help")!.focus();
+	await userEvent.keyboard("{Escape}");
+	await new Promise((r) => setTimeout(r, 200));
+	expect(onend).not.toHaveBeenCalled();
+	await expect.element(stop("Your dashboard")).toBeVisible();
+	// From the highlighted target it ends.
+	hook("dashboard-picker")!.focus();
+	await userEvent.keyboard("{Escape}");
+	await expect.poll(() => onend.mock.calls.length).toBe(1);
+});
 
 test("the paused state falls back to a sheet when Help and the last target are gone", async () => {
 	await starter("chapter2");
@@ -291,7 +310,9 @@ test("a slow Data Portal after picking a type isn't wandering off", async () => 
 	await userEvent.click(hook("add-widget")!);
 	await expect.element(stop("Pick a type")).toBeVisible();
 	// Holds the route change well past the pause delay, as a slow chunk load would.
-	const unblock = blockNavigation(() => new Promise<boolean>((r) => setTimeout(() => r(true), 800)));
+	const unblock = blockNavigation(
+		() => new Promise<boolean>((r) => setTimeout(() => r(true), 800))
+	);
 	try {
 		await page.getByRole("menuitem", { name: "Chart" }).click();
 		await new Promise((r) => setTimeout(r, 600));

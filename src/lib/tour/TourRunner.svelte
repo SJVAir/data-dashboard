@@ -120,6 +120,18 @@
 		return (layers?.size ?? 0) > (stopLayerOpen() ? 1 : 0);
 	}
 
+	/**
+	 * The key was pressed in the stop or on its highlighted target (or with nothing focused): only
+	 * that Escape ends the tour, not one meant for another control on the page (a search box, a
+	 * keyboard move).
+	 */
+	function fromStopOrTarget(event: Event): boolean {
+		const from = event.target;
+		if (!(from instanceof Element) || from === document.body) return true;
+		if (from.closest("[data-tour-stop]")) return true;
+		return !!anchor?.contains(from);
+	}
+
 	function sameStop(a: Stop | null, b: Stop | null): boolean {
 		return JSON.stringify(a) === JSON.stringify(b);
 	}
@@ -274,11 +286,12 @@
 			tour.handle(event, env());
 			refresh();
 		});
-		// Escape anywhere ends the tour, unless another menu or dialog, or a fullscreen widget (the
-		// tour waits then, so no stop's layer marks the key handled), was open to take it. That's
-		// checked before any handler runs: bits-ui's layers hear Escape one after another, and a
-		// menu that closes on it leaves its layer before the stop's layer hears the same key. The
-		// stop's own layer marks the key handled, so default-prevented counts only without it.
+		// Escape in the stop or on its target ends the tour, unless another menu or dialog, or a
+		// fullscreen widget (the tour waits then, so no stop's layer marks the key handled), was
+		// open to take it. That's checked before any handler runs: bits-ui's layers hear Escape one
+		// after another, and a menu that closes on it leaves its layer before the stop's layer hears
+		// the same key. The stop's own layer marks the key handled, so default-prevented counts
+		// only without it.
 		let othersOpen = false;
 		const offCapture = on(
 			window,
@@ -289,7 +302,7 @@
 			{ capture: true }
 		);
 		const offKeys = on(window, "keydown", (event: KeyboardEvent) => {
-			if (event.key !== "Escape" || othersOpen) return;
+			if (event.key !== "Escape" || othersOpen || !fromStopOrTarget(event)) return;
 			if (!event.defaultPrevented || stopLayerOpen()) finish(true);
 		});
 		// What the targets and dialogs need: nodes coming and going, open/closed state (bits-ui's
