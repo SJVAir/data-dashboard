@@ -29,6 +29,27 @@ const BUTTON_KEYS = [
 	"widget_chart_title"
 ];
 
+/** Whether the text wraps the name in any Markdown emphasis (`*X*`, `**X**`, `_X_`, `__X__`). */
+function emphasizes(value: string, name: string): boolean {
+	const bare = name.replace(/…$/, "");
+	for (const label of new Set([name, bare])) {
+		for (const mark of ["**", "__", "*", "_"]) {
+			if (value.includes(`${mark}${label}${mark}`)) return true;
+		}
+	}
+	return false;
+}
+
+test("the emphasis matcher flags every form and ignores plain text", () => {
+	expect(emphasizes("Press *Undo*.", "Undo")).toBe(true);
+	expect(emphasizes("Press **Undo**.", "Undo")).toBe(true);
+	expect(emphasizes("Press _Undo_.", "Undo")).toBe(true);
+	expect(emphasizes("Press __Undo__.", "Undo")).toBe(true);
+	expect(emphasizes("Press **Change place**.", "Change place…")).toBe(true);
+	expect(emphasizes("Press {undo}.", "Undo")).toBe(false);
+	expect(emphasizes("Undo is **{undo}**.", "Undo")).toBe(false);
+});
+
 test("every tour and help message names buttons only through parameters", () => {
 	const names = BUTTON_KEYS.map((key) => {
 		const value = english[key];
@@ -43,7 +64,7 @@ test("every tour and help message names buttons only through parameters", () => 
 		const value = english[key];
 		if (typeof value !== "string") continue;
 		for (const name of names) {
-			expect(value, `${key} hardcodes **${name}**`).not.toContain(`**${name}**`);
+			expect(emphasizes(value, name), `${key} hardcodes emphasized ${name}`).toBe(false);
 		}
 	}
 });
