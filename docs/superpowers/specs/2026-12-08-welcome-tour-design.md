@@ -106,6 +106,19 @@ the widgets' own job); a tour of Analysis (Release 3).
   through a polite live region, and is the next thing after the main content in tab order
   (it's a `region` landmark with a label, so it's findable by landmark too). _Builder:
   confirm the announcement isn't doubled with the region's label._
+- **It mustn't look like a widget** (the user, 2026-12-08, after seeing it on the dev server:
+  it "blends in"; chosen from real-app mock-ups). It's filled with the brand colour
+  (`primary`, text `primary-foreground`), with a highlight-colour edge along its top and a
+  round icon badge (a compass) beside "New here?"; **Start tour** is a light button on it, and
+  **No thanks** and ✕ use the foreground colour. It has the lifted shadow, not the widgets'
+  card shadow. In dark mode the badge gets its own colour pair that passes the contrast test
+  (light blue on light blue was too faint in the mock-up). The Data Portal and copy cards look
+  the same.
+- **No thanks and ✕ ring the Help (?) button once** (the user, 2026-12-08), so the person sees
+  where the tour lives later: a highlight-colour ring around the button for about 2 s that
+  fades out; under reduced motion it shows for the 2 s without animating. It never repeats.
+  The same moment announces "You can take the tour any time from {help}." (plain text, `{help}`
+  from `m.help_menu`), so the hint isn't visual only. **Start tour** doesn't ring it.
 
 ```
 ┌───────────────────────────────────────┐
@@ -168,14 +181,18 @@ no Next button.
    On the built-in starter the text says first: "Adding a widget saves this dashboard as your
    own. You can undo it." "Press **Add widget**."
 2. ▸ **Pick a type** — target: the open Add widget menu. "Choose a data widget, like
-   **Chart**." If the person picks a type that is added directly (a Note, or the Map:
-   `addWidgetEntries` makes every `addable` type a direct add), the tour closes on the new
-   widget: "This widget is added straight away. To change its data later, use its ⋯ menu."
+   **Chart**." If the person picks a type that is added directly (a Note; the Map now goes
+   through the Data Portal, see "The Map goes through the Data Portal"), the tour closes on the
+   new widget: "This widget is added straight away. To change its data later, use its ⋯ menu."
    with **Try again** (back to step 1) and **Done**. The wording is the same for every direct
    type, so a later direct type needs no new copy. _My call (builder check)._
 3. **The Data Portal** — target: the Data Portal heading. "This is the Data Portal. It's
    already filled in, and the preview shows what you'll get."
-4. **When** — target: the When section (skipped for types without a range).
+4. **When** — target: the When section. **It always shows** (the user, 2026-12-08, so the step
+   count never changes mid-tour: "Step 1 of 8" becoming "Step 4 of 9" was confusing). For a
+   type without a range (Current conditions, "Can we go outside?", the Forecast), it points at
+   the top of the left column and says "This widget always shows the latest data, so there are
+   no dates to choose." The Data Portal's own look follows the same rule.
 5. **Where** — target: the Where section's **Change**.
 6. **What** — target: the What sections. "Pick what data to show. Greyed-out choices say why
    they can't be picked."
@@ -185,7 +202,12 @@ no Next button.
    (types with `downloadable: false`, like the Map, have none). If the person uses the split
    button's arrow to add to another dashboard or a **New dashboard**, the tour follows them to
    wherever the widget lands (the add flow already navigates there); that isn't wandering off.
-9. **Your new widget** — target: the new widget on the dashboard (it's already focused and
+9. **Finish (Save)** — only when chapter 2 is resumed in a Data Portal opened on a widget (its
+   bar shows **Save changes**, not **Add to**): the last Data Portal stop points at **Save
+   changes** and ends with **Done**. Found by the user, 2026-12-08: after a direct add, **Open
+   in Data Portal** then Resume left a Next that did nothing. **No stop ever shows a Next that
+   can't move**: when nothing later fits the page, the button is **Done**.
+10. **Your new widget** — target: the new widget on the dashboard (it's already focused and
    highlighted by the existing add flow, `GetData.svelte`). "Here it is. Undo removes it, and
    its ⋯ menu changes it later." **Done**. The tour doesn't take focus here: it describes the
    already-focused widget the way a waiting stop does. _My call._
@@ -195,6 +217,24 @@ button the action bar shows: **Add to {name}**, or **Save** when it was opened o
 ("Open in Data Portal"), plus **Download CSV** only when shown. All are Next/Back steps.
 Reaching the Data Portal stops in chapter 2 marks the Data Portal offer answered, so nobody
 who has just done chapter 2 is offered the same stops again. _My call._
+
+## The Map goes through the Data Portal
+
+The user, 2026-12-08 (folded into this work). The Map used to be added directly from **Add
+widget** (step 5 spec 1, 2026-11-11, marked there as an implementer's call), with PM2.5 at the
+dashboard's place, every monitor type, and smoke and fire. Few people want exactly that, and
+the Map can already be set up in the Data Portal (Show as Map, with its options panel).
+
+- **Add widget → Map opens the Data Portal** with Show as Map, like Chart. The Map loses its
+  direct add (`addable`), so it's listed once, through the Data Portal; Notes stay the only
+  direct add.
+- **A new Map starts at the dashboard's place** (the user): the same starting data the direct
+  add gave (`mapStartData` with the monitor types, plus smoke and fire, at the bar's place when
+  the bar shows, else the dashboard's most common single place, else Fresno County), not the
+  Data Portal's last draft. Other types keep their usual starting point.
+- The starter's Map, Show in…, and Duplicate for another place are unchanged.
+- Chapter 2's direct-add branch now applies to Notes only; its wording is unchanged.
+- `ARCHITECTURE.md` ("Data Portal", "Widget-type contract") is updated to say so.
 
 ## Viewer version (live share links)
 
