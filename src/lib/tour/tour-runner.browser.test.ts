@@ -323,3 +323,43 @@ test("a slow Data Portal after picking a type isn't wandering off", async () => 
 		unblock();
 	}
 });
+
+test("a quiet end (Save changes at the last stop) leaves focus on the widget the app focused", async () => {
+	const chart = {
+		id: "w1",
+		type: "chart",
+		title: null,
+		rect: { x: 0, y: 0, w: 4, h: 6 },
+		data: { layers: [{ dataset: "air-quality", entryType: "pm25" }] }
+	} as unknown as WidgetInstance;
+	const { onend } = await tourOn(
+		"portal",
+		() =>
+			navigate("/dashboards/:id/widgets/:widgetId/edit", { params: { id: "d1", widgetId: "w1" } }),
+		async (app, platform) => {
+			const doc: Dashboard = { ...blankDashboard(new Date()), id: "d1", name: "Home" };
+			doc.body = { widgets: [chart] };
+			await platform.documents.commit(app.space, {
+				docId: "d1",
+				baseVersion: null,
+				doc,
+				entries: []
+			});
+			await app.index.refresh();
+		}
+	);
+	await expect.element(stop("The Data Portal"), { timeout: 5000 }).toBeVisible();
+	for (const name of ["When", "Where", "What", "Preview", "Finish"]) {
+		await next();
+		await expect.element(stop(name)).toBeVisible();
+	}
+	// The person presses the real Save changes, as the stop says: back to the widget, focused.
+	await page.getByRole("button", { name: "Save changes" }).click();
+	await expect.poll(() => onend.mock.calls.length, { timeout: 5000 }).toBe(1);
+	const frame = () => document.querySelector('[data-tour-widget="w1"]');
+	await expect.poll(() => frame()?.contains(document.activeElement) ?? false).toBe(true);
+	// Still there a moment later (nothing moves it to Help afterwards).
+	await new Promise((r) => setTimeout(r, 300));
+	expect(frame()!.contains(document.activeElement)).toBe(true);
+	expect(page.getByText("You've left the tour's path.").elements()).toHaveLength(0);
+});

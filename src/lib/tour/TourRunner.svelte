@@ -162,7 +162,7 @@
 		if (finished) return;
 		watchMenu();
 		const status = tour.status();
-		if (status === "ended") return finish();
+		if (status === "ended") return finish(acting ? "done" : "quiet");
 		if (status === "running") {
 			clearTimeout(pauseTimer);
 			pauseTimer = undefined;
@@ -238,21 +238,33 @@
 	}
 
 	/**
-	 * Ends the tour: focus to the current stop's target (or a control inside it) if still there,
-	 * else where focus was at the start, else Help (when that was a Help menu item that has
-	 * closed, or the target can't take focus).
+	 * Ends the tour. How it ended decides focus:
+	 * - "asked" (End tour, Escape, Not now) and "done" (Done, or Resume with nothing left): focus
+	 *   to the current stop's target (or a control inside it) if still there, else where focus was
+	 *   at the start, else Help (when that was a Help menu item that has closed, or the target
+	 *   can't take focus). Only "asked" announces that the tour ended.
+	 * - "quiet" (the tour ended itself: Save changes, Make a copy, an add, leaving a Done stop):
+	 *   focus stays where the app put it (the saved widget, the copy), unless it was in the stop
+	 *   or nowhere, when it goes where an asked end's would.
 	 */
-	function finish(byPerson = false) {
+	function finish(how: "asked" | "done" | "quiet") {
 		if (finished) return;
 		finished = true;
 		tour.end();
 		clearTimeout(pauseTimer);
 		cancelAnimationFrame(frame);
 		const target = paused ? null : anchor;
+		const active = document.activeElement;
+		const lost =
+			!active ||
+			active === document.body ||
+			!!document.querySelector("[data-tour-stop]")?.contains(active);
 		stop = null;
 		anchor = null;
-		for (const el of [target, startFocus, find("help")]) if (takeFocus(el)) break;
-		if (byPerson) announce(m.tour_ended({ help: m.help_menu() }));
+		if (how !== "quiet" || lost) {
+			for (const el of [target, startFocus, find("help")]) if (takeFocus(el)) break;
+		}
+		if (how === "asked") announce(m.tour_ended({ help: m.help_menu() }));
 		onend();
 	}
 
@@ -265,9 +277,16 @@
 		refresh();
 	}
 
+	/** The person's own action on the stop (Next or Done, Back, Resume): its end isn't quiet. */
+	let acting = false;
 	function act(action: (e: TourEnv) => void) {
-		action(env());
-		refresh();
+		acting = true;
+		try {
+			action(env());
+			refresh();
+		} finally {
+			acting = false;
+		}
 	}
 
 	// Route changes: the tour hears a change of route kind; any navigation re-reads the page.
@@ -306,7 +325,7 @@
 		);
 		const offKeys = on(window, "keydown", (event: KeyboardEvent) => {
 			if (event.key !== "Escape" || othersOpen || !fromStopOrTarget(event)) return;
-			if (!event.defaultPrevented || stopLayerOpen()) finish(true);
+			if (!event.defaultPrevented || stopLayerOpen()) finish("asked");
 		});
 		// What the targets and dialogs need: nodes coming and going, open/closed state (bits-ui's
 		// `data-state`, `<details open>`), and hiding (`hidden`, `inert`). Not `class`, which changes
@@ -344,13 +363,13 @@
 		{restored}
 		onnext={() => act((e) => tour.next(e))}
 		onback={() => act((e) => tour.back(e))}
-		onend={() => finish(true)}
+		onend={() => finish("asked")}
 		onresume={() => {
 			paused = false;
 			act((e) => tour.resume(e));
 		}}
 		onshowme={startChapter2}
-		onnotnow={() => finish(true)}
+		onnotnow={() => finish("asked")}
 		ontryagain={startChapter2}
 	/>
 {/if}
