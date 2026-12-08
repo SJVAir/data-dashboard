@@ -55,8 +55,11 @@
 	}
 
 	let painted = $state(false);
-	/** A toast or an open dialog is on screen. */
-	let busy = $state(false);
+	/** A toast is on screen: a card waits for it to go before showing (once shown, it stays, and
+	 * toasts stack above it). */
+	let toastUp = $state(false);
+	/** A dialog is open: the card waits, and hides while one is up. */
+	let dialogUp = $state(false);
 	/** Where the person was when Make a copy finished; the copy offer waits until they leave. */
 	let copyFrom = $state<string | null>(null);
 	let Card = $state.raw<Component<CardProps> | null>(null);
@@ -86,9 +89,12 @@
 		return null;
 	});
 
-	const wanted = $derived(
-		tourState.running === null && !busy && !fullscreenOpen() ? candidate : null
-	);
+	const wanted = $derived.by(() => {
+		if (tourState.running !== null || dialogUp || fullscreenOpen() || !candidate) return null;
+		// A toast holds back a card that isn't showing yet, never one already on screen.
+		if (toastUp && untrack(() => tourState.offer) !== candidate) return null;
+		return candidate;
+	});
 
 	// Show or hide the card.
 	$effect(() => {
@@ -215,8 +221,9 @@
 		let checkFrame = 0;
 		const check = () => {
 			checkFrame = 0;
-			busy = !!document.querySelector(
-				'[data-sonner-toast], [role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]'
+			toastUp = !!document.querySelector("[data-sonner-toast]");
+			dialogUp = !!document.querySelector(
+				'[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]'
 			);
 		};
 		const observer = new MutationObserver(() => {

@@ -182,8 +182,11 @@ answers two needs: people feel **safe to try things**, and they can **find the b
 - **Offer cards, never by themselves.** A small `position: fixed` region card (bottom-right, a sheet
   on phones) shows after the grid's first frame and idle, so the welcome Note's LCP is untouched.
   It doesn't take focus, is announced once per page load that shows it (it isn't announced again
-  after hiding for a toast, dialog or fullscreen), and waits while a toast, dialog or fullscreen
-  widget is up. **No thanks**, the close button, finishing chapter 1 and ending the tour all answer
+  after hiding for a dialog or fullscreen), and waits while a toast, dialog or fullscreen widget is
+  up. Once shown it stays for a toast (toasts stack above it) and hides only for a dialog or
+  fullscreen. It never covers the controls beneath it: on wide screens it sits above a pinned bar
+  (the Data Portal's actions, via `toastClearance`); on phones the bar sticks above the sheet, and
+  a spacer lets the page's end (the starter's **Add widget**) scroll clear of it. **No thanks**, the close button, finishing chapter 1 and ending the tour all answer
   it; **ignored, it stops after 3 visits** (a visit is a page load that showed it). The dashboard
   card's buttons are **No thanks** and **Start tour**; the Data Portal's own card says **Take a
   look**. After **Make a copy** from a share link, a copy card offers chapter 2 unless it was done.

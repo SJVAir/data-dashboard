@@ -273,9 +273,9 @@ test("the card is announced once, not again when it comes back", async () => {
 		.toBe("New here? Take a 2-minute tour of the dashboard and how to add your own widget.");
 	announce("marker");
 	await new Promise((r) => setTimeout(r, ANNOUNCE_GAP_MS + 100));
-	toast("Saved");
+	const release = holdFullscreen();
 	await expect.element(dashboardCard()).not.toBeInTheDocument();
-	toast.dismiss();
+	release();
 	await expect.element(dashboardCard()).toBeVisible();
 	await new Promise((r) => setTimeout(r, ANNOUNCE_GAP_MS + 200));
 	expect(announcer.text).toBe("marker");
@@ -305,4 +305,65 @@ test("on a phone the tour sheet doesn't cover the page's last control", async ()
 	expect(main.bottom).toBeLessThanOrEqual(
 		document.querySelector("[data-tour-stop]")!.getBoundingClientRect().top + 1
 	);
+});
+
+/** Whether two boxes overlap (by more than a pixel's rounding). */
+function overlaps(a: DOMRect, b: DOMRect): boolean {
+	return (
+		a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1
+	);
+}
+
+for (const [label, width, height] of [
+	["desktop", 1280, 800],
+	["phone", 390, 844]
+] as const) {
+	test(`the Data Portal card leaves the action bar uncovered (${label})`, async () => {
+		await page.viewport(width, height);
+		await open(() => navigate("/data"));
+		await expect.element(card("New to the Data Portal?")).toBeVisible();
+		const offer = document.querySelector("[data-tour-offer]")!;
+		const add = document.querySelector<HTMLElement>('[data-tour="portal-add"]')!;
+		const bar = add.parentElement!;
+		await expect
+			.poll(() => overlaps(offer.getBoundingClientRect(), bar.getBoundingClientRect()))
+			.toBe(false);
+		for (const button of bar.querySelectorAll("button")) {
+			expect(overlaps(offer.getBoundingClientRect(), button.getBoundingClientRect())).toBe(false);
+		}
+		// Add to takes the keyboard and stays in view.
+		add.focus();
+		const box = add.getBoundingClientRect();
+		expect(box.bottom).toBeLessThanOrEqual(window.innerHeight + 1);
+		expect(overlaps(offer.getBoundingClientRect(), box)).toBe(false);
+	});
+}
+
+test("on a phone the card leaves room to scroll Add widget clear of it", async () => {
+	await page.viewport(390, 844);
+	await open(() => navigate("/"));
+	await expect.element(dashboardCard()).toBeVisible();
+	const offer = document.querySelector("[data-tour-offer]")!;
+	window.scrollTo(0, document.documentElement.scrollHeight);
+	const buttons = [...document.querySelectorAll<HTMLElement>('[data-tour="add-widget"]')];
+	const last = buttons.at(-1)!;
+	await expect
+		.poll(() => last.getBoundingClientRect().bottom)
+		.toBeLessThanOrEqual(offer.getBoundingClientRect().top + 1);
+});
+
+test("a toast that comes while the card shows sits above it, and the card stays", async () => {
+	await open(() => navigate("/"));
+	await expect.element(dashboardCard()).toBeVisible();
+	const offer = document.querySelector("[data-tour-offer]")!;
+	page.getByRole("button", { name: "Start tour" }).element().focus();
+	toast("Saved");
+	await expect.element(page.getByText("Saved")).toBeVisible();
+	await new Promise((r) => setTimeout(r, 400));
+	await expect.element(dashboardCard()).toBeVisible();
+	expect(document.activeElement?.textContent?.trim()).toBe("Start tour");
+	const shown = document.querySelector("[data-sonner-toast]")!;
+	await expect
+		.poll(() => overlaps(offer.getBoundingClientRect(), shown.getBoundingClientRect()))
+		.toBe(false);
 });
