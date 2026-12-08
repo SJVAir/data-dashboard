@@ -1840,6 +1840,7 @@
 	"mapsdk_options_theme": "Theme",
 	"mapsdk_options_reset": "Reset Map Options",
 	"mapsdk_options_none": "None",
+	"tour_offer_announce": "{heading} {body}",
 	"tour_offer_heading": "New here?",
 	"tour_offer_body": "Take a 2-minute tour of the dashboard and how to add your own widget.",
 	"tour_offer_viewer_body": "Take a 1-minute tour of this shared dashboard.",

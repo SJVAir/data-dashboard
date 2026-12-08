@@ -127,7 +127,7 @@
 	$effect(() => {
 		const kind = tourState.offer;
 		if (!Card || !kind || !copy) return;
-		const text = `${copy.heading} ${copy.body}`;
+		const text = m.tour_offer_announce({ heading: copy.heading, body: copy.body });
 		untrack(() => {
 			if (!countVisit(kind)) return;
 			writeFlags((stored) => markShown(stored, kind));
