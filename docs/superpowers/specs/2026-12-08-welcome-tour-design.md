@@ -222,16 +222,17 @@ who has just done chapter 2 is offered the same stops again. _My call._
 
 The user, 2026-12-08 (folded into this work). The Map used to be added directly from **Add
 widget** (step 5 spec 1, 2026-11-11, marked there as an implementer's call), with PM2.5 at the
-dashboard's place, every monitor type, and smoke and fire. Few people want exactly that, and
+dashboard's place and every monitor type. Few people want exactly that, and
 the Map can already be set up in the Data Portal (Show as Map, with its options panel).
 
 - **Add widget → Map opens the Data Portal** with Show as Map, like Chart. The Map loses its
   direct add (`addable`), so it's listed once, through the Data Portal; Notes stay the only
   direct add.
-- **A new Map starts at the dashboard's place** (the user): the same starting data the direct
-  add gave (`mapStartData` with the monitor types, plus smoke and fire, at the bar's place when
-  the bar shows, else the dashboard's most common single place, else Fresno County), not the
-  Data Portal's last draft. Other types keep their usual starting point.
+- **A new Map starts at the dashboard's place** (the user): PM2.5 with every monitor type, plus
+  smoke and fire as a Map made in the Data Portal (and the starter's Map) has them, at the bar's
+  place when the bar shows, else the dashboard's most common single place, else Fresno County;
+  not the Data Portal's last draft. (The old direct add had no smoke and fire.) Other types keep
+  their usual starting point.
 - The starter's Map, Show in…, and Duplicate for another place are unchanged.
 - Chapter 2's direct-add branch now applies to Notes only; its wording is unchanged.
 - `ARCHITECTURE.md` ("Data Portal", "Widget-type contract") is updated to say so.
