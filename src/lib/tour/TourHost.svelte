@@ -1,12 +1,22 @@
 <script lang="ts">
+	import { SvelteSet } from "svelte/reactivity";
 	import { onMount, untrack, type Component } from "svelte";
+	import { announce } from "$lib/a11y/announcer.svelte";
 	import { fullscreenOpen } from "$lib/layout/fullscreen-view.svelte";
 	import { m } from "$lib/paraglide/messages.js";
 	import { platform } from "$lib/platform";
+	import type { TourFlags } from "$lib/platform/types";
 	import { isActive, route } from "../../router";
 	import type { FlowId } from "./engine";
 	import { markAnswered, markShown, shouldOffer, type OfferKind } from "./flags";
-	import { countVisit, endTour, loadRunner, startTour, tourState } from "./launch.svelte";
+	import {
+		countVisit,
+		wasCounted,
+		endTour,
+		loadRunner,
+		startTour,
+		tourState
+	} from "./launch.svelte";
 	import { onTour } from "./signals";
 
 	/**
@@ -25,6 +35,24 @@
 	};
 	type Runner = typeof import("./TourRunner.svelte").default;
 
+	/** The flags, held reactive: every write goes through `writeFlags`, and a tour (whose runner
+	 * writes flags itself) re-reads them when it ends. */
+	let flags = $state.raw(platform().tour.read());
+	function writeFlags(next: TourFlags): void {
+		platform().tour.write(next);
+		flags = next;
+	}
+
+	/** Kinds the person answered (or a tour of them ended) on this page load. */
+	const settled = new SvelteSet<OfferKind>();
+	/**
+	 * Whether `kind` may be offered: it is until answered or shown 3 times. The visit that makes it
+	 * the third still shows its card (counting it marks the flag answered).
+	 */
+	function eligible(kind: OfferKind): boolean {
+		return !settled.has(kind) && (shouldOffer(flags, kind) || wasCounted(kind));
+	}
+
 	let painted = $state(false);
 	/** A toast or an open dialog is on screen. */
 	let busy = $state(false);
@@ -41,19 +69,18 @@
 	const candidate = $derived.by((): OfferKind | null => {
 		const pathname = route.pathname;
 		if (!painted) return null;
-		const flags = platform().tour.read();
 		if (copyFrom !== null && pathname !== copyFrom && dashboardRoute()) {
-			return !flags.chapter2Done && shouldOffer(flags, "copyOffer") ? "copyOffer" : null;
+			return !flags.chapter2Done && eligible("copyOffer") ? "copyOffer" : null;
 		}
 		if (dashboardRoute() || isActive("/shared/:token")) {
-			return shouldOffer(flags, "dashboardOffer") ? "dashboardOffer" : null;
+			return eligible("dashboardOffer") ? "dashboardOffer" : null;
 		}
 		if (
 			isActive("/data") ||
 			isActive("/dashboards/:id/widgets/new") ||
 			isActive("/dashboards/:id/widgets/:widgetId/edit")
 		) {
-			return shouldOffer(flags, "portalOffer") ? "portalOffer" : null;
+			return eligible("portalOffer") ? "portalOffer" : null;
 		}
 		return null;
 	});
@@ -62,15 +89,24 @@
 		tourState.running === null && !busy && !fullscreenOpen() ? candidate : null
 	);
 
-	// Show or hide the card; count the visit the first time a kind appears on this page load.
+	// Show or hide the card.
 	$effect(() => {
 		const kind = wanted;
 		untrack(() => {
-			if (kind === tourState.offer) return;
-			if (kind && countVisit(kind)) {
-				platform().tour.write(markShown(platform().tour.read(), kind));
-			}
 			tourState.offer = kind;
+		});
+	});
+
+	// The first time a kind's card is on screen this page load: count the visit and announce it
+	// (once; it isn't announced again when it comes back after a toast, dialog or fullscreen).
+	$effect(() => {
+		const kind = tourState.offer;
+		if (!Card || !kind || !copy) return;
+		const text = `${copy.heading} ${copy.body}`;
+		untrack(() => {
+			if (!countVisit(kind)) return;
+			writeFlags(markShown(flags, kind));
+			announce(text);
 		});
 	});
 
@@ -93,7 +129,8 @@
 	});
 
 	function answer(kind: OfferKind): void {
-		platform().tour.write(markAnswered(platform().tour.read(), kind));
+		writeFlags(markAnswered(flags, kind));
+		settled.add(kind);
 		if (kind === "copyOffer") copyFrom = null;
 		tourState.offer = null;
 	}
@@ -112,8 +149,15 @@
 	}
 
 	function finished(flow: FlowId | null): void {
+		// The runner wrote its own flags (portal answered, chapter 2 done): take them in first.
+		flags = platform().tour.read();
+		if (flow) {
+			settled.add(
+				flow === "portal" ? "portalOffer" : flow === "chapter2" ? "copyOffer" : "dashboardOffer"
+			);
+		}
 		if (flow === "chapter1" || flow === "viewer") {
-			platform().tour.write(markAnswered(platform().tour.read(), "dashboardOffer"));
+			writeFlags(markAnswered(flags, "dashboardOffer"));
 		}
 		endTour();
 	}
@@ -136,7 +180,7 @@
 				return {
 					heading: m.tour_offer_heading(),
 					body: isActive("/shared/:token") ? m.tour_offer_viewer_body() : m.tour_offer_body(),
-					startLabel: isActive("/shared/:token") ? m.tour_offer_look() : m.tour_offer_start()
+					startLabel: m.tour_offer_start()
 				};
 			default:
 				return null;
@@ -167,12 +211,16 @@
 		});
 
 		// Toasts and dialogs: wait until they're gone.
+		let checkFrame = 0;
 		const check = () => {
+			checkFrame = 0;
 			busy = !!document.querySelector(
 				'[data-sonner-toast], [role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]'
 			);
 		};
-		const observer = new MutationObserver(check);
+		const observer = new MutationObserver(() => {
+			checkFrame ||= requestAnimationFrame(check);
+		});
 		observer.observe(document.body, {
 			childList: true,
 			subtree: true,
@@ -188,6 +236,7 @@
 			clearTimeout(timer);
 			offSignals();
 			observer.disconnect();
+			cancelAnimationFrame(checkFrame);
 		};
 	});
 </script>

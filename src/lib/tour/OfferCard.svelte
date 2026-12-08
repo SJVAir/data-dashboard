@@ -1,13 +1,11 @@
 <script lang="ts">
-	import { onMount } from "svelte";
 	import X from "@lucide/svelte/icons/x";
-	import { announce } from "$lib/a11y/announcer.svelte";
 	import { Button } from "$lib/components/ui/button";
 	import { m } from "$lib/paraglide/messages.js";
 
 	/**
 	 * A non-modal offer of the tour. It never takes focus, and sits after the page in tab order.
-	 * Start and the close buttons are the host's to handle.
+	 * The host handles the buttons and announces it once.
 	 */
 	let {
 		heading,
@@ -24,13 +22,11 @@
 	} = $props();
 
 	const headingId = $props.id();
-
-	onMount(() => {
-		announce(`${heading} ${body}`);
-	});
 </script>
 
+<!-- svelte-ignore a11y_no_redundant_roles -->
 <section
+	role="region"
 	aria-labelledby={headingId}
 	data-tour-offer
 	class="bg-popover text-popover-foreground border-card-border shadow-card fixed inset-x-0 bottom-0 z-40 flex flex-col gap-2.5 rounded-t-lg border-t p-4 pb-[max(--spacing(4),env(safe-area-inset-bottom))] text-sm md:inset-x-auto md:right-4 md:bottom-4 md:w-80 md:rounded-lg md:border"

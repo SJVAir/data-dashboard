@@ -3,6 +3,7 @@ import { toast } from "svelte-sonner";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
 import { page, userEvent } from "vitest/browser";
+import { ANNOUNCE_GAP_MS, announce, announcer } from "$lib/a11y/announcer.svelte";
 import { holdFullscreen } from "$lib/layout/fullscreen-view.svelte";
 import { setPlatform } from "$lib/platform";
 import { createMemoryPlatform } from "$lib/platform/memory";
@@ -12,7 +13,7 @@ import { createMemoryTabHub } from "$lib/store/tab-channel";
 import App from "../../App.svelte";
 import { navigate } from "../../router";
 import { emitTour } from "./signals";
-import { resetOfferVisits } from "./launch.svelte";
+import { resetOfferVisits, startTour, tourState } from "./launch.svelte";
 
 vi.mock("$lib/shared/remote", () => ({
 	sharedRemote: async () => ({ shared: async () => new Promise(() => {}) })
@@ -181,4 +182,113 @@ test("on a phone the tour sheet sits below the page content", async () => {
 	const main = document.querySelector("main")!;
 	expect(main.compareDocumentPosition(sheet) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 	expect(document.querySelector("[data-tour-spacer]")).not.toBeNull();
+});
+
+test("an answered card stays gone after a toast comes and goes", async () => {
+	await open(() => navigate("/"));
+	await expect.element(dashboardCard()).toBeVisible();
+	await page.getByRole("button", { name: "No thanks" }).click();
+	await expect.element(dashboardCard()).not.toBeInTheDocument();
+	toast("Saved");
+	await expect.element(page.getByText("Saved")).toBeVisible();
+	toast.dismiss();
+	await expect.poll(() => document.querySelector("[data-sonner-toast]")).toBeNull();
+	await new Promise((r) => setTimeout(r, 400));
+	expect(document.querySelector("[data-tour-offer]")).toBeNull();
+});
+
+test("the card stays gone after a tour ends", async () => {
+	await open(() => navigate("/"));
+	await expect.element(dashboardCard()).toBeVisible();
+	await page.getByRole("button", { name: "Start tour" }).click();
+	await expect.element(page.getByRole("dialog", { name: "Your dashboard" })).toBeVisible();
+	await userEvent.keyboard("{Escape}");
+	await expect
+		.element(page.getByRole("dialog", { name: "Your dashboard" }))
+		.not.toBeInTheDocument();
+	await new Promise((r) => setTimeout(r, 600));
+	expect(document.querySelector("[data-tour-offer]")).toBeNull();
+});
+
+test("the viewer card's button is Start tour", async () => {
+	await open(() => navigate("/shared/:token", { params: { token: "abc" } }));
+	await expect.element(card("New here?").getByRole("button", { name: "Start tour" })).toBeVisible();
+});
+
+test("the portal card's button is Take a look and runs the portal flow", async () => {
+	const { platform } = await open(() => navigate("/data"));
+	await expect.element(card("New to the Data Portal?")).toBeVisible();
+	await page.getByRole("button", { name: "Take a look" }).click();
+	await expect.element(card("New to the Data Portal?")).not.toBeInTheDocument();
+	expect(platform.tour.read().portalOffer.answered).toBe(true);
+	await expect.element(page.getByRole("dialog")).toBeVisible();
+});
+
+test("the close button answers the card", async () => {
+	const { platform } = await open(() => navigate("/"));
+	await expect.element(dashboardCard()).toBeVisible();
+	await dashboardCard().getByRole("button", { name: "Close" }).click();
+	await expect.element(dashboardCard()).not.toBeInTheDocument();
+	expect(platform.tour.read().dashboardOffer.answered).toBe(true);
+});
+
+test("the copy card starts chapter 2", async () => {
+	const tour = structuredClone(FRESH_TOUR_FLAGS) as TourFlags;
+	tour.dashboardOffer.answered = true;
+	await open(() => navigate("/"), tour);
+	emitTour({ kind: "copy-made" });
+	await navigate("/dashboards/:id", { params: { id: "copy1" } });
+	await expect.element(card("This copy is yours")).toBeVisible();
+	await page.getByRole("button", { name: "Start tour" }).click();
+	// The copy's dashboard doesn't exist here, so chapter 2 has nothing to point at: the flow runs.
+	expect(tourState.running).toBe("chapter2");
+});
+
+test("Help-style start from another page goes home first", async () => {
+	await open(() => navigate("/dashboards"), structuredClone(FRESH_TOUR_FLAGS) as TourFlags);
+	startTour("chapter1");
+	await expect.poll(() => location.pathname).toBe("/workspace/");
+	await expect.element(page.getByRole("dialog", { name: "Your dashboard" })).toBeVisible();
+});
+
+test("the card is announced once, not again when it comes back", async () => {
+	await open(() => navigate("/"));
+	await expect.element(dashboardCard()).toBeVisible();
+	await expect
+		.poll(() => announcer.text)
+		.toBe("New here? Take a 2-minute tour of the dashboard and how to add your own widget.");
+	announce("marker");
+	await new Promise((r) => setTimeout(r, ANNOUNCE_GAP_MS + 100));
+	toast("Saved");
+	await expect.element(dashboardCard()).not.toBeInTheDocument();
+	toast.dismiss();
+	await expect.element(dashboardCard()).toBeVisible();
+	await new Promise((r) => setTimeout(r, ANNOUNCE_GAP_MS + 200));
+	expect(announcer.text).toBe("marker");
+});
+
+test("the card stops after three visits", async () => {
+	const tour = structuredClone(FRESH_TOUR_FLAGS) as TourFlags;
+	tour.dashboardOffer.shown = 2;
+	const { platform } = await open(() => navigate("/"), tour);
+	await expect.element(dashboardCard()).toBeVisible();
+	expect(platform.tour.read().dashboardOffer).toEqual({ answered: true, shown: 3 });
+});
+
+test("on a phone the tour sheet doesn't cover the page's last control", async () => {
+	await page.viewport(390, 800);
+	await open(() => navigate("/"));
+	await expect.element(dashboardCard()).toBeVisible();
+	await page.getByRole("button", { name: "Start tour" }).click();
+	await expect.element(page.getByRole("dialog", { name: "Your dashboard" })).toBeVisible();
+	const sheet = document.querySelector("[data-tour-stop]")!.getBoundingClientRect();
+	const spacer = document.querySelector("[data-tour-spacer]")!.getBoundingClientRect();
+	// The spacer reserves the sheet's height at the end of the page, so scrolling to the bottom
+	// brings the last content above the sheet.
+	expect(spacer.height).toBeGreaterThanOrEqual(sheet.height - 1);
+	window.scrollTo(0, document.documentElement.scrollHeight);
+	const main = document.querySelector("main")!.getBoundingClientRect();
+	expect(main.bottom).toBeLessThanOrEqual(
+		document.querySelector("[data-tour-stop]")!.getBoundingClientRect().top + 1
+	);
 });

@@ -24,6 +24,11 @@ export function countVisit(kind: OfferKind): boolean {
 	return true;
 }
 
+/** Whether `kind` has counted a visit this page load. */
+export function wasCounted(kind: OfferKind): boolean {
+	return countedThisLoad.has(kind);
+}
+
 /** Tests: a fresh page load (forgets the counts and any running tour or offer). */
 export function resetOfferVisits(): void {
 	countedThisLoad.clear();
