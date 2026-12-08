@@ -5,7 +5,8 @@
  * The run may save the walk's own dashboards; any other request that isn't GET or HEAD fails it.
  * Only methods and paths are recorded, never bodies or headers.
  */
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { watchCsp, type CspViolation } from "../e2e/fixtures";
 import { runWalk, violationLine, watchCspConsole, watchWorkerCsp } from "../e2e/csp-walk";
 

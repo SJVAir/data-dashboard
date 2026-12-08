@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 test("the dev data page reaches the local server through the proxy", async ({ page }) => {
 	const response = page.waitForResponse(

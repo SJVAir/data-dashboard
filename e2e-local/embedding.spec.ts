@@ -1,4 +1,5 @@
-import { expect, test, type ConsoleMessage } from "@playwright/test";
+import type { ConsoleMessage } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 // Hand-run check of the real embedding: sjvair.com's template, static files, CSP and identity
 // block. Needs the local stack on :8000 and the seeded beta tester (`seed_beta_tester`):
