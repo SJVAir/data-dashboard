@@ -3708,6 +3708,21 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   No school or child-care name in the data has an accent today, so `ninos` vs `Niños`
   doesn't come up. **Revisit when** an import brings in accented names (Postgres `unaccent`
   is the likely fix).
+- **Guided walkthroughs for "How do I…" tasks.** _Deferred 2026-12-08 (welcome tour brainstorm,
+  the user's choice of option B)._ "How do I…" in Help gives short written answers; only adding
+  a widget has a guided walkthrough (the tour's chapter 2). **Why deferred:** a walkthrough per
+  task breaks whenever its controls change and points at different places on phones; written
+  steps are cheap to keep current. **Revisit if** people still ask about a task its written
+  answer covers (that task can become a walkthrough on the tour's step engine).
+- **The tour's "seen" flags aren't synced to an account.** _Deferred 2026-12-08 (welcome tour
+  brainstorm; device flags approved by the user)._ They're kept per device, like the theme, so
+  signing in on another browser offers the tour again there. **Why deferred:** preferences
+  aren't synced at all yet ("Server-synced preferences" above); per-space flags would offer it
+  again after every sign-in or sign-out. **Revisit with** server-synced preferences.
+- **A tour of Analysis.** _Deferred 2026-12-08 (welcome tour brainstorm)._ The welcome tour covers
+  the dashboard and the Data Portal. **Why deferred:** Analysis (Release 3) isn't built.
+  **Revisit when** the Analysis view ships (add a chapter on the same step engine, and its
+  questions to "How do I…").
 
 ## Legacy Monitors-tab follow-ups
 
