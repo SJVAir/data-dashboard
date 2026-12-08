@@ -2633,9 +2633,6 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   - **"Duplicate for another place…" edge cases:** a pick that resolves to `default-place` closes
     silently (unreachable: the picker never offers it), and picking the same place makes a plain
     copy with no feedback (still a correct copy). **Revisit if** someone is confused by either.
-  - **The welcome Note's bold "Change place" must match the bar's button** (`place_bar_change`)
-    in every translation, and Paraglide's message files have no comment field to say so. **Revisit
-    when** translation starts (put it in the translator hand-off, with `app_name_product`).
   - **Test gaps:** `notes-excluded.test.ts` has no positive control, and `NoteWidget`'s imports
     aren't in the usual order; the `setWidgetData` case in the `replaceChange` tests is muddled;
     axe on "Which place?" runs only in the default scheme and viewport (the spec asks light and
