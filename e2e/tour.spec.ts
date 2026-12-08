@@ -15,7 +15,6 @@ import {
 	maria,
 	nav,
 	openPicker,
-	openSection,
 	openSharedDoc,
 	sharedDoc,
 	widgetMenuItem,
