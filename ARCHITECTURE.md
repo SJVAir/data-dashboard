@@ -3533,8 +3533,8 @@ share_token` (revocable), `copied_from` (source document id, if a copy), `delete
        device. Restore it, or discard your changes?"
      - **Share links to deleted documents** show "This shared dashboard is no longer
        available". Restoring brings the link back.
-     - **"Remove from this device"** stays a separate, local-only action (like "Clear my
-       data").
+     - **"Remove from this device"** stays a separate, local-only action (like "Clear
+       browser data").
    - **Ownership and provenance** (decided 2026-09-28):
      - **A single `owner`** per document. **Only the owner can delete.** Future editors
        (deferred) would live in a **separate access table** (document, user, role), so

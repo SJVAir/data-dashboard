@@ -393,8 +393,8 @@ export const WALK: readonly WalkStep[] = [
 		}
 	},
 	{
-		// Restore an earlier version (it only lists them), then Help's privacy page and Clear my
-		// data from it: each opened and closed, nothing restored or cleared.
+		// Restore an earlier version (it only lists them), then Help's privacy page and Clear
+		// browser data from it: each opened and closed, nothing restored or cleared.
 		name: "menu-dialogs",
 		routes: [],
 		async run(page) {
