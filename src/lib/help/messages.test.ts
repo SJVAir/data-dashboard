@@ -26,7 +26,11 @@ const BUTTON_KEYS = [
 	"dashboard_new_from_starter",
 	"dashboard_duplicate_for_another_place",
 	"account_sign_in",
-	"widget_chart_title"
+	"widget_chart_title",
+	"get_data_when",
+	"get_data_where",
+	"get_data_what",
+	"place_picker_use_location"
 ];
 
 /** Whether the text wraps the name in any Markdown emphasis (`*X*`, `**X**`, `_X_`, `__X__`). */

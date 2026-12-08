@@ -47,3 +47,12 @@ test("every answer renders through toNoteBlocks as one numbered list", () => {
 		for (const block of blocks.slice(1)) expect(block.kind, item.id).toBe("paragraph");
 	}
 });
+
+test("answers name the section headings and the location button only through parameters", () => {
+	const english = HOW_TOS.map((item) => item.answer()).join("\n");
+	expect(english).toContain("Under When,");
+	for (const id of ["place", "compare", "dates", "add", "change-widget"]) {
+		const text = HOW_TOS.find((item) => item.id === id)!.answer();
+		expect(text, id).not.toMatch(/\{(when|where|what|useLocation)\}/);
+	}
+});

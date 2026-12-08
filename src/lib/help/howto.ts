@@ -22,7 +22,8 @@ export const HOW_TOS: HowTo[] = [
 		answer: () =>
 			withNames(m.howto_place_answer, {
 				change: m.place_bar_change,
-				changeMenu: m.dashboard_change_place
+				changeMenu: m.dashboard_change_place,
+				useLocation: m.place_picker_use_location
 			})
 	},
 	{
@@ -32,6 +33,7 @@ export const HOW_TOS: HowTo[] = [
 		answer: () =>
 			withNames(m.howto_compare_answer, {
 				edit: m.widget_edit_data,
+				where: m.get_data_where,
 				change: m.get_data_places_change,
 				save: m.get_data_save
 			})
@@ -41,7 +43,11 @@ export const HOW_TOS: HowTo[] = [
 		group: "data",
 		question: () => m.howto_dates(),
 		answer: () =>
-			withNames(m.howto_dates_answer, { edit: m.widget_edit_data, save: m.get_data_save })
+			withNames(m.howto_dates_answer, {
+				edit: m.widget_edit_data,
+				when: m.get_data_when,
+				save: m.get_data_save
+			})
 	},
 	{
 		id: "csv",
@@ -61,6 +67,9 @@ export const HOW_TOS: HowTo[] = [
 		answer: () =>
 			withNames(m.howto_add_answer, {
 				add: m.add_widget,
+				when: m.get_data_when,
+				where: m.get_data_where,
+				what: m.get_data_what,
 				addTo: () => m.get_data_add_to({ name: "…" })
 			}),
 		showMe: "chapter2"
@@ -72,6 +81,9 @@ export const HOW_TOS: HowTo[] = [
 		answer: () =>
 			withNames(m.howto_change_widget_answer, {
 				edit: m.widget_edit_data,
+				when: m.get_data_when,
+				where: m.get_data_where,
+				what: m.get_data_what,
 				save: m.get_data_save,
 				undo: m.undo
 			})

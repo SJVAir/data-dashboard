@@ -50,7 +50,7 @@ test("a question discloses its answer", async () => {
 	await animationsSettled(document.body);
 	await expect.element(question).toHaveAttribute("aria-expanded", "true");
 	await expect
-		.element(page.getByRole("listitem").filter({ hasText: "Choose a type" }))
+		.element(page.getByRole("listitem").filter({ hasText: "Data widgets open the Data Portal" }))
 		.toBeVisible();
 });
 

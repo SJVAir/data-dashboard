@@ -23,7 +23,7 @@
 
 	// Each opening starts with an empty search.
 	$effect(() => {
-		if (howTo.open) query = "";
+		if (!howTo.open) query = "";
 	});
 
 	function showMe() {
