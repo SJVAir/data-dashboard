@@ -103,6 +103,23 @@ test("chapter 1 runs five stops on the starter", async () => {
 	expect(stopEl()).toBeNull();
 });
 
+for (const how of ["End tour", "Escape"] as const) {
+	test(`${how} on a stop whose target can't take focus leaves focus on a control`, async () => {
+		const { onend } = await starter("chapter1");
+		for (const title of ["Change place", "A widget's menu", "Undo and saving"]) {
+			await next();
+			await expect.element(stop(title)).toBeVisible();
+		}
+		// The Undo/Redo group is a <div>, and the starter's Undo and Redo are disabled.
+		await animationsSettled(stopEl()!);
+		if (how === "End tour") await page.getByRole("button", { name: "End tour" }).click();
+		else await userEvent.keyboard("{Escape}");
+		await expect.poll(() => onend.mock.calls.length).toBe(1);
+		expect(document.activeElement).not.toBe(document.body);
+		expect(document.activeElement).toBe(hook("help"));
+	});
+}
+
 test("retargets Change place to the dashboard menu when the bar is closed", async () => {
 	const place = { kind: "region", type: "county", code: "06019" } as const;
 	const widget = {

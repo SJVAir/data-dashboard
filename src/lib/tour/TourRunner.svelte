@@ -30,7 +30,10 @@
 	/** The widget the last add produced (cleared when a tour starts). */
 	let addedWidgetId: string | undefined;
 	/** Where focus was when the tour started (it goes back there if the target is gone). */
-	const startFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+	const startFocus =
+		document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+			? document.activeElement
+			: null;
 	let finished = false;
 	let lastRoute: RouteKind = untrack(routeKind);
 	let menuOpen = false;
@@ -202,9 +205,27 @@
 		});
 	}
 
+	/** Controls that can take focus (disabled ones are skipped by `focus()` itself). */
+	const FOCUSABLE =
+		'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
+
 	/**
-	 * Ends the tour: focus to the current stop's target if still there, else where focus was at
-	 * the start (else Help, when that was a Help menu item that has closed).
+	 * Focuses `el`, or else its first descendant that takes focus (a group's button), and says
+	 * whether focus landed. Some targets are sections or headings that can't take focus.
+	 */
+	function takeFocus(el: HTMLElement | null | undefined): boolean {
+		if (!el?.isConnected) return false;
+		for (const candidate of [el, ...el.querySelectorAll<HTMLElement>(FOCUSABLE)]) {
+			candidate.focus({ preventScroll: true });
+			if (document.activeElement === candidate) return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Ends the tour: focus to the current stop's target (or a control inside it) if still there,
+	 * else where focus was at the start, else Help (when that was a Help menu item that has
+	 * closed, or the target can't take focus).
 	 */
 	function finish(byPerson = false) {
 		if (finished) return;
@@ -215,8 +236,7 @@
 		const target = paused ? null : anchor;
 		stop = null;
 		anchor = null;
-		const back = [target, startFocus, find("help")].find((el) => el?.isConnected);
-		back?.focus({ preventScroll: true });
+		for (const el of [target, startFocus, find("help")]) if (takeFocus(el)) break;
 		if (byPerson) announce(m.tour_ended({ help: m.help_menu() }));
 		onend();
 	}
