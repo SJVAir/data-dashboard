@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { toNoteBlocks } from "$lib/notes/markdown";
 import { HOW_TOS, matchHowTos } from "./howto";
@@ -49,10 +50,21 @@ test("every answer renders through toNoteBlocks as one numbered list", () => {
 });
 
 test("answers name the section headings and the location button only through parameters", () => {
-	const english = HOW_TOS.map((item) => item.answer()).join("\n");
-	expect(english).toContain("Under When,");
-	for (const id of ["place", "compare", "dates", "add", "change-widget"]) {
-		const text = HOW_TOS.find((item) => item.id === id)!.answer();
-		expect(text, id).not.toMatch(/\{(when|where|what|useLocation)\}/);
+	// The message sources, not rendered English: Paraglide always fills a parameter, so only the
+	// source shows a name typed in as text (which a translation would leave in English).
+	const english = JSON.parse(readFileSync("messages/en.json", "utf8")) as Record<string, string>;
+	const expected: Record<string, string[]> = {
+		place: ["useLocation"],
+		compare: ["where"],
+		dates: ["when"],
+		add: ["when", "where", "what"],
+		change_widget: ["when", "where", "what"]
+	};
+	for (const [id, params] of Object.entries(expected)) {
+		const source = english[`howto_${id}_answer`];
+		for (const param of params) expect(source, id).toContain(`{${param}}`);
+		// Outside the parameters, no section name or location button typed in.
+		const text = source.replace(/\{[^}]*\}/g, "");
+		expect(text, id).not.toMatch(/\b(When|Where|What)\b|Use my location/);
 	}
 });
