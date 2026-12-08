@@ -4,7 +4,7 @@
 	import { announce } from "$lib/a11y/announcer.svelte";
 	import { fullscreenOpen } from "$lib/layout/fullscreen-view.svelte";
 	import { m } from "$lib/paraglide/messages.js";
-	import { platform } from "$lib/platform";
+	import { useApp } from "$lib/store/app.svelte";
 	import type { TourFlags } from "$lib/platform/types";
 	import { isActive, route } from "../../router";
 	import type { FlowId } from "./engine";
@@ -37,9 +37,10 @@
 
 	/** The flags, held reactive: every write goes through `writeFlags`, and a tour (whose runner
 	 * writes flags itself) re-reads them when it ends. */
-	let flags = $state.raw(platform().tour.read());
+	const { tour } = useApp().platform;
+	let flags = $state.raw(tour.read());
 	function writeFlags(next: TourFlags): void {
-		platform().tour.write(next);
+		tour.write(next);
 		flags = next;
 	}
 
@@ -150,7 +151,7 @@
 
 	function finished(flow: FlowId | null): void {
 		// The runner wrote its own flags (portal answered, chapter 2 done): take them in first.
-		flags = platform().tour.read();
+		flags = tour.read();
 		if (flow) {
 			settled.add(
 				flow === "portal" ? "portalOffer" : flow === "chapter2" ? "copyOffer" : "dashboardOffer"
