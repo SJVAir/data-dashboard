@@ -224,7 +224,7 @@ export type StarterSessionOptions = {
 export function starterSession(opts: StarterSessionOptions): DocumentSession {
 	const { platform, space, tabId, channel, debounceMs, place, now = () => new Date() } = opts;
 	const { onNeedsReload, onCleared, onEdit } = opts;
-	// A tab that missed "Clear my data" mustn't store a copy afterwards.
+	// A tab that missed "Clear browser data" mustn't store a copy afterwards.
 	const generation = platform.reset.generation();
 	/** The types the copy was built with. */
 	let copyTypes: readonly string[] = [];

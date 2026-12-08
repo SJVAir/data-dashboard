@@ -63,7 +63,7 @@ export type AppContext = {
 	current: CurrentDashboard;
 	/**
 	 * The place the starter shows: the space's preference, read when the app opens and after
-	 * "Clear my data" (Fresno County when unset).
+	 * "Clear browser data" (Fresno County when unset).
 	 */
 	starterPlace: ChosenPlace;
 	/**
@@ -74,7 +74,7 @@ export type AppContext = {
 	/**
 	 * The catalog's monitor types, which the starter's Map ticks: `null` until loaded, and when a
 	 * load gave none (the catalog failed, or was late). Metadata, not a preference: loaded once per
-	 * app and kept through "Clear my data".
+	 * app and kept through "Clear browser data".
 	 */
 	starterTypes: readonly string[] | null;
 	/**

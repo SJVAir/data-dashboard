@@ -86,15 +86,15 @@ test("restoring twice keeps everything as it is", async ({ page, newWatchedConte
 	}
 });
 
-test("backup, Clear my data, restore in the same browser brings everything back", async ({
+test("backup, Clear browser data, restore in the same browser brings everything back", async ({
 	page
 }) => {
 	const urls = await makeTwoDashboards(page);
 	const path = test.info().outputPath("backup.json");
 	await downloadBackup(page, path);
 
-	await page.getByRole("button", { name: "Clear my data…" }).click();
-	const dialog = page.getByRole("dialog", { name: "Clear my data?" });
+	await page.getByRole("button", { name: "Clear browser data…" }).click();
+	const dialog = page.getByRole("dialog", { name: "Clear browser data?" });
 	await dialog.getByRole("button", { name: "Clear everything" }).click();
 	await expect(dialog).toBeHidden();
 	await page.goto("./dashboards");

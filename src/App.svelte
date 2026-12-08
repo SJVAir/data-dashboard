@@ -34,7 +34,7 @@
 <RenameDialog />
 <ConflictDialog />
 <RemoteDecisionDialog />
-<!-- Share, Restore version, Clear my data, Privacy, Existing copy, and Move to account: loaded
+<!-- Share, Restore version, Clear browser data, Privacy, Existing copy, and Move to account: loaded
      on demand. -->
 <LazyDialogs />
 <!-- After the other dialogs: dialogs stack in mount order, and a confirm opens over one

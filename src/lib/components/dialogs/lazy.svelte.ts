@@ -235,11 +235,11 @@ export function openRestoreVersion(
 		});
 }
 
-// Clear my data, and Your data and privacy
+// Clear browser data, and Your data and privacy
 
 export const clearData = $state({ open: false });
 
-/** Opens the "Clear my data" dialog. */
+/** Opens the "Clear browser data" dialog. */
 export function openClearData(): void {
 	clearData.open = true;
 	requested.clearData = true;

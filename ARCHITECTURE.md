@@ -517,7 +517,7 @@ reaches the initial bundle.
     dash pattern or marker per series).
 - **Dark mode with a switch.** The default follows the system (`prefers-color-scheme`, in CSS
   alone, so no flash). The Help menu's **Light / Dark / Match my device** radio group overrides
-  it per device, not per account (Match my device stores nothing, and "Clear my data" goes back
+  it per device, not per account (Match my device stores nothing, and "Clear browser data" goes back
   to it in every tab). An override sets `data-theme` on `<html>`; `bootstrap.ts`
   applies a saved one before the app mounts. Tailwind's `dark:` variant covers both cases. Dark
   is a deep navy-slate page with slightly lighter cards; navy lifts to a lighter blue. Toasts
@@ -1095,7 +1095,7 @@ you:**
   away from the next person. For signed-out work the **browser profile is the boundary**
   (as for any website; managed Chromebooks usually give each student their own profile).
   Provide a visible
-  **"Clear my data"** action. Signing in **without "remember me"** gives a session that
+  **"Clear browser data"** action. Signing in **without "remember me"** gives a session that
   ends when the browser closes: under cookie auth that's a browser-session cookie (a
   small server change, see "Sign-in flow"), and for token builds a session-only token
   via the platform adapter. A dedicated guest mode is deferred.
@@ -1154,7 +1154,7 @@ files, and server documents.
      `import("zod")` too.
    - **One CSP walk** (step 6 spec 2, `e2e/csp-walk.ts`) opens every route and the lazy parts a
      person reaches from them (each widget type, the Notes editor, the menus' dialogs, Help's
-     privacy page and Clear my data, Restore an earlier version, Sign out's question, a CSV
+     privacy page and Clear browser data, Restore an earlier version, Sign out's question, a CSV
      download, a calendar's "Open these days in a chart", Show in, share and import), and fails
      on any violation. Move to account and the downsample worker (a raw-only fixture type, with
      a worker attach asserted on Chromium) run on the fakes only. A few parts it can't reach
@@ -2796,7 +2796,7 @@ for the data that tile holds.
   gets the same host (sjvair.com #330, on `develop`). `cdn.maptiler.com`, MapTiler's default
   right-to-left text plugin, is blocked on purpose (see `DEFERRED.md` → "Right-to-left map
   labels"); `check:build` allowlists it as a library default.
-- **"Clear my data" also deletes MapTiler's tile cache** (Cache Storage `maptiler_sdk`), in the
+- **"Clear browser data" also deletes MapTiler's tile cache** (Cache Storage `maptiler_sdk`), in the
   web platform adapter's reset (the user, 2026-11-11).
 
 ## Dashboard layout mechanics
@@ -3170,7 +3170,7 @@ type MenuProvider = (ctx: MenuContext) => MenuItem[];
   menu a frame later only while it is still open and focus isn't already in an open menu. Drop it
   when a bits-ui upgrade no longer mounts twice (see `DEFERRED.md`).
 - **Baseline actions** (Release 1; IDEA.md's examples plus decided features):
-  - _Global:_ Undo / Redo (in the dashboard's menu, not widgets'), "Clear my data",
+  - _Global:_ Undo / Redo (in the dashboard's menu, not widgets'), "Clear browser data",
     Sign in / out.
   - _Dashboard (blank space):_ **Add widget**, **Save as copy…**, **Export…**, Share…,
     New / Duplicate / Rename / Delete dashboard, **Restore an earlier version…**.
@@ -3553,7 +3553,7 @@ share_token` (revocable), `copied_from` (source document id, if a copy), `delete
        Server copies remain, and unsynced changes are flagged first.
      - **Preferences** (last-opened dashboard, active Collection) **stay local per device**
        in Release 1. Server-synced preferences are deferred.
-     - **"Clear my data" only clears this browser**, never server copies. Deleting server
+     - **"Clear browser data" only clears this browser**, never server copies. Deleting server
        documents is a separate, explicit action (delete a document, or delete the
        account).
 
@@ -3713,7 +3713,7 @@ stay local; built in Foundations spec 3):
   keep this safe everywhere" line waits for accounts (`DEFERRED.md`).
 - **Quota and write errors** keep the in-memory document, say plainly that the save failed,
   and offer "Download a backup"; failed saves retry on a backoff timer.
-- **Recently deleted** (30 days, then purged on app open), **Clear my data** (every space,
+- **Recently deleted** (30 days, then purged on app open), **Clear browser data** (every space,
   with other open tabs reset at the same moment and unable to write the old data back), and
   **kept originals** with "Restore an earlier version" (see "Recovery from a bad upgrade").
 
