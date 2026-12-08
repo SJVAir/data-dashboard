@@ -2795,7 +2795,8 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   it (`237ffac`). The tour adds about 0.1 to 0.2 s of LCP (1 to 3%, near the run-to-run spread; TBT
   was lower, 372 and 332 ms against 536 and 499 ms gzipped) and 5 KB of script. The 2026-11-23
   "Map fetched up front" numbers (5.37 s / 9.14 s, CLS 0.055) are older: the starter's layout
-  changed since, which is why CLS doubled before the tour. LCP still misses 2.5 s, as it did.
+  changed since, probably why CLS had already doubled before the tour (not measured). LCP still
+  misses 2.5 s, as it did.
 
 - **Additional widget types.** _Deferred 2026-09-23 (IDEA.md Q8)._ Brainstormed but not in
   the first-release widget set (see `ARCHITECTURE.md` → "Widget catalog"). **Revisit

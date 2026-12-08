@@ -49,6 +49,15 @@ async function startFromOffer(page: Page): Promise<void> {
 	await expectStop(page, "Your dashboard");
 }
 
+/**
+ * Waits long enough that an offer that was going to show would have: the host shows it after two
+ * frames and an idle callback with a 2 s timeout (`TourHost.svelte`). The host exposes nothing to
+ * wait on when it decides not to show, so a negative check has to wait out that bound.
+ */
+async function waitPastOffer(page: Page): Promise<void> {
+	await page.waitForTimeout(2500);
+}
+
 async function gotoStarter(page: Page): Promise<void> {
 	await page.goto("./");
 	await expect(widgetTitles(page)).toHaveText(STARTER_TITLES);
@@ -86,8 +95,7 @@ test("offers the tour after the starter paints, and No thanks keeps it away afte
 	await expect(offer(page)).toBeHidden();
 	await page.reload();
 	await expect(widgetTitles(page)).toHaveText(STARTER_TITLES);
-	// Give the offer its chance (it shows after paint, at idle).
-	await page.waitForTimeout(1500);
+	await waitPastOffer(page);
 	await expect(offer(page)).toHaveCount(0);
 });
 
@@ -97,7 +105,7 @@ test("stops offering after 3 ignored visits", async ({ page }) => {
 		await expect(offer(page)).toBeVisible();
 	}
 	await gotoStarter(page);
-	await page.waitForTimeout(1500);
+	await waitPastOffer(page);
 	await expect(offer(page)).toHaveCount(0);
 	expect(await storedFlags(page)).toMatchObject({ dashboardOffer: { answered: true, shown: 3 } });
 });
@@ -277,7 +285,13 @@ test.describe("phone", () => {
 	}) => {
 		await gotoStarter(page);
 		await startFromOffer(page);
-		const titles = ["Your dashboard", "Change place", "A widget's menu", "Undo and saving"];
+		const titles = [
+			"Your dashboard",
+			"Change place",
+			"A widget's menu",
+			"Undo and saving",
+			"Help is here"
+		];
 		for (const [i, title] of titles.entries()) {
 			await expectStop(page, title);
 			const target = page.locator("[data-tour-active]").first();
@@ -295,7 +309,6 @@ test.describe("phone", () => {
 				.toBe(true);
 			if (i < titles.length - 1) await next(page, titles[i + 1]);
 		}
-		await next(page, "Help is here");
 		await expect(stop(page).getByRole("button", { name: "Show me" })).toBeVisible();
 	});
 });
