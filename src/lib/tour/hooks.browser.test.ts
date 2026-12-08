@@ -3,7 +3,8 @@ import { afterEach, expect, test, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
 import { userEvent } from "vitest/browser";
 import type { Dashboard, WidgetInstance } from "$lib/documents/schema";
-import { setPlatform } from "$lib/platform";
+import { platform, setPlatform } from "$lib/platform";
+import type { Platform } from "$lib/platform/types";
 import { createMemoryPlatform } from "$lib/platform/memory";
 import { blankDashboard } from "$lib/starter/starter";
 import { APP_CONTEXT_KEY, initApp, type AppContext } from "$lib/store/app.svelte";
@@ -34,10 +35,27 @@ vi.mock("$lib/data", async () => {
 
 const originalUrl = location.href;
 const apps: AppContext[] = [];
+/** Puts back the global platform a test replaced (after its app has closed). */
+let restorePlatform: (() => void) | null = null;
 afterEach(async () => {
 	history.replaceState(null, "", originalUrl);
 	for (const app of apps.splice(0)) await app.close();
+	restorePlatform?.();
+	restorePlatform = null;
 });
+
+/** Sets the global platform for one test; `afterEach` puts back what was there (or none). */
+function useGlobalPlatform(p: Platform) {
+	let previous: Platform | undefined;
+	try {
+		previous = platform();
+	} catch {
+		previous = undefined;
+	}
+	setPlatform(p);
+	// No unset API: putting back "none" restores the unset state the module started with.
+	restorePlatform = () => setPlatform(previous as Platform);
+}
 
 const matches = (id: TargetId, env?: { addedWidgetId?: string }) =>
 	document.querySelectorAll(targetSelector(id, env));
@@ -158,7 +176,7 @@ test("the Data Portal (add): its hooks match once", async () => {
 
 test("the Data Portal for a type without dates: the When stop's target is the Where section", async () => {
 	// Its preview (Current conditions) reads the now-client, which takes the global platform.
-	setPlatform(createMemoryPlatform());
+	useGlobalPlatform(createMemoryPlatform());
 	await appOn([], () =>
 		navigate("/dashboards/:id/widgets/new", {
 			params: { id: "d1" },
