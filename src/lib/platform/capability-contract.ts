@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import type { KeptOriginal, LogEntry, Platform } from "./types";
+import { FRESH_TOUR_FLAGS, type KeptOriginal, type LogEntry, type Platform } from "./types";
 
 const original = (id: string, raw: unknown = { id }): KeptOriginal => ({
 	id,
@@ -92,6 +92,28 @@ export function runCapabilityContract(name: string, make: () => Promise<Platform
 				expect(p.journal.list(space)).toEqual([]);
 			}
 			expect(p.reset.generation()).not.toBe(before);
+		});
+
+		test("tour flags round-trip", () => {
+			const flags = {
+				dashboardOffer: { answered: true, shown: 2 },
+				portalOffer: { answered: false, shown: 1 },
+				copyOffer: { answered: true, shown: 0 },
+				chapter2Done: true
+			};
+			p.tour.write(flags);
+			expect(p.tour.read()).toEqual(flags);
+		});
+
+		test("clearAll resets tour flags", async () => {
+			p.tour.write({
+				dashboardOffer: { answered: true, shown: 3 },
+				portalOffer: { answered: true, shown: 3 },
+				copyOffer: { answered: true, shown: 3 },
+				chapter2Done: true
+			});
+			await p.reset.clearAll();
+			expect(p.tour.read()).toEqual(FRESH_TOUR_FLAGS);
 		});
 
 		test("generation is stable between calls", () => {
