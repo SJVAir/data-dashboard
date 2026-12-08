@@ -22,7 +22,6 @@ import {
 } from "$lib/components/dialogs/lazy.svelte";
 import { afterMenuClose } from "$lib/components/menu/menu-state.svelte";
 import type { ChosenPlace } from "$lib/data/schema";
-import { emitTour } from "$lib/tour/signals";
 import { barShowsPlace, placesToReplace } from "$lib/places/replace";
 import { sameRef } from "$lib/places/types";
 import { starterSource } from "$lib/starter/source";
@@ -35,6 +34,7 @@ import { STARTER_ID, starterDashboard, type HomeTarget } from "$lib/starter/star
 import { currentDashboardName, homeTarget, type AppContext } from "$lib/store/app.svelte";
 import type { DocumentSession } from "$lib/store/document-session.svelte";
 import { placeNewWidget } from "$lib/layout/items";
+import { emitTour } from "$lib/tour/signals";
 import {
 	addWidgetEntries,
 	getWidgetType,

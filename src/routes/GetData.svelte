@@ -2,7 +2,6 @@
 	import { onDestroy, onMount, untrack } from "svelte";
 	import { toast } from "svelte-sonner";
 	import { blockNavigation } from "sv-router";
-	import { emitTour } from "$lib/tour/signals";
 	import { addFromDraft, addTargets, landedIn } from "$lib/get-data/add";
 	import DiscardDialog from "$lib/get-data/DiscardDialog.svelte";
 	import { flushDraft, loadDraft, type Draft } from "$lib/get-data/draft.svelte";
@@ -15,6 +14,7 @@
 	import { STARTER_ID } from "$lib/starter/starter";
 	import { LAST_OPENED_KEY, useApp } from "$lib/store/app.svelte";
 	import type { DocumentSession } from "$lib/store/document-session.svelte";
+	import { emitTour } from "$lib/tour/signals";
 	import { HandOffSchema, type HandOff } from "$lib/widgets/map/hand-off";
 	import { dataTypes } from "$lib/widgets/registry";
 	import { navigate, p, route } from "../router";

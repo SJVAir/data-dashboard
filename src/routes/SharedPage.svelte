@@ -13,9 +13,9 @@
 	import { findCopyOf, saveCopy } from "$lib/sharing/copy";
 	import { sharedDocumentOf } from "$lib/sharing/export";
 	import { fingerprint } from "$lib/sharing/fingerprint";
-	import { emitTour } from "$lib/tour/signals";
 	import { useApp } from "$lib/store/app.svelte";
 	import { watchesThresholds } from "$lib/thresholds/watched";
+	import { emitTour } from "$lib/tour/signals";
 	import { ViewerChanges } from "$lib/widgets/shared/tile-options.svelte";
 	import { PLACE_VIEWER_KEY, type PlaceViewer } from "$lib/widgets/shared/viewer";
 	import { navigate, p, route } from "../router";

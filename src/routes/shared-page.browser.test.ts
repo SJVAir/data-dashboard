@@ -20,15 +20,15 @@ import { fixtureMetadata } from "$lib/data/testing/fixtures";
 import type { MetadataSource } from "$lib/data/metadata";
 import { m } from "$lib/paraglide/messages.js";
 import { notifyEnabled } from "$lib/thresholds/notify-pref";
+import type { TourEvent } from "$lib/tour/events";
+import { onTour } from "$lib/tour/signals";
+import { targetSelector } from "$lib/tour/targets";
 import { chartWidget, fakeAdapter } from "$lib/widgets/shared/test-harness/fake-data";
 import { MAP_TYPE } from "$lib/widgets/map/options";
 import {
 	changeTileOptions,
 	type TileOptionsContext
 } from "$lib/widgets/shared/tile-options.svelte";
-import { onTour } from "$lib/tour/signals";
-import type { TourEvent } from "$lib/tour/events";
-import { targetSelector } from "$lib/tour/targets";
 import { navigate } from "../router";
 import SharedHarness from "./test-harness/SharedHarness.svelte";
 

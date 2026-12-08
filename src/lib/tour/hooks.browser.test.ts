@@ -78,23 +78,20 @@ const chartWidget = (id: string, x: number, place?: unknown): WidgetInstance =>
 		}
 	}) as unknown as WidgetInstance;
 
-test("the starter: shell hooks match once, and widget-menu follows reading order", async () => {
-	await navigate("/");
-	await render(App, {
-		context: new Map([
-			[
-				APP_CONTEXT_KEY,
-				await (async () => {
-					const app = await initApp(createMemoryPlatform(), {
-						channel: createMemoryTabHub().channel(),
-						tabId: "t1"
-					});
-					apps.push(app);
-					return app;
-				})()
-			]
-		])
+/** The whole app on the starter (nothing stored), opened on `/`. */
+async function starterApp() {
+	const app = await initApp(createMemoryPlatform(), {
+		channel: createMemoryTabHub().channel(),
+		tabId: "t1"
 	});
+	apps.push(app);
+	await navigate("/");
+	await render(App, { context: new Map([[APP_CONTEXT_KEY, app]]) });
+	return app;
+}
+
+test("the starter: shell hooks match once, and widget-menu follows reading order", async () => {
+	await starterApp();
 	for (const id of ["dashboard-picker", "undo", "help"] as const) await once(id);
 	await expect.poll(() => matches("widget-menu").length).toBeGreaterThan(1);
 	// The first ⋯ in the DOM is the first widget in reading order: its frame comes first.
@@ -108,7 +105,7 @@ test("the starter: shell hooks match once, and widget-menu follows reading order
 	expect(frames[0].contains(firstMenu)).toBe(true);
 });
 
-test("the dashboard menu is a target only when it offers Change place", async () => {
+test("a closed place bar still makes the dashboard menu a target (it offers Change place)", async () => {
 	const place = PLACE;
 	// A widget shows the bar's place: the menu offers Change place.
 	await appOn(
@@ -168,7 +165,7 @@ test("the Data Portal (edit): Save and Download match once", async () => {
 	expect(matches("portal-add").length).toBe(0);
 });
 
-test("an open place bar's Change button is a target, and the menu is too", async () => {
+test("an open place bar: its Change button and the dashboard menu are each one target", async () => {
 	await appOn(
 		[chartWidget("w1", 0, PLACE)],
 		() => navigate("/dashboards/:id", { params: { id: "d1" } }),
