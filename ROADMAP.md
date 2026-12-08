@@ -53,6 +53,13 @@ Both server PRs are on sjvair.com `develop`, not yet in production. Current base
   (2026-10-22). `levels.py` had been only half-updated to EPA's 2024 AQI revision; it was
   urgent and separate from this project. See `TODO.md`.
 
+## After launch
+
+- **Welcome tour** (this repo; the user, 2026-12-08). A guided tour for new people ("Getting
+  around", then "Adding a widget" through the Data Portal), a viewer version for live share
+  links, and a "How do I…" list in Help. Built now on its own branch and shipped on its own.
+  Spec: `docs/superpowers/specs/2026-12-08-welcome-tour-design.md`.
+
 ## Release 1: Dashboard
 
 1. **Foundations** (this repo). **Done, merged into `main` 2026-10-27 (#11).**

@@ -4,6 +4,15 @@ Last updated: 2026-11-23
 
 ## Start here
 
+**Now (2026-12-08):** the dashboard (v1.0.0) is live at sjvair.com `/workspace/` (since 2026-11-25).
+The only dashboard work in progress is the **welcome tour** (the user, 2026-12-08): a guided tour in
+two chapters ("Getting around", "Adding a widget"), a viewer version for live share links, and a
+"How do I…" list in Help. Branch `welcome-tour` from `main` df723f8; spec
+`docs/superpowers/specs/2026-12-08-welcome-tour-design.md` (awaiting the user's approval). It ships
+on its own when done, through a PR into `main` (a production deploy: the merge needs the user's yes).
+The coordinator's production post-deploy data steps (sjvair.com summaries) are not dashboard code
+work. The sections below are older history.
+
 **One session per repo; tracks in different repos run in parallel** (decided 2026-11-03,
 replacing the 2026-10-29 "one session at a time" rule). Tracks in the same repo still go in one
 session, in order. From 2026-11-03, three sessions run at once. **Exception (the user,
