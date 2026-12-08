@@ -248,7 +248,26 @@
 			if (event.kind === "copy-made") copyFrom = untrack(() => route.pathname);
 		});
 
-		// Toasts and dialogs: wait until they're gone. A share link: wait until it has loaded.
+		return () => {
+			cancelled = true;
+			cancelAnimationFrame(frame);
+			if (idle !== undefined) cancelIdleCallback(idle);
+			clearTimeout(timer);
+			offSignals();
+		};
+	});
+
+	/** Some offer can still be made this page load (else the page needn't be watched). */
+	const anyOffer = $derived(
+		eligible("dashboardOffer") ||
+			eligible("portalOffer") ||
+			(!flags.chapter2Done && eligible("copyOffer"))
+	);
+
+	// Toasts and dialogs: wait until they're gone. A share link: wait until it has loaded. Watched
+	// only while an offer can be made (Clear browser data starts it again).
+	$effect(() => {
+		if (!anyOffer) return;
 		let checkFrame = 0;
 		const check = () => {
 			checkFrame = 0;
@@ -268,13 +287,7 @@
 			attributeFilter: ["data-state"]
 		});
 		check();
-
 		return () => {
-			cancelled = true;
-			cancelAnimationFrame(frame);
-			if (idle !== undefined) cancelIdleCallback(idle);
-			clearTimeout(timer);
-			offSignals();
 			observer.disconnect();
 			cancelAnimationFrame(checkFrame);
 		};

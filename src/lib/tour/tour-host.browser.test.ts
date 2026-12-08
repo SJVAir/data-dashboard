@@ -465,3 +465,49 @@ test("Clear browser data without a reload brings the card back", async () => {
 	await expect.element(dashboardCard()).toBeVisible();
 	expect(platform.tour.read().dashboardOffer.answered).toBe(false);
 });
+
+/** The host's page watchers (its MutationObserver, told to watch only `data-state`), live now. */
+function watchHostObservers() {
+	const live = new Set<MutationObserver>();
+	const { observe, disconnect } = MutationObserver.prototype;
+	const observeSpy = vi.spyOn(MutationObserver.prototype, "observe").mockImplementation(function (
+		this: MutationObserver,
+		target,
+		options
+	) {
+		if (options?.attributeFilter?.join() === "data-state") live.add(this);
+		observe.call(this, target, options);
+	});
+	const disconnectSpy = vi
+		.spyOn(MutationObserver.prototype, "disconnect")
+		.mockImplementation(function (this: MutationObserver) {
+			live.delete(this);
+			disconnect.call(this);
+		});
+	return {
+		live,
+		restore() {
+			observeSpy.mockRestore();
+			disconnectSpy.mockRestore();
+		}
+	};
+}
+
+test("stops watching the page once no offer can be made, and starts again after a reset", async () => {
+	const watched = watchHostObservers();
+	try {
+		const tour = structuredClone(FRESH_TOUR_FLAGS) as TourFlags;
+		tour.portalOffer.answered = true;
+		tour.copyOffer.answered = true;
+		const { app, platform } = await open(() => navigate("/"), tour);
+		await expect.element(dashboardCard()).toBeVisible();
+		expect(watched.live.size).toBe(1);
+		await page.getByRole("button", { name: "No thanks" }).click();
+		await expect.poll(() => watched.live.size).toBe(0);
+		await platform.reset.clearAll();
+		await app.resetAfterClear();
+		await expect.poll(() => watched.live.size).toBe(1);
+	} finally {
+		watched.restore();
+	}
+});
