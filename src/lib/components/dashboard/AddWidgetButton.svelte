@@ -19,8 +19,13 @@
 		type,
 		run: () => {
 			emitTour({ kind: "add-type-chosen" });
-			const adding = direct ? addWidget(app, type.type) : startGetData(app, type.type);
-			void Promise.resolve(adding).finally(() => emitTour({ kind: "add-type-done" }));
+			let adding: void | Promise<unknown> = undefined;
+			try {
+				adding = direct ? addWidget(app, type.type) : startGetData(app, type.type);
+			} finally {
+				// Even when the add throws: the tour mustn't wait on a choice that came to nothing.
+				void Promise.resolve(adding).finally(() => emitTour({ kind: "add-type-done" }));
+			}
 		}
 	}));
 </script>
