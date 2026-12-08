@@ -23,7 +23,8 @@ export const requested = $state({
 	placePicker: false,
 	notifications: false,
 	noteEditor: false,
-	whichPlace: false
+	whichPlace: false,
+	howTo: false
 });
 
 export type LazyDialog = keyof typeof requested | "moveToAccount";
@@ -39,7 +40,8 @@ export const dialogLoaders: Record<LazyDialog, () => Promise<{ default: Componen
 	placePicker: () => import("$lib/places/PlacePickerDialog.svelte"),
 	notifications: () => import("./NotificationsDialog.svelte"),
 	noteEditor: () => import("$lib/notes/NoteEditorDialog.svelte"),
-	whichPlace: () => import("$lib/places/WhichPlaceDialog.svelte")
+	whichPlace: () => import("$lib/places/WhichPlaceDialog.svelte"),
+	howTo: () => import("$lib/help/HowToDialog.svelte")
 };
 
 /** Loads made or under way, by loader (so a replaced loader loads anew). Not reactive state. */
@@ -97,6 +99,9 @@ function dismiss(key: LazyDialog): void {
 			break;
 		case "whichPlace":
 			settleWhichPlace(null);
+			break;
+		case "howTo":
+			howTo.open = false;
 			break;
 		case "moveToAccount":
 			// Asked again the next time the app starts.
@@ -360,6 +365,16 @@ export function askWhichPlace(places: ChosenPlace[]): Promise<ChosenPlace | null
 	whichPlace.open = true;
 	requested.whichPlace = true;
 	return new Promise((resolve) => (whichResolver = resolve));
+}
+
+// The "How do I…" questions
+
+export const howTo = $state({ open: false });
+
+/** Opens the "How do I…" dialog (Help menu). */
+export function openHowTo(): void {
+	howTo.open = true;
+	requested.howTo = true;
 }
 
 // The notifications switch

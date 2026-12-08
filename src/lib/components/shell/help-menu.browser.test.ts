@@ -1,10 +1,25 @@
-import { afterEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
 import { page } from "vitest/browser";
 import { createMemoryPlatform } from "$lib/platform/memory";
 import { APP_CONTEXT_KEY, initApp } from "$lib/store/app.svelte";
 import { createMemoryTabHub } from "$lib/store/tab-channel";
+import { navigate } from "../../../router";
+import { openHowTo } from "$lib/components/dialogs/lazy.svelte";
+import { startTour } from "$lib/tour/launch.svelte";
 import HelpMenu from "./HelpMenu.svelte";
+
+vi.mock("$lib/tour/launch.svelte", () => ({ startTour: vi.fn() }));
+vi.mock("$lib/components/dialogs/lazy.svelte", async (original) => ({
+	...(await original<typeof import("$lib/components/dialogs/lazy.svelte")>()),
+	openHowTo: vi.fn()
+}));
+
+beforeEach(async () => {
+	vi.mocked(startTour).mockClear();
+	vi.mocked(openHowTo).mockClear();
+	await navigate("/");
+});
 
 afterEach(() => document.documentElement.removeAttribute("data-theme"));
 
@@ -54,4 +69,35 @@ test("the feedback link says it opens in a new tab and shows an icon", async () 
 	const link = page.getByRole("menuitem", { name: "Send feedback (opens in a new tab)" });
 	await expect.element(link).toBeVisible();
 	expect(link.element().querySelector("svg")).not.toBeNull();
+});
+
+test("Help offers the tour, the add-a-widget how-to and How do I… above Appearance", async () => {
+	await setup();
+	const items = page.getByRole("menuitem");
+	await expect.element(items.first()).toHaveTextContent("Take the tour");
+	await expect
+		.element(page.getByRole("menuitem", { name: "How do I add a widget?" }))
+		.toBeVisible();
+	await expect.element(page.getByRole("menuitem", { name: "How do I…" })).toBeVisible();
+});
+
+test("the items start chapter 1, chapter 2 and open the questions", async () => {
+	await setup();
+	await page.getByRole("menuitem", { name: "Take the tour" }).click();
+	expect(startTour).toHaveBeenLastCalledWith("chapter1");
+	await page.getByRole("button", { name: "Help" }).click();
+	await page.getByRole("menuitem", { name: "How do I add a widget?" }).click();
+	expect(startTour).toHaveBeenLastCalledWith("chapter2");
+	await page.getByRole("button", { name: "Help" }).click();
+	await page.getByRole("menuitem", { name: "How do I…" }).click();
+	expect(openHowTo).toHaveBeenCalledOnce();
+});
+
+test("on a share link, Take the tour starts the viewer flow and the add-a-widget item is gone", async () => {
+	await navigate("/shared/:token", { params: { token: "abc" } });
+	await setup();
+	await expect.element(page.getByRole("menuitem", { name: "Take the tour" })).toBeVisible();
+	expect(page.getByRole("menuitem", { name: "How do I add a widget?" }).elements()).toHaveLength(0);
+	await page.getByRole("menuitem", { name: "Take the tour" }).click();
+	expect(startTour).toHaveBeenLastCalledWith("viewer");
 });
