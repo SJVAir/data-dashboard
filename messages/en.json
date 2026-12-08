@@ -1806,5 +1806,16 @@
 	"mapsdk_options_theme": "Theme",
 	"mapsdk_options_reset": "Reset Map Options",
 	"mapsdk_options_none": "None",
+	"tour_offer_heading": "New here?",
+	"tour_offer_body": "Take a 2-minute tour of the dashboard and how to add your own widget.",
+	"tour_offer_viewer_body": "Take a 1-minute tour of this shared dashboard.",
+	"tour_offer_portal_heading": "New to the Data Portal?",
+	"tour_offer_portal_body": "Take a quick look at how to choose data for a widget.",
+	"tour_offer_copy_heading": "This copy is yours",
+	"tour_offer_copy_body": "Want to add a widget to it? The tour can show you how.",
+	"tour_offer_start": "Start tour",
+	"tour_offer_look": "Take a look",
+	"tour_offer_no": "No thanks",
+	"tour_offer_close": "Close",
 	"time_zone_label": "PT"
 }

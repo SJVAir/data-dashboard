@@ -10,6 +10,7 @@
 	import TopNav from "$lib/components/shell/TopNav.svelte";
 	import { Toaster } from "$lib/components/ui/sonner";
 	import { useApp } from "$lib/store/app.svelte";
+	import TourHost from "$lib/tour/TourHost.svelte";
 	// Imported for its side effect too: it sets up the route table.
 	import { navigate } from "./router";
 
@@ -42,3 +43,5 @@
 <ConfirmDialog />
 <Toaster />
 <LiveRegion />
+<!-- After <main> and the live region: the offer card and the tour follow the page in tab order. -->
+<TourHost />
