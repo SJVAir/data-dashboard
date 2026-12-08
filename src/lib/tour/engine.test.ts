@@ -138,6 +138,41 @@ describe("the step engine", () => {
 		expect(viewer.status()).toBe("ended");
 	});
 
+	test("choosing a type keeps the menu's closing on the path until the add is done", () => {
+		const tour = createTour("chapter2", CHAPTER2);
+		const e = env("dashboard", DASHBOARD_ALL);
+		tour.handle({ kind: "add-menu-open" }, e);
+		tour.handle({ kind: "add-type-chosen" }, e);
+		tour.handle({ kind: "add-menu-closed" }, e);
+		// The portal's chunk (or the Map's lookup) is still loading: not wandering off.
+		expect(tour.status()).toBe("running");
+		tour.handle({ kind: "route", route: "portal" }, env("portal", ["portal-heading"]));
+		expect(tour.status()).toBe("running");
+		expect(tour.stop(env("portal", ["portal-heading"]))?.id).toBe("portal");
+	});
+
+	test("a chosen type that adds nothing pauses once it's done", () => {
+		const tour = createTour("chapter2", CHAPTER2);
+		const e = env("dashboard", DASHBOARD_ALL);
+		tour.handle({ kind: "add-menu-open" }, e);
+		tour.handle({ kind: "add-type-chosen" }, e);
+		tour.handle({ kind: "add-menu-closed" }, e);
+		tour.handle({ kind: "add-type-done" }, e);
+		expect(tour.status()).toBe("paused");
+	});
+
+	test("a chosen direct add goes to its stop, and its done changes nothing", () => {
+		const tour = createTour("chapter2", CHAPTER2);
+		const e = env("dashboard", [...DASHBOARD_ALL, "added-widget"]);
+		tour.handle({ kind: "add-menu-open" }, e);
+		tour.handle({ kind: "add-type-chosen" }, e);
+		tour.handle({ kind: "add-menu-closed" }, e);
+		tour.handle({ kind: "widget-added", via: "direct", widgetId: "w" }, e);
+		tour.handle({ kind: "add-type-done" }, e);
+		expect(tour.status()).toBe("running");
+		expect(tour.stop(e)?.id).toBe("direct");
+	});
+
 	test("a waiting stop advances only on its event", () => {
 		const tour = createTour("chapter2", CHAPTER2);
 		const e = env("dashboard", DASHBOARD_ALL);

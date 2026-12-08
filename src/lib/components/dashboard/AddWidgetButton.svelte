@@ -5,6 +5,7 @@
 	import * as DropdownMenu from "$lib/components/ui/dropdown-menu";
 	import { m } from "$lib/paraglide/messages.js";
 	import { useApp } from "$lib/store/app.svelte";
+	import { emitTour } from "$lib/tour/signals";
 	import { addWidgetEntries } from "$lib/widgets/registry";
 
 	let { variant = "outline" }: { variant?: "outline" | "default" } = $props();
@@ -12,9 +13,15 @@
 	const app = useApp();
 	// Types register when the app starts, before this renders.
 	// Data types open Get data unless they're also addable; the others are added directly.
+	// A running tour hears the choice, so the menu closing before the Data Portal's chunk (or a
+	// direct add's lookup) is done isn't taken for wandering off.
 	const types = addWidgetEntries().map(({ type, direct }) => ({
 		type,
-		run: () => (direct ? addWidget(app, type.type) : startGetData(app, type.type))
+		run: () => {
+			emitTour({ kind: "add-type-chosen" });
+			const adding = direct ? addWidget(app, type.type) : startGetData(app, type.type);
+			void Promise.resolve(adding).finally(() => emitTour({ kind: "add-type-done" }));
+		}
 	}));
 </script>
 

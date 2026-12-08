@@ -67,6 +67,13 @@ export function createTour(flow: FlowId, flows: Record<FlowId, StepDef[]> = FLOW
 	const steps = flows[flow];
 	let index = 0;
 	let status: TourStatus = steps.length ? "running" : "ended";
+	/**
+	 * A type was picked at this stop's index and its add hasn't finished: the Add widget menu's
+	 * closing isn't wandering off (yet). Set to the index, -1 when none.
+	 */
+	let choosingAt = -1;
+	/** The menu closed while a choice was pending: if the add comes to nothing, that pauses. */
+	let closedWhileChoosing = false;
 	/** The stops the tour has sat on (not those `stop()` skipped past). */
 	const visited = new Set<number>([0]);
 
@@ -213,9 +220,27 @@ export function createTour(flow: FlowId, flows: Record<FlowId, StepDef[]> = FLOW
 
 			if (def.waitsFor === event.kind) return advance(findAfter(at, () => true));
 
+			const atPick = steps[at - 1]?.waitsFor === "add-menu-open";
+			if (event.kind === "add-type-chosen") {
+				if (atPick) {
+					choosingAt = at;
+					closedWhileChoosing = false;
+				}
+				return;
+			}
+			if (event.kind === "add-type-done") {
+				// Nothing moved the tour on (no route, no widget): the menu's closing was off the path.
+				const pending = choosingAt === at && closedWhileChoosing;
+				choosingAt = -1;
+				closedWhileChoosing = false;
+				if (pending) status = "paused";
+				return;
+			}
+
 			// Closing the Add widget menu without choosing leaves the path.
-			if (event.kind === "add-menu-closed" && steps[at - 1]?.waitsFor === "add-menu-open") {
-				status = "paused";
+			if (event.kind === "add-menu-closed" && atPick) {
+				if (choosingAt === at) closedWhileChoosing = true;
+				else status = "paused";
 			}
 		},
 		resume(env) {

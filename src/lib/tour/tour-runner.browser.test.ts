@@ -1,5 +1,6 @@
 import "../../app.css";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { blockNavigation } from "sv-router";
 import { render } from "vitest-browser-svelte";
 import { page, userEvent } from "vitest/browser";
 import { ANNOUNCE_GAP_MS, announce, announcer } from "$lib/a11y/announcer.svelte";
@@ -281,4 +282,23 @@ test("chapter 2 through the Data Portal marks the portal offer answered", async 
 	expect(page.getByText("You've left the tour's path.").elements()).toHaveLength(0);
 	await expect.poll(() => platform.tour.read().portalOffer.answered).toBe(true);
 	expect(platform.tour.read().chapter2Done).toBe(false);
+});
+
+test("a slow Data Portal after picking a type isn't wandering off", async () => {
+	await starter("chapter2");
+	await expect.element(stop("Add a widget")).toBeVisible();
+	await animationsSettled(stopEl()!);
+	await userEvent.click(hook("add-widget")!);
+	await expect.element(stop("Pick a type")).toBeVisible();
+	// Holds the route change well past the pause delay, as a slow chunk load would.
+	const unblock = blockNavigation(() => new Promise<boolean>((r) => setTimeout(() => r(true), 800)));
+	try {
+		await page.getByRole("menuitem", { name: "Chart" }).click();
+		await new Promise((r) => setTimeout(r, 600));
+		expect(page.getByText("You've left the tour's path.").elements()).toHaveLength(0);
+		await expect.element(stop("The Data Portal"), { timeout: 5000 }).toBeVisible();
+		expect(page.getByText("You've left the tour's path.").elements()).toHaveLength(0);
+	} finally {
+		unblock();
+	}
 });
