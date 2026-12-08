@@ -11,6 +11,7 @@
 	import { markAnswered, markShown, shouldOffer, type OfferKind } from "./flags";
 	import {
 		countVisit,
+		forgetOfferVisits,
 		wasCounted,
 		endTour,
 		loadRunner,
@@ -36,12 +37,16 @@
 	};
 	type Runner = typeof import("./TourRunner.svelte").default;
 
-	/** The flags, held reactive: every write goes through `writeFlags`, and a tour (whose runner
-	 * writes flags itself) re-reads them when it ends. */
+	/**
+	 * The flags, held reactive. Every write goes through `writeFlags`, which changes what's stored
+	 * now (another tab, the runner, or Clear browser data may have changed it since); a tour re-reads
+	 * them when it ends, and so does a reset.
+	 */
 	const app = useApp();
 	const { tour } = app.platform;
 	let flags = $state.raw(tour.read());
-	function writeFlags(next: TourFlags): void {
+	function writeFlags(change: (stored: TourFlags) => TourFlags): void {
+		const next = change(tour.read());
 		tour.write(next);
 		flags = next;
 	}
@@ -125,7 +130,7 @@
 		const text = `${copy.heading} ${copy.body}`;
 		untrack(() => {
 			if (!countVisit(kind)) return;
-			writeFlags(markShown(flags, kind));
+			writeFlags((stored) => markShown(stored, kind));
 			announce(text);
 		});
 	});
@@ -149,7 +154,7 @@
 	});
 
 	function answer(kind: OfferKind): void {
-		writeFlags(markAnswered(flags, kind));
+		writeFlags((stored) => markAnswered(stored, kind));
 		settled.add(kind);
 		if (kind === "copyOffer") copyFrom = null;
 		tourState.offer = null;
@@ -177,10 +182,23 @@
 			);
 		}
 		if (flow === "chapter1" || flow === "viewer") {
-			writeFlags(markAnswered(flags, "dashboardOffer"));
+			writeFlags((stored) => markAnswered(stored, "dashboardOffer"));
 		}
 		endTour();
 	}
+
+	// This browser's data was cleared (no reload): start over, as a first visit would.
+	let resets = untrack(() => app.resetCount);
+	$effect(() => {
+		if (app.resetCount === resets) return;
+		resets = app.resetCount;
+		untrack(() => {
+			flags = tour.read();
+			settled.clear();
+			copyFrom = null;
+			forgetOfferVisits();
+		});
+	});
 
 	const copy = $derived.by(() => {
 		switch (tourState.offer) {

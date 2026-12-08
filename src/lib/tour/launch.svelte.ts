@@ -29,9 +29,14 @@ export function wasCounted(kind: OfferKind): boolean {
 	return countedThisLoad.has(kind);
 }
 
+/** Forgets which offers counted a visit (this browser's data was cleared: a fresh start). */
+export function forgetOfferVisits(): void {
+	countedThisLoad.clear();
+}
+
 /** Tests: a fresh page load (forgets the counts and any running tour or offer). */
 export function resetOfferVisits(): void {
-	countedThisLoad.clear();
+	forgetOfferVisits();
 	tourState.running = null;
 	tourState.offer = null;
 }

@@ -443,3 +443,25 @@ test("the card on your own dashboard", async () => {
 	);
 	await expect.element(dashboardCard()).toBeVisible();
 });
+
+test("answering writes over the stored flags, not a copy read at load", async () => {
+	const { platform } = await open(() => navigate("/"));
+	await expect.element(dashboardCard()).toBeVisible();
+	// Another tab answers the Data Portal's card meanwhile.
+	const other = platform.tour.read();
+	platform.tour.write({ ...other, portalOffer: { answered: true, shown: 1 } });
+	await page.getByRole("button", { name: "No thanks" }).click();
+	expect(platform.tour.read().portalOffer).toEqual({ answered: true, shown: 1 });
+	expect(platform.tour.read().dashboardOffer.answered).toBe(true);
+});
+
+test("Clear browser data without a reload brings the card back", async () => {
+	const { app, platform } = await open(() => navigate("/"));
+	await expect.element(dashboardCard()).toBeVisible();
+	await page.getByRole("button", { name: "No thanks" }).click();
+	await expect.element(dashboardCard()).not.toBeInTheDocument();
+	await platform.reset.clearAll();
+	await app.resetAfterClear();
+	await expect.element(dashboardCard()).toBeVisible();
+	expect(platform.tour.read().dashboardOffer.answered).toBe(false);
+});
