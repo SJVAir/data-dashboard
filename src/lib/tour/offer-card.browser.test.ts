@@ -37,7 +37,7 @@ test("the card is filled with the primary color, with an icon badge and a highli
 	expect(style.borderTopWidth).toBe("4px");
 	expect(style.borderTopColor).toBe(token("--highlight"));
 	expect(style.borderBottomWidth).toBe("0px");
-	const badge = card().querySelector<HTMLElement>("[data-offer-badge]")!;
+	const badge = card().querySelector<HTMLElement>("[data-tour-badge]")!;
 	expect(badge.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
 	expect(badge.getBoundingClientRect().width).toBe(32);
 	expect(getComputedStyle(badge).borderRadius).not.toBe("0px");

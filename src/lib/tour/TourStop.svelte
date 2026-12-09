@@ -12,7 +12,9 @@
 	import { m } from "$lib/paraglide/messages.js";
 	import NoteBlocks from "$lib/widgets/notes/NoteBlocks.svelte";
 	import type { Stop, TourStatus } from "./engine";
+	import { TOUR_GHOST, TOUR_LIGHT, TOUR_SURFACE } from "./brand";
 	import { plainText } from "./plain-text";
+	import TourBadge from "./TourBadge.svelte";
 
 	/**
 	 * One stop of a tour: a non-modal dialog pinned to its target (a bottom sheet on phones).
@@ -136,47 +138,55 @@
 	});
 
 	const keep = (event: Event) => event.preventDefault();
+	/** Back, End tour, Not now: ghosts on the fill. Next, Done, Resume, Show me, Try again: light. */
+	const ghost = TOUR_GHOST;
+	const light = TOUR_LIGHT;
 </script>
 
 {#snippet content()}
-	<h2
-		id={headingId}
-		bind:this={heading}
-		tabindex="-1"
-		class="text-base font-semibold outline-hidden"
-	>
-		{paused ? m.tour_paused() : shown!.title}
-	</h2>
+	<div class="flex items-center gap-2.5">
+		<TourBadge />
+		<h2
+			id={headingId}
+			bind:this={heading}
+			tabindex="-1"
+			class="text-base font-semibold outline-hidden"
+		>
+			{paused ? m.tour_paused() : shown!.title}
+		</h2>
+	</div>
 	{#if shown}
-		<div id={bodyId} class="flex flex-col gap-2">
+		<!-- Links in a body take the fill's foreground (NoteBlocks colors them for a card). -->
+		<div id={bodyId} class="[&_a]:text-primary-foreground flex flex-col gap-2">
 			<NoteBlocks {blocks} />
 			{#if shown.buttons === "chapter2-offer"}
 				<p>{m.tour_chapter2_offer()}</p>
 			{/if}
 		</div>
-		<p class="text-muted-foreground text-xs">
+		<p class="text-xs">
 			{m.tour_step_count({ n: formatNumber(shown.step), total: formatNumber(shown.total) })}
 		</p>
 	{/if}
 	<div class="flex flex-wrap items-center justify-end gap-2">
-		<Button variant="ghost" size="sm" class="me-auto" onclick={onend}>{m.tour_end()}</Button>
+		<Button variant="ghost" size="sm" class="{ghost} me-auto" onclick={onend}>{m.tour_end()}</Button
+		>
 		{#if paused}
-			<Button size="sm" onclick={onresume}>{m.tour_resume()}</Button>
+			<Button size="sm" class={light} onclick={onresume}>{m.tour_resume()}</Button>
 		{:else if shown!.buttons === "chapter2-offer"}
 			{#if back}
-				<Button variant="outline" size="sm" onclick={onback}>{m.tour_back()}</Button>
+				<Button variant="ghost" size="sm" class={ghost} onclick={onback}>{m.tour_back()}</Button>
 			{/if}
-			<Button variant="outline" size="sm" onclick={onnotnow}>{m.tour_not_now()}</Button>
-			<Button size="sm" onclick={onshowme}>{m.tour_show_me()}</Button>
+			<Button variant="ghost" size="sm" class={ghost} onclick={onnotnow}>{m.tour_not_now()}</Button>
+			<Button size="sm" class={light} onclick={onshowme}>{m.tour_show_me()}</Button>
 		{:else if shown!.buttons === "direct-added"}
-			<Button variant="outline" size="sm" onclick={ontryagain}>{m.tour_try_again()}</Button>
-			<Button size="sm" onclick={onnext}>{m.tour_done()}</Button>
+			<Button size="sm" class={light} onclick={ontryagain}>{m.tour_try_again()}</Button>
+			<Button size="sm" class={light} onclick={onnext}>{m.tour_done()}</Button>
 		{:else}
 			{#if back}
-				<Button variant="outline" size="sm" onclick={onback}>{m.tour_back()}</Button>
+				<Button variant="ghost" size="sm" class={ghost} onclick={onback}>{m.tour_back()}</Button>
 			{/if}
 			{#if !shown!.waits}
-				<Button size="sm" onclick={onnext}>
+				<Button size="sm" class={light} onclick={onnext}>
 					{shown!.buttons === "done" || !canNext ? m.tour_done() : m.tour_next()}
 				</Button>
 			{/if}
@@ -194,7 +204,7 @@ layer only defers to any other menu or dialog, so they take Escape first). -->
 		role="dialog"
 		aria-labelledby={headingId}
 		data-tour-stop
-		class="bg-popover text-popover-foreground border-card-border shadow-card fixed inset-x-0 bottom-0 z-50 flex flex-col gap-2.5 rounded-t-lg border-t p-4 pb-[max(--spacing(4),env(safe-area-inset-bottom))] text-sm"
+		class="{TOUR_SURFACE} fixed inset-x-0 bottom-0 z-50 flex flex-col gap-2.5 rounded-t-lg p-4 pb-[max(--spacing(4),env(safe-area-inset-bottom))] text-sm"
 	>
 		{@render content()}
 	</div>
@@ -213,10 +223,10 @@ layer only defers to any other menu or dialog, so they take Escape first). -->
 			side="bottom"
 			collisionPadding={8}
 			sideOffset={8}
-			class="w-80 motion-reduce:animate-none"
+			class="{TOUR_SURFACE} w-80 motion-reduce:animate-none"
 		>
 			{@render content()}
-			<PopoverPrimitive.Arrow class="text-popover" />
+			<PopoverPrimitive.Arrow class="text-primary" />
 		</Popover.Content>
 	</Popover.Root>
 {/if}

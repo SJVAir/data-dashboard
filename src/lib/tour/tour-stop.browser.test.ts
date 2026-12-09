@@ -315,18 +315,133 @@ test("with no anchor the paused state is a sheet at any width", async () => {
 	expect(onresume).toHaveBeenCalledOnce();
 });
 
+/** The computed color of a theme token, via a probe element. */
+function token(name: string): string {
+	const probe = document.createElement("div");
+	probe.style.color = `var(${name})`;
+	document.body.append(probe);
+	const color = getComputedStyle(probe).color;
+	probe.remove();
+	return color;
+}
+
+const linked: Stop = {
+	...explaining,
+	body: "Press **Undo**. See [the help page](https://example.com/help)."
+};
+
+const looks = [
+	["popover", 1280, 800, "running"],
+	["sheet", 390, 844, "running"],
+	["paused popover", 1280, 800, "paused"],
+	["paused sheet", 390, 844, "paused"]
+] as const;
+
+for (const [label, width, height, status] of looks) {
+	test(`the ${label} has the offer card's look: primary fill, highlight edge, compass badge`, async () => {
+		await page.viewport(width, height);
+		await render(StopHarness, { props: { stop: linked, status } });
+		await settled();
+		const el = stopEl()!;
+		const style = getComputedStyle(el);
+		expect(style.backgroundColor).toBe(token("--primary"));
+		expect(style.color).toBe(token("--primary-foreground"));
+		expect(style.borderTopWidth).toBe("4px");
+		expect(style.borderTopColor).toBe(token("--highlight"));
+		expect(style.borderBottomWidth).toBe("0px");
+		expect(style.borderLeftWidth).toBe("0px");
+		// The card's shadow, not the widget card's.
+		const probe = document.createElement("div");
+		probe.className = "shadow-lifted";
+		document.body.append(probe);
+		expect(style.boxShadow).toBe(getComputedStyle(probe).boxShadow);
+		probe.remove();
+		// The badge comes before the title, in the heading's row.
+		const badge = el.querySelector<HTMLElement>("[data-tour-badge]")!;
+		expect(badge.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+		expect(getComputedStyle(badge).backgroundColor).toBe(token("--offer-badge"));
+		expect(badge.getBoundingClientRect().width).toBe(32);
+		const heading = el.querySelector("h2")!;
+		expect(badge.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		// Everything reads in the fill's foreground: the body, its link and the step count.
+		if (status === "running") {
+			expect(getComputedStyle(el.querySelector("a")!).color).toBe(token("--primary-foreground"));
+			expect(getComputedStyle(page.getByText("Step 2 of 5").element()).color).toBe(
+				token("--primary-foreground")
+			);
+		}
+	});
+}
+
+test("the pointer arrow matches the fill", async () => {
+	await render(StopHarness, { props: { stop: explaining } });
+	await settled();
+	const arrow = stopEl()!.querySelector<SVGElement>("[data-arrow]")!;
+	expect(getComputedStyle(arrow).color).toBe(token("--primary"));
+});
+
+test("the forward button is light, Back and End tour are ghosts on the fill", async () => {
+	await render(StopHarness, { props: { stop: explaining } });
+	await settled();
+	const color = (name: string) => {
+		const el = page.getByRole("button", { name }).element();
+		return [getComputedStyle(el).backgroundColor, getComputedStyle(el).color];
+	};
+	expect(color("Next")).toEqual([token("--primary-foreground"), token("--primary")]);
+	for (const name of ["Back", "End tour"]) {
+		expect(color(name)[1]).toBe(token("--primary-foreground"));
+		expect(color(name)[0]).toBe("rgba(0, 0, 0, 0)");
+	}
+});
+
+for (const theme of ["light", "dark"] as const) {
+	test(`a focused button on the fill keeps the focus ring (${theme})`, async () => {
+		document.documentElement.setAttribute("data-theme", theme);
+		await render(StopHarness, { props: { stop: explaining } });
+		await settled();
+		// From the focused heading, Tab reaches End tour (keyboard focus, so :focus-visible).
+		await userEvent.tab();
+		const end = page.getByRole("button", { name: "End tour" }).element();
+		expect(document.activeElement).toBe(end);
+		const style = getComputedStyle(end);
+		expect(style.outlineStyle).toBe("solid");
+		expect(style.outlineWidth).toBe("2px");
+		expect(style.outlineColor).toBe(token("--ring"));
+		// The page-colored edge under it (what carries the contrast on the dark fill).
+		expect(style.boxShadow).toContain(token("--ring-edge"));
+	});
+}
+
+test("Show me, Try again and Resume are light; Not now is a ghost", async () => {
+	const screen = await render(StopHarness, {
+		props: { stop: { ...explaining, buttons: "chapter2-offer" } }
+	});
+	await settled();
+	const bg = (name: string) =>
+		getComputedStyle(page.getByRole("button", { name }).element()).backgroundColor;
+	expect(bg("Show me")).toBe(token("--primary-foreground"));
+	expect(bg("Not now")).toBe("rgba(0, 0, 0, 0)");
+	await screen.rerender({ stop: { ...explaining, buttons: "direct-added" } });
+	expect(bg("Try again")).toBe(token("--primary-foreground"));
+	await screen.rerender({ stop: explaining, status: "paused" });
+	await expect.element(page.getByRole("button", { name: "Resume" })).toBeVisible();
+	expect(bg("Resume")).toBe(token("--primary-foreground"));
+});
+
 for (const [theme, width, height] of [
 	["light", 1280, 800],
 	["dark", 1280, 800],
 	["light", 390, 844],
 	["dark", 390, 844]
 ] as const) {
-	test(`no axe violations on a stop (${theme}, ${width}×${height})`, async () => {
-		document.documentElement.setAttribute("data-theme", theme);
-		await page.viewport(width, height);
-		await render(StopHarness, { props: { stop: explaining } });
-		await settled();
-		const results = await axe.run(stopEl()!);
-		expect(results.violations).toEqual([]);
-	});
+	for (const status of ["running", "paused"] as const) {
+		test(`no axe violations on a stop (${theme}, ${width}×${height}, ${status})`, async () => {
+			document.documentElement.setAttribute("data-theme", theme);
+			await page.viewport(width, height);
+			await render(StopHarness, { props: { stop: linked, status } });
+			await settled();
+			const results = await axe.run(stopEl()!);
+			expect(results.violations).toEqual([]);
+		});
+	}
 }
