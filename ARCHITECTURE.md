@@ -167,13 +167,15 @@ answers two needs: people feel **safe to try things**, and they can **find the b
   to press the real buttons and follows them from the dashboard into the Data Portal and back to the
   new widget. A viewer flow runs on share links, and a Data Portal flow (Next/Back stops, nothing to
   press) runs from the portal's own card. A stop whose target isn't on screen is skipped, and the
-  step count counts only the stops shown. **The When stop always shows** (the user, 2026-12-08, so
-  chapter 2's count never changes mid-tour): for a type without a range it points at the Where
-  section and says the widget always shows the latest data. **No stop shows a Next that can't
-  move:** Next or Done follows whether a later stop applies (a target that hasn't rendered yet keeps
-  Next, which waits); when chapter 2 resumes in a Data Portal opened on a widget, it ends on **Save
-  changes** with **Done** (found by the user, 2026-12-08). Steps are data (`src/lib/tour/flows.ts`);
-  one engine (`engine.ts`) runs every flow, and `TourRunner` follows the person.
+  step count counts only the stops shown. In the Data Portal the **Preview** stop comes right after
+  the intro, before When, Where and What (the user, 2026-12-08). **The When stop always shows** (the
+  user, 2026-12-08, so chapter 2's count never changes mid-tour): for a type without a range it
+  points at the Where section and says the widget always shows the latest data. **No stop shows a
+  Next that can't move:** Next or Done follows whether a later stop applies (a target that hasn't
+  rendered yet keeps Next, which waits); when chapter 2 resumes in a Data Portal opened on a widget,
+  it ends on **Save changes** with **Done** (found by the user, 2026-12-08). Steps are data
+  (`src/lib/tour/flows.ts`); one engine (`engine.ts`) runs every flow, and `TourRunner` follows the
+  person.
 - **Hooks, not selectors on text.** Each target is a `data-tour="…"` attribute on the real control
   (`targets.ts`); the widget a chapter 2 add produced is `data-tour-widget`. A browser test checks
   every hook exists where its step expects it. `dashboard-menu` is set only on a dashboard menu
