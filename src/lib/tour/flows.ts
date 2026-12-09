@@ -39,7 +39,10 @@ const help = (id: string, route: RouteKind, buttons: Stop["buttons"]): StepDef =
 	buttons
 });
 
-/** The Data Portal's own stops (the preview first), shared by chapter 2 and the portal's first-visit flow. */
+/**
+ * The Data Portal's own stops (the preview first), shared by chapter 2 and the portal's
+ * first-visit flow.
+ */
 const PORTAL_STOPS: StepDef[] = [
 	{
 		id: "c2-portal",
@@ -91,7 +94,10 @@ const addedWidget = (
 	buttons: Stop["buttons"]
 ): StepDef => ({ id, route: "dashboard", target: "added-widget", title, body, buttons });
 
-/** The portal flow's last stop: whichever button the action bar shows, and Download CSV if shown. */
+/**
+ * The portal flow's last stop: whichever button the action bar shows, and Download CSV if
+ * shown.
+ */
 function finishBody(env: TourEnv): string {
 	const add = () => env.portalAddLabel;
 	const download = m.get_data_download_csv;

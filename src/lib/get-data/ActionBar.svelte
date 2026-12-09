@@ -49,6 +49,7 @@
 <div
 	bind:offsetHeight={height}
 	style:bottom={offerClearance.sheet ? `${offerClearance.height}px` : undefined}
+	data-tour-pinned="bottom"
 	class="bg-card border-card-border sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t px-3 py-2"
 >
 	{#if blocked}

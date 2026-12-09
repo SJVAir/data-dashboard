@@ -108,9 +108,11 @@ async function chapter1ToShowMe(page: Page): Promise<void> {
 }
 
 /** Presses Add widget and picks `type`. */
-async function pickType(page: Page, type: string): Promise<void> {
+async function pickType(page: Page, type: string, onPhone = false): Promise<void> {
 	await page.getByRole("button", { name: "Add widget" }).click();
 	await expectStop(page, "Pick a type");
+	// The open menu (in a fixed wrapper, not a bar pinned to the bottom) shows above the sheet.
+	if (onPhone) await expectTargetAboveSheet(page, "Pick a type");
 	await page.getByRole("menuitem", { name: type, exact: true }).click();
 }
 
@@ -382,7 +384,7 @@ test.describe("phone", () => {
 	}) => {
 		await gotoStarter(page);
 		await chapter1ToShowMe(page);
-		await pickType(page, "Chart");
+		await pickType(page, "Chart", true);
 		await expect(page.getByRole("heading", { level: 1, name: "Data Portal" })).toBeVisible();
 		await expectStop(page, "The Data Portal");
 		// The preview comes right after the intro: below the stacked columns on a phone, it's
