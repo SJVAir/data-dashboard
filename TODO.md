@@ -4,14 +4,16 @@ Last updated: 2026-11-23
 
 ## Start here
 
-**Now (2026-12-08):** the dashboard (v1.0.0) is live at sjvair.com `/workspace/` (since 2026-11-25).
-The only dashboard work in progress is the **welcome tour** (the user, 2026-12-08): a guided tour in
-two chapters ("Getting around", "Adding a widget"), a viewer version for live share links, and a
-"How do I…" list in Help. Branch `welcome-tour` from `main` df723f8; spec
-`docs/superpowers/specs/2026-12-08-welcome-tour-design.md` (awaiting the user's approval). It ships
-on its own when done, through a PR into `main` (a production deploy: the merge needs the user's yes).
-The coordinator's production post-deploy data steps (sjvair.com summaries) are not dashboard code
-work. The sections below are older history.
+**Now (2026-12-09):** the dashboard is live at sjvair.com `/workspace/` (since 2026-11-25), now at
+**v1.1.0**. The **welcome tour** (the user, 2026-12-08) is done: PR #82 merged 2026-12-09 (f11812a) and
+released as v1.1.0 (tag only; no workflow runs on releases here). It adds the welcome tour ("Getting
+around", "Adding a widget" through the Data Portal) offered by a card that stops after 3 ignored
+visits, a Data Portal tour, a viewer tour on live share links, Help → "How do I…" (14 questions), Add
+widget → Map through the Data Portal (Show as Map), and "Clear browser data". Its deferrals are in
+`DEFERRED.md`. **Still open (the user):** hand checks with a screen reader (NVDA + Firefox, VoiceOver +
+Safari) and on a real phone. No dashboard code work is in progress. The coordinator's production
+post-deploy data steps (sjvair.com summaries) are not dashboard code work. The sections below are
+older history.
 
 **One session per repo; tracks in different repos run in parallel** (decided 2026-11-03,
 replacing the 2026-10-29 "one session at a time" rule). Tracks in the same repo still go in one

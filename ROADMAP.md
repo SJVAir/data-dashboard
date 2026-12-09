@@ -57,8 +57,9 @@ Both server PRs are on sjvair.com `develop`, not yet in production. Current base
 
 - **Welcome tour** (this repo; the user, 2026-12-08). A guided tour for new people ("Getting
   around", then "Adding a widget" through the Data Portal), a viewer version for live share
-  links, and a "How do I…" list in Help. Built now on its own branch and shipped on its own.
-  Spec: `docs/superpowers/specs/2026-12-08-welcome-tour-design.md`.
+  links, and a "How do I…" list in Help. Spec: `docs/superpowers/specs/2026-12-08-welcome-tour-design.md`.
+  **Done, merged into `main` 2026-12-09 (#82, f11812a), released as v1.1.0.** Screen-reader and
+  real-phone hand checks are still the user's.
 
 ## Release 1: Dashboard
 
