@@ -3,7 +3,7 @@ import { blockNavigation } from "sv-router";
 import { toast } from "svelte-sonner";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
-import { page, userEvent } from "vitest/browser";
+import { commands, page, userEvent } from "vitest/browser";
 import { ANNOUNCE_GAP_MS, announce, announcer } from "$lib/a11y/announcer.svelte";
 import { holdFullscreen } from "$lib/layout/fullscreen-view.svelte";
 import type { Dashboard } from "$lib/documents/schema";
@@ -45,6 +45,12 @@ vi.mock("$lib/data", async () => {
 		placeRegion: async () => null
 	};
 });
+
+declare module "vitest/browser" {
+	interface BrowserCommands {
+		setReducedMotion: (reduce: boolean | null) => Promise<void>;
+	}
+}
 
 const originalUrl = location.href;
 beforeEach(async () => {
@@ -509,5 +515,57 @@ test("stops watching the page once no offer can be made, and starts again after 
 		await expect.poll(() => watched.live.size).toBe(1);
 	} finally {
 		watched.restore();
+	}
+});
+
+const helpButton = () => document.querySelector('[data-tour="help"]')!;
+
+test("No thanks rings Help once and says where the tour lives; the ring then goes", async () => {
+	await open(() => navigate("/"));
+	await expect.element(dashboardCard()).toBeVisible();
+	await page.getByRole("button", { name: "No thanks" }).click();
+	expect(helpButton().hasAttribute("data-help-ring")).toBe(true);
+	await expect.poll(() => announcer.text).toBe("You can take the tour any time from Help.");
+	await expect
+		.poll(() => helpButton().hasAttribute("data-help-ring"), { timeout: 4000 })
+		.toBe(false);
+});
+
+test("the close button rings Help too", async () => {
+	await open(() => navigate("/"));
+	await expect.element(dashboardCard()).toBeVisible();
+	await dashboardCard().getByRole("button", { name: "Close" }).click();
+	expect(helpButton().hasAttribute("data-help-ring")).toBe(true);
+});
+
+test("Start tour doesn't ring Help", async () => {
+	await open(() => navigate("/"));
+	await expect.element(dashboardCard()).toBeVisible();
+	await page.getByRole("button", { name: "Start tour" }).click();
+	expect(helpButton().hasAttribute("data-help-ring")).toBe(false);
+	await expect.poll(() => announcer.text).not.toMatch(/any time from/);
+});
+
+test("the third visit's automatic answer doesn't ring Help", async () => {
+	const tour = structuredClone(FRESH_TOUR_FLAGS) as TourFlags;
+	tour.dashboardOffer.shown = 2;
+	await open(() => navigate("/"), tour);
+	await expect.element(dashboardCard()).toBeVisible();
+	expect(helpButton().hasAttribute("data-help-ring")).toBe(false);
+});
+
+test("under reduced motion the ring shows without animating", async () => {
+	await commands.setReducedMotion(true);
+	try {
+		await open(() => navigate("/"));
+		await expect.element(dashboardCard()).toBeVisible();
+		await page.getByRole("button", { name: "No thanks" }).click();
+		expect(helpButton().hasAttribute("data-help-ring")).toBe(true);
+		const style = getComputedStyle(helpButton());
+		expect(style.animationName).toBe("none");
+		expect(style.outlineStyle).toBe("solid");
+		expect(style.outlineWidth).toBe("3px");
+	} finally {
+		await commands.setReducedMotion(null);
 	}
 });

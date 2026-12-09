@@ -54,6 +54,9 @@ const shared: Pair[] = [
 	["--popover-foreground", "--popover", 4.5],
 	["--secondary-foreground", "--secondary", 4.5],
 	["--accent-foreground", "--accent", 4.5],
+	// The tour offer card's compass badge: icon on badge, badge on the card (the primary fill).
+	["--offer-badge-foreground", "--offer-badge", 3],
+	["--offer-badge", "--primary", 3],
 	["--chart-1", "--card", 3],
 	["--chart-2", "--card", 3],
 	["--chart-3", "--card", 3],
@@ -129,7 +132,9 @@ describe("light tokens", () => {
 		["--ring-edge", "--accent", 3],
 		// The slider thumb's ring crosses its track. The radio button (WhichPlaceDialog) takes the same
 		// ring on --popover and --background, covered above.
-		["--ring-edge", "--muted", 3]
+		["--ring-edge", "--muted", 3],
+		// The offer card is filled with --primary; a focused button on it draws the sky ring.
+		["--ring", "--primary", 3]
 	];
 
 	for (const [fg, bg, min] of pairs) {

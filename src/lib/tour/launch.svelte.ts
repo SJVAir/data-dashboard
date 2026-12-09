@@ -7,10 +7,17 @@ import type { OfferKind } from "./flags";
  * the offer card on screen. Tiny on purpose: it ships in the initial bundle, and the runner and
  * the card are lazy chunks.
  */
-export const tourState = $state<{ running: FlowId | null; offer: OfferKind | null; run: number }>({
+export const tourState = $state<{
+	running: FlowId | null;
+	offer: OfferKind | null;
+	run: number;
+	/** The Help button is ringed (for 2 s after an offer is dismissed). */
+	helpRing: boolean;
+}>({
 	running: null,
 	offer: null,
-	run: 0
+	run: 0,
+	helpRing: false
 });
 
 /** The offers that have already counted a visit on this page load (once per kind). */
@@ -39,6 +46,7 @@ export function resetOfferVisits(): void {
 	forgetOfferVisits();
 	tourState.running = null;
 	tourState.offer = null;
+	tourState.helpRing = false;
 }
 
 function onDashboard(): boolean {

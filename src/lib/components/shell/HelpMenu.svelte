@@ -13,7 +13,7 @@
 	import type { ThemeChoice } from "$lib/platform/types";
 	import { useApp } from "$lib/store/app.svelte";
 	import { createThemeState } from "$lib/store/theme.svelte";
-	import { startTour } from "$lib/tour/launch.svelte";
+	import { startTour, tourState } from "$lib/tour/launch.svelte";
 	import { cn } from "$lib/utils";
 	import { isActive } from "../../../router";
 
@@ -34,6 +34,7 @@
 	<DropdownMenu.Trigger
 		aria-label={m.help_menu()}
 		data-tour="help"
+		data-help-ring={tourState.helpRing ? "" : undefined}
 		class={cn(buttonVariants({ variant: "ghost", size: "icon" }))}
 	>
 		<CircleQuestionMark aria-hidden="true" />

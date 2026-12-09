@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Compass from "@lucide/svelte/icons/compass";
 	import X from "@lucide/svelte/icons/x";
 	import { MediaQuery } from "svelte/reactivity";
 	import { Button } from "$lib/components/ui/button";
@@ -25,6 +26,11 @@
 	} = $props();
 
 	const headingId = $props.id();
+	/** The foreground color on the primary fill (hover shades the fill with the same color). */
+	const ghost =
+		"text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground";
+	/** Start tour: a light button on the card. */
+	const light = "bg-primary-foreground text-primary hover:bg-primary-foreground/90";
 
 	/**
 	 * Never over the controls beneath it (WCAG 2.4.11): on wide screens it sits above a bar pinned
@@ -53,17 +59,31 @@
 	data-tour-offer
 	bind:offsetHeight={height}
 	style:bottom={phone.current ? undefined : `calc(var(--spacing) * 4 + ${toastClearance.bottom}px)`}
-	class="bg-popover text-popover-foreground border-card-border shadow-card fixed inset-x-0 bottom-0 z-40 flex flex-col gap-2.5 rounded-t-lg border-t p-4 pb-[max(--spacing(4),env(safe-area-inset-bottom))] text-sm md:inset-x-auto md:right-4 md:w-80 md:rounded-lg md:border"
+	class="bg-primary text-primary-foreground border-highlight shadow-lifted fixed inset-x-0 bottom-0 z-40 flex flex-col gap-2.5 rounded-t-lg border-t-4 p-4 pb-[max(--spacing(4),env(safe-area-inset-bottom))] text-sm md:inset-x-auto md:right-4 md:w-80 md:rounded-lg"
 >
 	<div class="flex items-start justify-between gap-2">
-		<h2 id={headingId} class="text-base font-semibold">{heading}</h2>
-		<Button variant="ghost" size="icon-sm" aria-label={m.tour_offer_close()} onclick={ondismiss}>
+		<div class="flex items-center gap-2.5">
+			<span
+				data-offer-badge
+				class="bg-offer-badge text-offer-badge-foreground flex size-8 shrink-0 items-center justify-center rounded-full"
+			>
+				<Compass aria-hidden="true" class="size-5" />
+			</span>
+			<h2 id={headingId} class="text-base font-semibold">{heading}</h2>
+		</div>
+		<Button
+			variant="ghost"
+			size="icon-sm"
+			class={ghost}
+			aria-label={m.tour_offer_close()}
+			onclick={ondismiss}
+		>
 			<X aria-hidden="true" />
 		</Button>
 	</div>
 	<p>{body}</p>
 	<div class="flex justify-end gap-2">
-		<Button variant="ghost" onclick={ondismiss}>{m.tour_offer_no()}</Button>
-		<Button onclick={onstart}>{startLabel}</Button>
+		<Button variant="ghost" class={ghost} onclick={ondismiss}>{m.tour_offer_no()}</Button>
+		<Button class={light} onclick={onstart}>{startLabel}</Button>
 	</div>
 </section>

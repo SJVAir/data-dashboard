@@ -9,7 +9,7 @@ import { openHowTo } from "$lib/components/dialogs/lazy.svelte";
 import { startTour } from "$lib/tour/launch.svelte";
 import HelpMenu from "./HelpMenu.svelte";
 
-vi.mock("$lib/tour/launch.svelte", () => ({ startTour: vi.fn() }));
+vi.mock("$lib/tour/launch.svelte", () => ({ startTour: vi.fn(), tourState: { helpRing: false } }));
 vi.mock("$lib/components/dialogs/lazy.svelte", async (original) => ({
 	...(await original<typeof import("$lib/components/dialogs/lazy.svelte")>()),
 	openHowTo: vi.fn()

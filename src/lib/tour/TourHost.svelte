@@ -35,6 +35,8 @@
 		onstart: () => void;
 		ondismiss: () => void;
 	};
+	/** How long Help stays ringed after an offer is dismissed. */
+	const RING_MS = 2000;
 	type Runner = typeof import("./TourRunner.svelte").default;
 
 	/**
@@ -158,6 +160,18 @@
 		settled.add(kind);
 		if (kind === "copyOffer") copyFrom = null;
 		tourState.offer = null;
+	}
+
+	/** No thanks or the close button: answer it, and show where the tour lives (Help), once. */
+	let ringTimer: ReturnType<typeof setTimeout> | undefined;
+	function dismiss(kind: OfferKind): void {
+		answer(kind);
+		tourState.helpRing = true;
+		clearTimeout(ringTimer);
+		ringTimer = setTimeout(() => {
+			tourState.helpRing = false;
+		}, RING_MS);
+		announce(m.tour_offer_find_later({ help: m.help_menu() }));
 	}
 
 	function start(kind: OfferKind): void {
@@ -289,6 +303,7 @@
 		check();
 		return () => {
 			observer.disconnect();
+			clearTimeout(ringTimer);
 			cancelAnimationFrame(checkFrame);
 		};
 	});
@@ -298,7 +313,7 @@
 	<Card
 		{...copy}
 		onstart={() => start(tourState.offer!)}
-		ondismiss={() => answer(tourState.offer!)}
+		ondismiss={() => dismiss(tourState.offer!)}
 	/>
 {/if}
 {#if Runner && tourState.running}

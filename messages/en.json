@@ -1853,5 +1853,6 @@
 	"tour_offer_look": "Take a look",
 	"tour_offer_no": "No thanks",
 	"tour_offer_close": "Close",
+	"tour_offer_find_later": "You can take the tour any time from {help}.",
 	"time_zone_label": "PT"
 }
