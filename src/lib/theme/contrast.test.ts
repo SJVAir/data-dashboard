@@ -97,7 +97,10 @@ describe("dark tokens", () => {
 		["--ring", "--accent", 3],
 		// The slider thumb's ring crosses its track. The radio button (WhichPlaceDialog) takes the same
 		// ring on --popover and --background, covered above.
-		["--ring", "--muted", 3]
+		["--ring", "--muted", 3],
+		// The offer card is filled with --primary (light blue here); the focus ring there rests on the
+		// page-colored --ring-edge, as --ring itself is nearly the same sky blue.
+		["--ring-edge", "--primary", 3]
 	];
 
 	for (const [fg, bg, min] of pairs) {

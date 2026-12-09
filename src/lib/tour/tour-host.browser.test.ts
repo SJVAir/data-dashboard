@@ -523,12 +523,48 @@ const helpButton = () => document.querySelector('[data-tour="help"]')!;
 test("No thanks rings Help once and says where the tour lives; the ring then goes", async () => {
 	await open(() => navigate("/"));
 	await expect.element(dashboardCard()).toBeVisible();
-	await page.getByRole("button", { name: "No thanks" }).click();
-	expect(helpButton().hasAttribute("data-help-ring")).toBe(true);
+	vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+	try {
+		await page.getByRole("button", { name: "No thanks" }).click();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(helpButton().hasAttribute("data-help-ring")).toBe(true);
+		await vi.advanceTimersByTimeAsync(1900);
+		expect(helpButton().hasAttribute("data-help-ring")).toBe(true);
+		await vi.advanceTimersByTimeAsync(200);
+		expect(helpButton().hasAttribute("data-help-ring")).toBe(false);
+	} finally {
+		vi.useRealTimers();
+	}
 	await expect.poll(() => announcer.text).toBe("You can take the tour any time from Help.");
-	await expect
-		.poll(() => helpButton().hasAttribute("data-help-ring"), { timeout: 4000 })
-		.toBe(false);
+});
+
+test("a second dismissal within the window restarts the ring", async () => {
+	await open(() => navigate("/"));
+	await expect.element(dashboardCard()).toBeVisible();
+	vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+	try {
+		await page.getByRole("button", { name: "No thanks" }).click();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(helpButton().hasAttribute("data-help-ring")).toBe(true);
+		// The Data Portal's card comes next; its No thanks is the second dismissal.
+		await navigate("/data");
+		let elapsed = 0;
+		while (!document.querySelector("[data-tour-offer]") && elapsed < 1000) {
+			await vi.advanceTimersByTimeAsync(50);
+			elapsed += 50;
+		}
+		await vi.advanceTimersByTimeAsync(600);
+		elapsed += 600;
+		await page.getByRole("button", { name: "No thanks" }).click();
+		await vi.advanceTimersByTimeAsync(0);
+		// Past the first press's 2 s (it started `elapsed` ms before the second), still ringed.
+		await vi.advanceTimersByTimeAsync(2000 - elapsed + 100);
+		expect(helpButton().hasAttribute("data-help-ring")).toBe(true);
+		await vi.advanceTimersByTimeAsync(elapsed);
+		expect(helpButton().hasAttribute("data-help-ring")).toBe(false);
+	} finally {
+		vi.useRealTimers();
+	}
 });
 
 test("the close button rings Help too", async () => {

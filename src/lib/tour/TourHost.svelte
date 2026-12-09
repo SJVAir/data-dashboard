@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { SvelteSet } from "svelte/reactivity";
-	import { onMount, untrack, type Component } from "svelte";
+	import { onMount, tick, untrack, type Component } from "svelte";
 	import { announce } from "$lib/a11y/announcer.svelte";
 	import { fullscreenOpen } from "$lib/layout/fullscreen-view.svelte";
 	import { m } from "$lib/paraglide/messages.js";
@@ -166,11 +166,16 @@
 	let ringTimer: ReturnType<typeof setTimeout> | undefined;
 	function dismiss(kind: OfferKind): void {
 		answer(kind);
-		tourState.helpRing = true;
+		// Off and on again (a tick apart), so a second dismissal within the window restarts the fade.
+		tourState.helpRing = false;
 		clearTimeout(ringTimer);
-		ringTimer = setTimeout(() => {
-			tourState.helpRing = false;
-		}, RING_MS);
+		void tick().then(() => {
+			tourState.helpRing = true;
+			clearTimeout(ringTimer);
+			ringTimer = setTimeout(() => {
+				tourState.helpRing = false;
+			}, RING_MS);
+		});
 		announce(m.tour_offer_find_later({ help: m.help_menu() }));
 	}
 
