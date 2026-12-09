@@ -11,6 +11,8 @@ import { DRAFT_KEY, type Draft } from "$lib/get-data/draft.svelte";
 import { setSmokeAndFire } from "$lib/get-data/map";
 import { setPlatform } from "$lib/platform";
 import { m } from "$lib/paraglide/messages.js";
+import type { TourEvent } from "$lib/tour/events";
+import { onTour } from "$lib/tour/signals";
 import { chartType } from "$lib/widgets/chart";
 import { showInDraft } from "$lib/widgets/map/show-in";
 import { ADDED_HIGHLIGHT_MS } from "$lib/layout/focus-request.svelte";
@@ -164,6 +166,20 @@ test("Add to the dashboard you came from: lands there with the widget focused an
 	await userEvent.keyboard("{Control>}z{/Control}");
 	expect(app.current.session!.doc.body.widgets).toEqual([]);
 	expect(app.current.session!.canUndo).toBe(false);
+});
+
+test("emits widget-added after a successful add", async () => {
+	const seen: TourEvent[] = [];
+	const stop = onTour((event) => seen.push(event));
+	try {
+		const app = await appAt(fromDashboard, ["Home", "School"]);
+		expect(seen).toEqual([]);
+		await addButton("Home").click();
+		const { widget } = await landed(app, "d1");
+		expect(seen).toEqual([{ kind: "widget-added", via: "portal", widgetId: widget.id }]);
+	} finally {
+		stop();
+	}
 });
 
 test("from /data the target is the last-opened dashboard; the menu lists the others and New dashboard", async () => {
@@ -918,4 +934,56 @@ test("a Map with smoke and fire and a fill: the visit notes them, not the marks"
 	// The next edit clears them, as after Show as.
 	await page.getByRole("radio", { name: "Data table" }).click();
 	await expect.element(overlays).not.toBeInTheDocument();
+});
+
+// Add widget → Map -----------------------------------------------------------------------------
+
+const TULARE = { kind: "region", type: "county", code: "06107" } as const;
+const KERN = { kind: "region", type: "county", code: "06029" } as const;
+
+const chartAt = (id: string, place: WidgetInstance["data"]["place"]): WidgetInstance => ({
+	...preSpec,
+	id,
+	data: { ...preSpec.data, place }
+});
+
+/** The app opened on Add widget → Map for dashboard d1, which holds `body`. */
+async function addMapAt(body: Partial<Dashboard["body"]>) {
+	const platform = createMemoryPlatform();
+	setPlatform(platform);
+	const app = await initApp(platform, { channel: createMemoryTabHub().channel(), tabId: "t1" });
+	const doc: Dashboard = { ...blankDashboard(new Date()), id: "d1", name: "Home" };
+	doc.body = { widgets: [], ...body };
+	await platform.documents.commit(app.space, { docId: "d1", baseVersion: null, doc, entries: [] });
+	await app.index.refresh();
+	await navigate("/dashboards/:id/widgets/new", { params: { id: "d1" }, search: { type: "map" } });
+	await render(App, { context: new Map([[APP_CONTEXT_KEY, app]]) });
+	await expect.element(page.getByRole("radio", { name: "Map" })).toBeChecked();
+	await addButton("Home").click();
+	await expect.poll(() => location.pathname).toBe("/workspace/dashboards/d1");
+	await expect
+		.poll(() => app.current.session?.doc.body.widgets.find((w) => w.type === "map"))
+		.toBeTruthy();
+	return app.current.session!.doc.body.widgets.find((w) => w.type === "map")!;
+}
+
+test("Add widget → Map starts at the dashboard's place when the bar shows", async () => {
+	const map = await addMapAt({
+		widgets: [chartAt("a", TULARE), chartAt("b", KERN), chartAt("c", KERN)],
+		placeBar: { place: TULARE }
+	});
+	expect(map.data.place).toEqual(TULARE);
+	expect(map.data.layers[0]).toMatchObject({ dataset: "air-quality", entryType: "pm25" });
+});
+
+test("Add widget → Map starts at the dashboard's most common place with no bar", async () => {
+	const map = await addMapAt({
+		widgets: [chartAt("a", TULARE), chartAt("b", KERN), chartAt("c", KERN)]
+	});
+	expect(map.data.place).toEqual(KERN);
+});
+
+test("Add widget → Map on an empty dashboard starts at Fresno County, not the last draft", async () => {
+	const map = await addMapAt({});
+	expect(map.data.place).toMatchObject({ kind: "region", type: "county" });
 });

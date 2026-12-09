@@ -76,10 +76,9 @@ export type WidgetType = {
 	 * A direct add: Add widget adds the type with this data. Data types (those with
 	 * `accepts.datasets`) go through Get data unless they're also `addable`, which adds them
 	 * directly. Gets the dashboard it's added to; returns the new widget's data and, if it has
-	 * any, its `options` (or a promise of them, when they need a lookup first: the Map's monitor
-	 * types).
+	 * any, its `options`.
 	 */
-	addable?: (doc: Dashboard) => Addable | Promise<Addable>;
+	addable?: (doc: Dashboard) => Addable;
 	/** Runs right after Add widget adds a widget of this type (e.g. opening its editor). */
 	onAdded?: (app: AppContext, widgetId: string) => void;
 };

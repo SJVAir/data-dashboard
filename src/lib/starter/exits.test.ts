@@ -181,7 +181,7 @@ describe("the starter's place in the app", () => {
 		expect(starter.doc.body.placeBar).toEqual({ place: SCHOOL });
 	});
 
-	it("is read again after Clear my data", async () => {
+	it("is read again after Clear browser data", async () => {
 		const { platform, app } = await setup(SCHOOL);
 		await platform.preferences.set("anonymous", STARTER_PLACE_KEY, null);
 		await app.resetAfterClear();
@@ -522,7 +522,7 @@ describe("Change place on the starter", () => {
 		expect(app.starterPlace).toEqual(DEFAULT_PLACE);
 	});
 
-	it("a starter opened just after Clear my data keeps its first copy", async () => {
+	it("a starter opened just after Clear browser data keeps its first copy", async () => {
 		const { app } = await setup(SCHOOL);
 		const clearing = app.resetAfterClear();
 		// Built before the reset has finished (the index is still refreshing).
@@ -677,12 +677,12 @@ describe("the starter's monitor types", () => {
 		expect(log).toHaveLength(3);
 	});
 
-	it("Clear my data during the wait drops the shown edits", async () => {
+	it("Clear browser data during the wait drops the shown edits", async () => {
 		const answer = holdTypes();
 		const { platform, app } = await setup();
 		const starter = await showStarter(app);
 		starter.apply(rename);
-		// As Clear my data does (`clearMyData`): storage first, then the app.
+		// As Clear browser data does (`clearMyData`): storage first, then the app.
 		await platform.reset.clearAll();
 		await app.resetAfterClear();
 		answer();
@@ -829,7 +829,7 @@ describe("the starter's monitor types", () => {
 		}
 	});
 
-	it("Clear my data while they load: only the starter built after it is swapped", async () => {
+	it("Clear browser data while they load: only the starter built after it is swapped", async () => {
 		const answer = holdTypes();
 		const { app } = await setup(SCHOOL);
 		const before = await showStarter(app);
@@ -971,7 +971,7 @@ describe("the starter's monitor types", () => {
 		});
 	});
 
-	it("loads once per app, kept through Clear my data", async () => {
+	it("loads once per app, kept through Clear browser data", async () => {
 		const { app } = await setup();
 		await showStarter(app);
 		await app.starterTypesReady();

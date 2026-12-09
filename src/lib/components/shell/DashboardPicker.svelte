@@ -42,6 +42,7 @@
 <DropdownMenu.Root>
 	<DropdownMenu.Trigger
 		bind:ref={trigger}
+		data-tour="dashboard-picker"
 		class={cn(buttonVariants({ variant: "ghost" }), "max-w-full min-w-0")}
 	>
 		<span class="truncate">{currentName ?? m.picker_choose()}</span>

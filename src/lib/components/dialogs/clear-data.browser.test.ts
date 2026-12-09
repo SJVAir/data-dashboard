@@ -24,6 +24,15 @@ async function setup() {
 	return { app, context: new Map([[APP_CONTEXT_KEY, app]]) };
 }
 
+test("the dialog is titled Clear browser data and says what it clears", async () => {
+	const { context } = await setup();
+	await render(ClearDataDialog, { context });
+	openClearData();
+	const dialog = page.getByRole("dialog", { name: "Clear browser data?", exact: true });
+	await expect.element(dialog).toBeVisible();
+	await expect.element(dialog.getByText(m.clear_body_empty())).toBeVisible();
+});
+
 test("Clear everything waits until the backup has been handed over", async () => {
 	const { context } = await setup();
 	await render(ClearDataDialog, { context });

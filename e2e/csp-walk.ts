@@ -393,8 +393,8 @@ export const WALK: readonly WalkStep[] = [
 		}
 	},
 	{
-		// Restore an earlier version (it only lists them), then Help's privacy page and Clear my
-		// data from it: each opened and closed, nothing restored or cleared.
+		// Restore an earlier version (it only lists them), then Help's privacy page and Clear
+		// browser data from it: each opened and closed, nothing restored or cleared.
 		name: "menu-dialogs",
 		routes: [],
 		async run(page) {
@@ -407,8 +407,8 @@ export const WALK: readonly WalkStep[] = [
 			await page.getByRole("menuitem", { name: "Your data and privacy", exact: true }).click();
 			const privacy = page.getByRole("dialog", { name: "Your data and privacy" });
 			await expect(privacy).toBeVisible();
-			await privacy.getByRole("button", { name: "Clear my data…", exact: true }).click();
-			const clear = page.getByRole("dialog", { name: "Clear my data?" });
+			await privacy.getByRole("button", { name: "Clear browser data…", exact: true }).click();
+			const clear = page.getByRole("dialog", { name: "Clear browser data?" });
 			await expect(clear).toBeVisible();
 			// Never "Clear everything".
 			await clear.getByRole("button", { name: "Cancel", exact: true }).click();

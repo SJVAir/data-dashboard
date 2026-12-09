@@ -66,13 +66,18 @@ test("signed in: dashboards are saved to the account and live links are explaine
 	);
 });
 
-test("the Clear button opens the Clear my data dialog", async () => {
+test("the Clear button opens the Clear browser data dialog", async () => {
 	const context = await setup();
 	await render(ClearDataDialog, { context });
 	await render(PrivacyDialog, { context });
 	openPrivacy();
+	await expect
+		.element(page.getByRole("button", { name: "Clear browser data…", exact: true }))
+		.toBeVisible();
 	await page.getByRole("button", { name: m.clear_data_button() }).click();
-	await expect.element(page.getByRole("heading", { name: m.clear_title() })).toBeVisible();
+	await expect
+		.element(page.getByRole("heading", { name: "Clear browser data?", exact: true }))
+		.toBeVisible();
 });
 
 test("the help menu offers the privacy note and a feedback link", async () => {

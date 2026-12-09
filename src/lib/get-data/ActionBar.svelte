@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Button } from "$lib/components/ui/button";
-	import { toastClearance } from "$lib/components/ui/sonner/clearance.svelte";
+	import { offerClearance, toastClearance } from "$lib/components/ui/sonner/clearance.svelte";
 	import { m } from "$lib/paraglide/messages.js";
 	import type { AddTarget } from "./add";
 	import TargetMenu from "./TargetMenu.svelte";
@@ -45,8 +45,11 @@
 	});
 </script>
 
+<!-- On phones the tour's offer card is a sheet across the bottom: the bar sticks above it. -->
 <div
 	bind:offsetHeight={height}
+	style:bottom={offerClearance.sheet ? `${offerClearance.height}px` : undefined}
+	data-tour-pinned="bottom"
 	class="bg-card border-card-border sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t px-3 py-2"
 >
 	{#if blocked}
@@ -56,6 +59,7 @@
 	{#if ondownload}
 		<Button
 			variant="outline"
+			data-tour="portal-download"
 			disabled={downloading || !!blocked}
 			aria-describedby={describedBy}
 			onclick={ondownload}
@@ -64,7 +68,12 @@
 		</Button>
 	{/if}
 	{#if onsave}
-		<Button disabled={!!blocked} aria-describedby={describedBy} onclick={onsave}>
+		<Button
+			data-tour="portal-save"
+			disabled={!!blocked}
+			aria-describedby={describedBy}
+			onclick={onsave}
+		>
 			{m.get_data_save()}
 		</Button>
 	{:else if add}

@@ -164,10 +164,10 @@ for (const colorScheme of ["light", "dark"] as const) {
 			await expectNoViolations(page);
 		});
 
-		test("the Clear my data dialog", async ({ page }) => {
+		test("the Clear browser data dialog", async ({ page }) => {
 			await page.goto("./dashboards");
-			await page.getByRole("button", { name: "Clear my data…" }).click();
-			await expect(page.getByRole("dialog", { name: "Clear my data?" })).toBeVisible();
+			await page.getByRole("button", { name: "Clear browser data…" }).click();
+			await expect(page.getByRole("dialog", { name: "Clear browser data?" })).toBeVisible();
 			await expectNoViolations(page);
 		});
 

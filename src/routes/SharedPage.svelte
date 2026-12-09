@@ -15,6 +15,7 @@
 	import { fingerprint } from "$lib/sharing/fingerprint";
 	import { useApp } from "$lib/store/app.svelte";
 	import { watchesThresholds } from "$lib/thresholds/watched";
+	import { emitTour } from "$lib/tour/signals";
 	import { ViewerChanges } from "$lib/widgets/shared/tile-options.svelte";
 	import { PLACE_VIEWER_KEY, type PlaceViewer } from "$lib/widgets/shared/viewer";
 	import { navigate, p, route } from "../router";
@@ -102,6 +103,7 @@
 				toast(m.import_save_failed());
 				return;
 			}
+			emitTour({ kind: "copy-made" });
 			await openDashboard(id);
 			toast(m.import_saved());
 		} finally {
@@ -134,14 +136,18 @@
 {:else if view.kind === "shown" && shared}
 	<MadeByBar displayName={view.displayName} token={shared.token} />
 	<div class="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
-		<h1 class="text-primary text-lg font-semibold">{view.doc.name ?? m.shared_untitled()}</h1>
+		<h1 class="text-primary text-lg font-semibold" data-tour="shared-heading">
+			{view.doc.name ?? m.shared_untitled()}
+		</h1>
 		<div class="flex flex-wrap items-center gap-2">
 			{#if watched}
 				<Button variant="ghost" onclick={() => openNotifications(view.doc.id)}>
 					{m.dashboard_notifications_menu()}
 				</Button>
 			{/if}
-			<Button variant="outline" disabled={busy} onclick={makeCopy}>{m.shared_make_copy()}</Button>
+			<Button variant="outline" data-tour="make-copy" disabled={busy} onclick={makeCopy}>
+				{m.shared_make_copy()}
+			</Button>
 		</div>
 	</div>
 	{#if viewerDoc}

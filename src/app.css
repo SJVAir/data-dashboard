@@ -43,6 +43,8 @@
 	--color-highlight: var(--highlight);
 	--color-highlight-subtle: var(--highlight-subtle);
 	--color-highlight-foreground: var(--highlight-foreground);
+	--color-offer-badge: var(--offer-badge);
+	--color-offer-badge-foreground: var(--offer-badge-foreground);
 	--color-card-border: var(--card-border);
 	--color-overlay: var(--overlay);
 	--color-input: var(--input);
@@ -109,6 +111,9 @@
 	--highlight: oklch(0.736 0.139 229);
 	--highlight-subtle: oklch(0.959 0.022 226.1);
 	--highlight-foreground: oklch(0.403 0.079 233.2);
+	/* The tour offer card's icon badge, on its --primary fill (dark: the page's dark on light blue). */
+	--offer-badge: var(--highlight);
+	--offer-badge-foreground: var(--primary);
 	--destructive: oklch(0.5 0.182 29.5);
 	--border: oklch(0.915 0.017 250.9);
 	/* Text-field borders: 3:1 on cards and the page (WCAG 1.4.11); outline buttons keep --border. */
@@ -196,6 +201,8 @@
 		--link: oklch(0.791 0.101 239.5);
 		--highlight-subtle: oklch(0.335 0.062 236.1);
 		--highlight-foreground: oklch(0.93 0.039 225.3);
+		--offer-badge: var(--primary-foreground);
+		--offer-badge-foreground: var(--primary);
 		--destructive: oklch(0.73 0.17 26.5);
 		--border: oklch(0.33 0.05 256.7);
 		--input: oklch(0.56 0.045 255);
@@ -244,6 +251,8 @@
 	--link: oklch(0.791 0.101 239.5);
 	--highlight-subtle: oklch(0.335 0.062 236.1);
 	--highlight-foreground: oklch(0.93 0.039 225.3);
+	--offer-badge: var(--primary-foreground);
+	--offer-badge-foreground: var(--primary);
 	--destructive: oklch(0.73 0.17 26.5);
 	--border: oklch(0.33 0.05 256.7);
 	--input: oklch(0.56 0.045 255);
@@ -303,6 +312,28 @@
 }
 @media (prefers-reduced-motion: reduce) {
 	[data-added] {
+		animation: none;
+	}
+}
+
+/* The Help button after No thanks or the close button on a tour offer (`data-help-ring`, set for
+   2 s): a highlight ring that fades. Reduced motion: the ring shows for the 2 s, still. */
+@keyframes help-ring {
+	0%,
+	60% {
+		outline-color: var(--highlight);
+	}
+	to {
+		outline-color: transparent;
+	}
+}
+[data-help-ring] {
+	outline: 3px solid var(--highlight);
+	outline-offset: 3px;
+	animation: help-ring var(--motion-duration-highlight) var(--motion-ease-standard) forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+	[data-help-ring] {
 		animation: none;
 	}
 }

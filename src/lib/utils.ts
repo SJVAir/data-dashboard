@@ -7,7 +7,7 @@ const twMerge = extendTailwindMerge({
 	extend: {
 		classGroups: {
 			"font-size": [{ text: ["field"] }],
-			shadow: [{ shadow: ["card"] }],
+			shadow: [{ shadow: ["card", "lifted"] }],
 			duration: [{ duration: ["fast", "base"] }],
 			ease: [{ ease: ["standard"] }]
 		}

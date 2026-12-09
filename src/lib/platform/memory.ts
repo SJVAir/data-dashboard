@@ -2,6 +2,7 @@ import { sameIdentity, spaceFor, type Identity } from "$lib/account/identity";
 import { createQueueLocks } from "./web/locks";
 import type { SyncRecord } from "$lib/sync/types";
 import {
+	FRESH_TOUR_FLAGS,
 	JOURNAL_RECORD_MAX,
 	LOG_LIMIT,
 	assertCommitPrecondition,
@@ -13,6 +14,8 @@ import {
 	type KeptOriginal,
 	type LogEntry,
 	type ActivitySource,
+	type OfferState,
+	type TourFlags,
 	type DisplayPreferences,
 	type OnlineSource,
 	type ThemeChoice,
@@ -200,6 +203,11 @@ export type MemoryPlatform = Platform & {
 export type MemoryPlatformOptions = {
 	/** Defaults to `createMemoryIdentity()` (signed out). */
 	identity?: MemoryIdentity;
+	/**
+	 * Defaults to every offer answered, so tests don't meet offers unless they pass
+	 * `FRESH_TOUR_FLAGS`.
+	 */
+	tour?: TourFlags;
 };
 
 /** In-memory twin of the web storage, for tests. Values are cloned like IndexedDB does. */
@@ -211,6 +219,15 @@ export function createMemoryPlatform(options: MemoryPlatformOptions = {}): Memor
 	const journal = new Map<string, { space: SpaceId; docId: string; tabId: string; json: string }>();
 	const records = new Map<string, { space: SpaceId; record: SyncRecord }>();
 
+	const answered: OfferState = { answered: true, shown: 0 };
+	let tourFlags: TourFlags = structuredClone(
+		options.tour ?? {
+			dashboardOffer: answered,
+			portalOffer: answered,
+			copyOffer: answered,
+			chapter2Done: false
+		}
+	);
 	let generation = crypto.randomUUID();
 	let failClipboard = false;
 	const clipboard: MemoryClipboard = {
@@ -438,6 +455,12 @@ export function createMemoryPlatform(options: MemoryPlatformOptions = {}): Memor
 		activity: createMemoryActivity(),
 		online: createMemoryOnline(),
 		display: createMemoryDisplay(),
+		tour: {
+			read: () => structuredClone(tourFlags),
+			write(flags) {
+				tourFlags = structuredClone(flags);
+			}
+		},
 		locks: createQueueLocks(),
 		clipboard,
 		geolocation,
@@ -455,6 +478,7 @@ export function createMemoryPlatform(options: MemoryPlatformOptions = {}): Memor
 				originals.clear();
 				journal.clear();
 				records.clear();
+				tourFlags = structuredClone(FRESH_TOUR_FLAGS) as TourFlags;
 			}
 		}
 	};

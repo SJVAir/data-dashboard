@@ -99,7 +99,7 @@ test("Delete now moves focus to the next row's Restore button", async ({ page })
 	await expect(page.getByRole("button", { name: second! })).toBeFocused();
 });
 
-test("Clear my data with two tabs leaves both on the starter and nothing comes back", async ({
+test("Clear browser data with two tabs leaves both on the starter and nothing comes back", async ({
 	page
 }) => {
 	await makeOwnCopy(page, "Shared widget");
@@ -111,8 +111,8 @@ test("Clear my data with two tabs leaves both on the starter and nothing comes b
 	await saveRename(other, "Never saved");
 
 	await page.goto("./dashboards");
-	await page.getByRole("button", { name: "Clear my data…" }).click();
-	const dialog = page.getByRole("dialog", { name: "Clear my data?" });
+	await page.getByRole("button", { name: "Clear browser data…" }).click();
+	const dialog = page.getByRole("dialog", { name: "Clear browser data?" });
 	await expect(dialog).toBeVisible();
 	await dialog.getByRole("button", { name: "Clear everything" }).click();
 	await expect(dialog).toBeHidden();

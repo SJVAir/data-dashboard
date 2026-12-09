@@ -2633,9 +2633,6 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   - **"Duplicate for another place…" edge cases:** a pick that resolves to `default-place` closes
     silently (unreachable: the picker never offers it), and picking the same place makes a plain
     copy with no feedback (still a correct copy). **Revisit if** someone is confused by either.
-  - **The welcome Note's bold "Change place" must match the bar's button** (`place_bar_change`)
-    in every translation, and Paraglide's message files have no comment field to say so. **Revisit
-    when** translation starts (put it in the translator hand-off, with `app_name_product`).
   - **Test gaps:** `notes-excluded.test.ts` has no positive control, and `NoteWidget`'s imports
     aren't in the usual order; the `setWidgetData` case in the `replaceChange` tests is muddled;
     axe on "Which place?" runs only in the default scheme and viewport (the spec asks light and
@@ -2792,6 +2789,14 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   up front again: the 2026-11-23 "Map fetched up front" numbers are the ones that apply; re-measure
   at the revisit. **Revisit** shortly after launch (the user, 2026-11-23: launch doesn't wait for
   it; it was "at go-live").
+  _Looked at 2026-12-08 (the welcome tour, on the E2E fakes, DevTools throttling, median of 3;
+  gzip / uncompressed):_ first visit LCP 5.53 s / 9.43 s, saved dashboard 5.43 s / 8.96 s, CLS
+  0.109, with the tour; 5.44 s / 9.26 s and 5.30 s / 8.89 s, CLS 0.109, on the same day without
+  it (`237ffac`). The tour adds about 0.1 to 0.2 s of LCP (1 to 3%, near the run-to-run spread; TBT
+  was lower, 372 and 332 ms against 536 and 499 ms gzipped) and 5 KB of script. The 2026-11-23
+  "Map fetched up front" numbers (5.37 s / 9.14 s, CLS 0.055) are older: the starter's layout
+  changed since, probably why CLS had already doubled before the tour (not measured). LCP still
+  misses 2.5 s, as it did.
 
 - **Additional widget types.** _Deferred 2026-09-23 (IDEA.md Q8)._ Brainstormed but not in
   the first-release widget set (see `ARCHITECTURE.md` → "Widget catalog"). **Revisit
@@ -3708,6 +3713,27 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   No school or child-care name in the data has an accent today, so `ninos` vs `Niños`
   doesn't come up. **Revisit when** an import brings in accented names (Postgres `unaccent`
   is the likely fix).
+- **Guided walkthroughs for "How do I…" tasks.** _Deferred 2026-12-08 (welcome tour brainstorm,
+  the user's choice of option B)._ "How do I…" in Help gives short written answers; only adding
+  a widget has a guided walkthrough (the tour's chapter 2). **Why deferred:** a walkthrough per
+  task breaks whenever its controls change and points at different places on phones; written
+  steps are cheap to keep current. **Revisit if** people still ask about a task its written
+  answer covers (that task can become a walkthrough on the tour's step engine).
+- **The tour's "seen" flags aren't synced to an account.** _Deferred 2026-12-08 (welcome tour
+  brainstorm; device flags approved by the user)._ They're kept per device, like the theme, so
+  signing in on another browser offers the tour again there. **Why deferred:** preferences
+  aren't synced at all yet ("Server-synced preferences" above); per-space flags would offer it
+  again after every sign-in or sign-out. **Revisit with** server-synced preferences.
+- **Test gap: the "How do I…" bold-names E2E is long and brittle.** _Deferred 2026-12-08 (welcome
+  tour final review)._ `e2e/how-do-i.spec.ts` ("every bold name in every answer is on a page or
+  menu it names") walks many pages and menus, depends on two `goBack` calls, and matches exact
+  picker names. **Why deferred:** it's the only check that every bold name in an answer exists in
+  the UI, which is worth its length; splitting it now would only move the same steps around.
+  **Revisit if** it flakes in CI (split it per answer, or give the pages it visits direct URLs).
+- **A tour of Analysis.** _Deferred 2026-12-08 (welcome tour brainstorm)._ The welcome tour covers
+  the dashboard and the Data Portal. **Why deferred:** Analysis (Release 3) isn't built.
+  **Revisit when** the Analysis view ships (add a chapter on the same step engine, and its
+  questions to "How do I…").
 
 ## Legacy Monitors-tab follow-ups
 

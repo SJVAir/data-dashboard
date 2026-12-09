@@ -56,7 +56,11 @@
 	});
 </script>
 
-<section class="flex min-w-0 flex-col gap-2" aria-labelledby="{uid}-heading">
+<section
+	class="flex min-w-0 flex-col gap-2"
+	aria-labelledby="{uid}-heading"
+	data-tour="portal-preview"
+>
 	<div class="flex flex-wrap items-center justify-between gap-2">
 		<h2 id="{uid}-heading" class="text-primary text-sm font-semibold">{m.get_data_preview()}</h2>
 		<ToggleGroup.Root

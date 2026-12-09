@@ -7,6 +7,7 @@
 	import { flushDraft, loadDraft, type Draft } from "$lib/get-data/draft.svelte";
 	import { draftChanged, editDraft, saveEdit } from "$lib/get-data/edit";
 	import GetDataView from "$lib/get-data/GetDataView.svelte";
+	import { mapStartDraft } from "$lib/get-data/map-start";
 	import { cancelPlan, parseGetDataMode } from "$lib/get-data/mode";
 	import { requestFocus } from "$lib/layout/focus-request.svelte";
 	import { m } from "$lib/paraglide/messages.js";
@@ -14,7 +15,9 @@
 	import { STARTER_ID } from "$lib/starter/starter";
 	import { LAST_OPENED_KEY, useApp } from "$lib/store/app.svelte";
 	import type { DocumentSession } from "$lib/store/document-session.svelte";
+	import { emitTour } from "$lib/tour/signals";
 	import { HandOffSchema, type HandOff } from "$lib/widgets/map/hand-off";
+	import { MAP_TYPE } from "$lib/widgets/map/options";
 	import { dataTypes } from "$lib/widgets/registry";
 	import { navigate, p, route } from "../router";
 
@@ -147,7 +150,17 @@
 				.then(() => app.platform.preferences.get<string>(app.space, LAST_OPENED_KEY))
 				// Storage blocked: the target falls back to the starter.
 				.catch(() => undefined);
-			const start = from ? Promise.resolve(from.draft) : loadDraft(app.platform, app.space, type);
+			const dashboardId = at.dashboardId;
+			// Add widget → Map starts at the dashboard's place, not at the last draft. A dashboard that
+			// can't be opened falls back to the usual start.
+			const start = from
+				? Promise.resolve(from.draft)
+				: type === MAP_TYPE && dashboardId !== undefined
+					? untrack(() => openDashboard(dashboardId))
+							.then((session) => (session ? mapStartDraft(session.doc) : undefined))
+							.catch(() => undefined)
+							.then((d) => d ?? loadDraft(app.platform, app.space, type))
+					: loadDraft(app.platform, app.space, type);
 			void Promise.all([start, last]).then(([d, opened]) => {
 				if (!active) return;
 				lastOpened = opened;
@@ -204,6 +217,7 @@
 		if (!handOff) flushDraft();
 		// Added: the page goes without asking.
 		requestFocus({ kind: "added", id: added.widgetId });
+		emitTour({ kind: "widget-added", via: "portal", widgetId: added.widgetId });
 		// Still busy until the page has gone, so a second click can't add another.
 		try {
 			if (
@@ -326,6 +340,7 @@
 		<h1
 			bind:this={heading}
 			id="get-data-heading"
+			data-tour="portal-heading"
 			tabindex="-1"
 			class="text-primary px-(--grid-gap) pt-(--grid-gap) text-lg font-semibold outline-none"
 		>

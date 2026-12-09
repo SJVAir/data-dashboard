@@ -20,6 +20,9 @@ import { fixtureMetadata } from "$lib/data/testing/fixtures";
 import type { MetadataSource } from "$lib/data/metadata";
 import { m } from "$lib/paraglide/messages.js";
 import { notifyEnabled } from "$lib/thresholds/notify-pref";
+import type { TourEvent } from "$lib/tour/events";
+import { onTour } from "$lib/tour/signals";
+import { targetSelector } from "$lib/tour/targets";
 import { chartWidget, fakeAdapter } from "$lib/widgets/shared/test-harness/fake-data";
 import { MAP_TYPE } from "$lib/widgets/map/options";
 import {
@@ -144,6 +147,23 @@ const titleBar = (name: string) => page.getByRole("group", { name });
 const heading = (name: string) => page.getByRole("heading", { level: 1, name });
 const placeholder = (id: string) => document.querySelector<HTMLElement>(`[data-widget="${id}"]`);
 const isFullscreen = (id: string) => placeholder(id)?.dataset.fullscreen === "true";
+
+test("the tour's hooks: one heading, one Make a copy, and Make a copy emits copy-made", async () => {
+	const token = await publish();
+	await openShared(token);
+	await expect
+		.poll(() => document.querySelectorAll(targetSelector("shared-heading")).length)
+		.toBe(1);
+	expect(document.querySelectorAll(targetSelector("make-copy")).length).toBe(1);
+	const seen: TourEvent[] = [];
+	const stop = onTour((event) => seen.push(event));
+	try {
+		await page.getByRole("button", { name: m.shared_make_copy() }).click();
+		await expect.poll(() => seen).toEqual([{ kind: "copy-made" }]);
+	} finally {
+		stop();
+	}
+});
 
 test("shows the dashboard read-only under the made-by bar", async () => {
 	const token = await publish();

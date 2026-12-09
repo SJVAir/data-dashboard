@@ -90,7 +90,7 @@ export const STARTER_TITLES = [
 ];
 
 /** The data types, which "Add widget" opens in Get data rather than adding directly. */
-const DATA_TYPES = ["Chart", "Data table"];
+const DATA_TYPES = ["Chart", "Data table", "Map"];
 
 /** Get data's "Add to {dashboard}" button (not the arrow listing the other dashboards). */
 export function addToButton(page: Page): Locator {

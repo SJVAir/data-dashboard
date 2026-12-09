@@ -98,6 +98,7 @@
 				variant="link"
 				size="sm"
 				class="h-auto px-0"
+				data-tour="place-bar-change"
 				onclick={() => openPlacePicker({ dashboardPlace: true })}
 			>
 				{m.place_bar_change()}

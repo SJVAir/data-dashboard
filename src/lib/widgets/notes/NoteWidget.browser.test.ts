@@ -98,6 +98,14 @@ test("the welcome message shows its text", async () => {
 	});
 	await expect.element(screen.getByText("Welcome to the SJVAir Dashboard.")).toBeInTheDocument();
 	expect(screen.container.querySelector("strong")).not.toBeNull();
+	const bold = [...screen.container.querySelectorAll("strong")].map((e) => e.textContent);
+	expect(bold).toEqual([
+		"Welcome to the SJVAir Dashboard.",
+		m.place_bar_change(),
+		m.dashboard_change_place(),
+		m.help_menu(),
+		m.tour_take()
+	]);
 });
 
 test("an empty Note shows the hint where editing is possible", async () => {

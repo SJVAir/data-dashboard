@@ -189,6 +189,7 @@
 		variant="outline"
 		size="sm"
 		aria-label={m.get_data_places_change_label()}
+		data-tour="portal-where"
 		onclick={show}
 	>
 		{m.get_data_places_change()}

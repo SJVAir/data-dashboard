@@ -254,6 +254,31 @@ export interface LockAccess {
 	held(name: string): Promise<boolean>;
 }
 
+export type OfferState = { answered: boolean; shown: number }; // shown: visits, 0–3
+export type TourFlags = {
+	dashboardOffer: OfferState; // the dashboard card (owner and viewer share it)
+	portalOffer: OfferState; // the Data Portal card
+	copyOffer: OfferState; // "add a widget to your copy", after Make a copy
+	chapter2Done: boolean;
+};
+/** Frozen: clone it (`structuredClone`) before changing anything. */
+export const FRESH_TOUR_FLAGS: Readonly<{
+	dashboardOffer: Readonly<OfferState>;
+	portalOffer: Readonly<OfferState>;
+	copyOffer: Readonly<OfferState>;
+	chapter2Done: boolean;
+}> = Object.freeze({
+	dashboardOffer: Object.freeze({ answered: false, shown: 0 }),
+	portalOffer: Object.freeze({ answered: false, shown: 0 }),
+	copyOffer: Object.freeze({ answered: false, shown: 0 }),
+	chapter2Done: false
+});
+/** The tour's per-device flags (not per space, not synced; cleared by `reset.clearAll`). */
+export interface TourFlagStorage {
+	read(): TourFlags;
+	write(flags: TourFlags): void;
+}
+
 export type Platform = {
 	documents: DocumentStorage;
 	preferences: PreferenceStorage;
@@ -265,6 +290,7 @@ export type Platform = {
 	activity: ActivitySource;
 	online: OnlineSource;
 	display: DisplayPreferences;
+	tour: TourFlagStorage;
 	locks: LockAccess;
 	clipboard: ClipboardAccess;
 	geolocation: GeolocationAccess;

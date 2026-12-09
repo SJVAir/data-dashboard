@@ -40,6 +40,33 @@ export type DocumentsServer = {
 	newDevice(): Promise<Device>;
 };
 
+// Must match `TOUR_KEY` in src/lib/platform/web/tour.ts (e2e can't import the `$lib` alias).
+const TOUR_KEY = "sjvair-workspace:tour";
+
+/**
+ * Answers every tour offer in `context`'s pages, unless the device already has tour flags (the
+ * local-stack suites use it too: `e2e-local/fixtures.ts`).
+ */
+export async function answerTourOffers(context: BrowserContext): Promise<void> {
+	await context.addInitScript((key) => {
+		try {
+			if (window.localStorage.getItem(key) !== null) return;
+			const answered = { answered: true, shown: 0 };
+			window.localStorage.setItem(
+				key,
+				JSON.stringify({
+					dashboardOffer: answered,
+					portalOffer: answered,
+					copyOffer: answered,
+					chapter2Done: false
+				})
+			);
+		} catch {
+			// Blocked storage: the tour reads as fresh, as it would for a visitor.
+		}
+	}, TOUR_KEY);
+}
+
 /** Reports CSP violations in `context`'s pages into `violations`. */
 export async function watchCsp(context: BrowserContext, violations: CspViolation[]): Promise<void> {
 	await context.exposeBinding("__reportCspViolation", (_source, v: CspViolation) => {
@@ -159,14 +186,26 @@ async function addCsrfCookie(context: BrowserContext, baseURL: string): Promise<
  */
 export const test = base.extend<{
 	account: AccountUser | null;
+	/** Leave the tour's offers unanswered (default false: every offer starts answered). */
+	tourOffers: boolean;
 	apiFixtures: string[];
 	accountServer: AccountServer;
 	cspViolations: CspViolation[];
+	tourFlags: undefined;
 	documentsServer: DocumentsServer;
 	mapTiler: MapTilerRequests;
 	newWatchedContext: (options?: BrowserContextOptions) => Promise<BrowserContext>;
 }>({
 	account: [null, { option: true }],
+	tourOffers: [false, { option: true }],
+	// Registered first, so the flags exist before any page script runs.
+	tourFlags: [
+		async ({ context, tourOffers }, use) => {
+			if (!tourOffers) await answerTourOffers(context);
+			await use(undefined);
+		},
+		{ auto: true }
+	],
 	cspViolations: [
 		async ({ context }, use) => {
 			const violations: CspViolation[] = [];
@@ -178,12 +217,13 @@ export const test = base.extend<{
 	],
 	// Another context (closed after the test) whose CSP violations fail the test too.
 	newWatchedContext: [
-		async ({ browser, cspViolations }, use) => {
+		async ({ browser, cspViolations, tourOffers }, use) => {
 			const contexts: BrowserContext[] = [];
 			await use(async (options) => {
 				const created = await browser.newContext(options);
 				contexts.push(created);
 				await watchCsp(created, cspViolations);
+				if (!tourOffers) await answerTourOffers(created);
 				return created;
 			});
 			for (const created of contexts) await created.close();
@@ -240,7 +280,8 @@ export const test = base.extend<{
 				deviceScaleFactor,
 				hasTouch,
 				locale,
-				timezoneId
+				timezoneId,
+				tourOffers
 			},
 			use
 		) => {
@@ -267,6 +308,7 @@ export const test = base.extend<{
 				const device = await browser.newContext(options);
 				devices.push(device);
 				await watchCsp(device, cspViolations);
+				if (!tourOffers) await answerTourOffers(device);
 				await routeMapTiler(device, mapTiler);
 				await addCsrfCookie(device, origin);
 				await routeApiFixtures(device, apiFixtures);

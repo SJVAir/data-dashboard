@@ -17,6 +17,7 @@ import { createWebActivity } from "./activity";
 import { createWebLocks } from "./locks";
 import { safeLocalStorage } from "./theme";
 import { createWebDisplay } from "./display";
+import { createWebTour } from "./tour";
 import { createWebOnline } from "./online";
 import { createWebClipboard } from "./clipboard";
 import { createWebGeolocation } from "./geolocation";
@@ -361,6 +362,7 @@ export async function createWebPlatform(options: OpenOptions = {}): Promise<Plat
 		activity,
 		online,
 		display: createWebDisplay(window, safeLocalStorage()),
+		tour: createWebTour(safeLocalStorage()),
 		locks: createWebLocks(),
 		clipboard: createWebClipboard(),
 		geolocation: createWebGeolocation(),

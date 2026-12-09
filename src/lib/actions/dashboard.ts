@@ -34,6 +34,7 @@ import { STARTER_ID, starterDashboard, type HomeTarget } from "$lib/starter/star
 import { currentDashboardName, homeTarget, type AppContext } from "$lib/store/app.svelte";
 import type { DocumentSession } from "$lib/store/document-session.svelte";
 import { placeNewWidget } from "$lib/layout/items";
+import { emitTour } from "$lib/tour/signals";
 import {
 	addWidgetEntries,
 	getWidgetType,
@@ -103,47 +104,25 @@ async function goHome(target: HomeTarget): Promise<void> {
 }
 
 /** Opens Get data to build a new widget of data type `type` for the current dashboard. */
-export function startGetData(app: AppContext, type: string): void {
+export function startGetData(app: AppContext, type: string): void | Promise<unknown> {
 	const { session, isStarter } = app.current;
 	// The menu disables Add widget there too; this guards any other caller.
 	if (!session || session.readOnly) return;
-	void navigate("/dashboards/:id/widgets/new", {
+	return navigate("/dashboards/:id/widgets/new", {
 		params: { id: isStarter ? STARTER_ID : session.doc.id },
 		search: { type }
 	});
 }
 
 /**
- * The types whose add waits on its lookup (the Map's monitor types): another Add of that type is
- * ignored meanwhile; any other type adds as usual.
- */
-const pendingAdds = new Set<string>();
-
-/**
  * Adds a widget of `type` below everything else on the current dashboard: at the type's default
- * size, with its `addable` data (one undo step). When the data needs a lookup first (the Map's
- * monitor types, a bounded wait: `mapStartDataWithTypes`), the widget is added once it's done,
- * only if the same dashboard is still current, and the returned promise settles then; a second
- * Add of the same type while one waits does nothing.
+ * size, with its `addable` data (one undo step).
  */
-export function addWidget(app: AppContext, type: string): void | Promise<void> {
+export function addWidget(app: AppContext, type: string): void {
 	const session = editable(app);
 	const widgetType = getWidgetType(type);
-	if (!session || !widgetType || pendingAdds.has(type)) return;
-	const added = widgetType.addable?.(session.doc) ?? { data: { layers: [] } };
-	if (!(added instanceof Promise)) {
-		placeAdded(app, widgetType, type, added);
-		return;
-	}
-	const docId = session.doc.id;
-	pendingAdds.add(type);
-	return added
-		.then((a) => {
-			if (editable(app)?.doc.id === docId) placeAdded(app, widgetType, type, a);
-		})
-		.finally(() => {
-			pendingAdds.delete(type);
-		});
+	if (!session || !widgetType) return;
+	placeAdded(app, widgetType, type, widgetType.addable?.(session.doc) ?? { data: { layers: [] } });
 }
 
 /** Adds the widget `addWidget` made, on the dashboard that's current now. */
@@ -165,13 +144,19 @@ function placeAdded(app: AppContext, widgetType: WidgetType, type: string, added
 		widget,
 		index: widgets.length
 	});
+	// The tour hears of the add once what the type opens on an add (the Note editor) is open, so
+	// its next stop waits for that instead of showing for a moment first.
+	const tell = () => emitTour({ kind: "widget-added", via: "direct", widgetId: widget.id });
 	const onAdded = widgetType.onAdded;
-	if (!onAdded) return;
+	if (!onAdded) return tell();
 	// On the starter the edit lands in its copy once the hand-off resolves (the copy is current
 	// by then), so the widget is only there to find after that.
 	const handoff = session.handoff;
-	if (handoff) void handoff.then((copy) => copy && onAdded(app, widget.id));
-	else onAdded(app, widget.id);
+	if (handoff) void handoff.then((copy) => copy && onAdded(app, widget.id)).finally(tell);
+	else {
+		onAdded(app, widget.id);
+		tell();
+	}
 }
 
 /**
@@ -424,6 +409,15 @@ async function deleteDashboard(app: AppContext, id?: string): Promise<void> {
 }
 
 /**
+ * The open dashboard's menu offers "Change place…": it can be edited and a widget shows the bar's
+ * place (the bar itself, closed or not). The welcome tour points at the menu on this condition.
+ */
+export function offersChangePlace(app: AppContext): boolean {
+	const { session } = app.current;
+	return !!session && session.readOnly === false && barShowsPlace(session.doc);
+}
+
+/**
  * The dashboard's actions; provided on the dashboard, listed in the picker, and on the list's
  * rows (with that row's dashboard `id`, which the manage actions then work on instead of the
  * current dashboard).
@@ -488,7 +482,7 @@ export function dashboardActions(app: AppContext, id?: string): MenuProvider {
 			},
 			// The open dashboard's place bar, closed or not, while a widget shows its place (as the bar
 			// itself): what its "Change place" does.
-			...(id === undefined && !locked && session && barShowsPlace(session.doc)
+			...(id === undefined && offersChangePlace(app)
 				? [
 						{
 							id: "change-place",

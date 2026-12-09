@@ -1212,7 +1212,7 @@
 			{/snippet}
 
 			{#if !nowOnly}
-				<section class="flex flex-col gap-2" aria-labelledby="{uid}-when">
+				<section class="flex flex-col gap-2" aria-labelledby="{uid}-when" data-tour="portal-when">
 					<h2 id="{uid}-when" class="text-primary text-sm font-semibold">{m.get_data_when()}</h2>
 					{#if type}
 						<!-- A type with `now` (the Map) passes no range for Now. -->
@@ -1236,7 +1236,12 @@
 				</section>
 			{/if}
 
-			<section class="flex flex-col gap-2" aria-labelledby="{uid}-where">
+			<!-- The tour's When stop points here for a type without dates (Where comes first). -->
+			<section
+				class="flex flex-col gap-2"
+				aria-labelledby="{uid}-where"
+				data-tour="portal-where-section"
+			>
 				<h2 id="{uid}-where" class="text-primary text-sm font-semibold">{m.get_data_where()}</h2>
 				<WhereControl
 					{picks}
@@ -1249,7 +1254,7 @@
 				/>
 			</section>
 
-			<section class="flex flex-col gap-2" aria-labelledby="{uid}-what">
+			<section class="flex flex-col gap-2" aria-labelledby="{uid}-what" data-tour="portal-what">
 				<h2 id="{uid}-what" class="text-primary text-sm font-semibold">{m.get_data_what()}</h2>
 				{#if !known || !type}
 					{@render catalogState()}

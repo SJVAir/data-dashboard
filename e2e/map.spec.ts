@@ -17,6 +17,8 @@ import type { AccountUser } from "../src/lib/account/identity";
 import { expect, test } from "./fixtures";
 import {
 	AIR_QUALITY_SECTION,
+	addToButton,
+	addWidget,
 	DASHBOARD_URL,
 	expectNoViolations,
 	expectSaved,
@@ -134,8 +136,7 @@ function picker(page: Page): Locator {
 /** A new blank dashboard with a Map added from Add widget, drawn and framed. */
 async function addMap(page: Page): Promise<Locator> {
 	await newBlankDashboard(page);
-	await page.getByRole("button", { name: "Add widget" }).click();
-	await page.getByRole("menuitem", { name: "Map", exact: true }).click();
+	await addWidget(page, "Map");
 	await expect(widgetTitles(page)).toHaveText([FRESNO_MAP]);
 	const map = mapOf(page, FRESNO_MAP);
 	await expect(inView(map)).toHaveText(FRESNO_VIEW);
@@ -202,11 +203,20 @@ function wideDoc(more: Array<Record<string, unknown>> = [], dateRange?: Record<s
 	};
 }
 
-test("adds a Map from Add widget at the dashboard's place", async ({ page, mapTiler }) => {
+test("Add widget → Map opens the Data Portal with Show as Map, and Add to puts the Map on the dashboard", async ({
+	page,
+	mapTiler
+}) => {
 	await newBlankDashboard(page);
 	await page.getByRole("button", { name: "Add widget" }).click();
 	await expect(page.getByRole("menuitem", { name: "Map", exact: true })).toHaveCount(1);
 	await page.getByRole("menuitem", { name: "Map", exact: true }).click();
+	await expect(page.getByRole("heading", { level: 1, name: "Data Portal" })).toBeVisible();
+	await expect(page.getByRole("radio", { name: "Map" })).toBeChecked();
+	// It starts at the dashboard's place (a blank dashboard's is Fresno County).
+	await expect(page.getByText("Fresno County").first()).toBeVisible();
+	await addToButton(page).click();
+	await expect(page.getByRole("heading", { level: 1, name: "Data Portal" })).toBeHidden();
 
 	await expect(widgetTitles(page)).toHaveText([FRESNO_MAP]);
 	const map = mapOf(page, FRESNO_MAP);

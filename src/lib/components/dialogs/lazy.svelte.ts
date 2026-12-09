@@ -23,7 +23,8 @@ export const requested = $state({
 	placePicker: false,
 	notifications: false,
 	noteEditor: false,
-	whichPlace: false
+	whichPlace: false,
+	howTo: false
 });
 
 export type LazyDialog = keyof typeof requested | "moveToAccount";
@@ -39,7 +40,8 @@ export const dialogLoaders: Record<LazyDialog, () => Promise<{ default: Componen
 	placePicker: () => import("$lib/places/PlacePickerDialog.svelte"),
 	notifications: () => import("./NotificationsDialog.svelte"),
 	noteEditor: () => import("$lib/notes/NoteEditorDialog.svelte"),
-	whichPlace: () => import("$lib/places/WhichPlaceDialog.svelte")
+	whichPlace: () => import("$lib/places/WhichPlaceDialog.svelte"),
+	howTo: () => import("$lib/help/HowToDialog.svelte")
 };
 
 /** Loads made or under way, by loader (so a replaced loader loads anew). Not reactive state. */
@@ -97,6 +99,9 @@ function dismiss(key: LazyDialog): void {
 			break;
 		case "whichPlace":
 			settleWhichPlace(null);
+			break;
+		case "howTo":
+			howTo.open = false;
 			break;
 		case "moveToAccount":
 			// Asked again the next time the app starts.
@@ -235,11 +240,11 @@ export function openRestoreVersion(
 		});
 }
 
-// Clear my data, and Your data and privacy
+// Clear browser data, and Your data and privacy
 
 export const clearData = $state({ open: false });
 
-/** Opens the "Clear my data" dialog. */
+/** Opens the "Clear browser data" dialog. */
 export function openClearData(): void {
 	clearData.open = true;
 	requested.clearData = true;
@@ -362,6 +367,16 @@ export function askWhichPlace(places: ChosenPlace[]): Promise<ChosenPlace | null
 	return new Promise((resolve) => (whichResolver = resolve));
 }
 
+// The "How do I…" questions
+
+export const howTo = $state({ open: false });
+
+/** Opens the "How do I…" dialog (Help menu). */
+export function openHowTo(): void {
+	howTo.open = true;
+	requested.howTo = true;
+}
+
 // The notifications switch
 
 export const notifications = $state<{ open: boolean; docId: string | null; opening: number }>({
@@ -400,4 +415,23 @@ export function openNoteEditor(opts: { widgetId: string }): void {
 			: null;
 	noteEditor.open = true;
 	requested.noteEditor = true;
+}
+
+/**
+ * Whether one of these dialogs is open, counting the moment between the opening and the dialog
+ * appearing on the page (its first load). The tour waits through both.
+ */
+export function lazyDialogOpen(): boolean {
+	return (
+		share.open ||
+		restoring.open ||
+		clearData.open ||
+		privacy.open ||
+		existingCopy.open ||
+		placePicker.open ||
+		whichPlace.open ||
+		howTo.open ||
+		notifications.open ||
+		noteEditor.open
+	);
 }

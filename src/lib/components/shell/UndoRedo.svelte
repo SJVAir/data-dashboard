@@ -13,7 +13,7 @@
 
 <svelte:window onkeydown={(event) => handleUndoShortcut(app, event)} />
 
-<div class="flex items-center gap-1">
+<div class="flex items-center gap-1" data-tour="undo">
 	<Button
 		variant="ghost"
 		size="icon"

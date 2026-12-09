@@ -299,7 +299,7 @@ test.describe("closing the bar", () => {
 		await expect(widgetTitles(page)).toHaveText(STARTER_TITLES);
 		// The welcome Note says where Change place is once the bar is gone.
 		await expect(page.getByRole("region", { name: NOTE })).toContainText(
-			"Use Change place above, or in the dashboard's ⋯ menu, to pick"
+			"Use Change place above, or Change place… in the dashboard's ⋯ menu, to pick"
 		);
 		await bar(page).getByRole("button", { name: "Hide place bar" }).click();
 		await expect(bar(page)).toBeHidden();

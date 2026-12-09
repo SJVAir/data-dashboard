@@ -156,6 +156,112 @@ Decided 2026-09-28. The dashboard a first-time visitor sees (not a blank page):
   (a 211–238 ms task) before anything scrolled near. Until it loads, the frame's title reads the
   type label "Map" (see `DEFERRED.md`).
 
+### Welcome tour and "How do I…"
+
+Decided and built 2026-12-08 (`docs/superpowers/specs/2026-12-08-welcome-tour-design.md`). It
+answers two needs: people feel **safe to try things**, and they can **find the button**.
+
+- **One tour in two chapters, started only from an offer.** Chapter 1 ("Getting around") has up to
+  five stops on the dashboard (the picker, Change place, a widget's menu, Undo, Help) and ends by
+  offering chapter 2 (**Show me** / **Not now**). Chapter 2 ("Adding a widget") waits for the person
+  to press the real buttons and follows them from the dashboard into the Data Portal and back to the
+  new widget. A viewer flow runs on share links, and a Data Portal flow (Next/Back stops, nothing to
+  press) runs from the portal's own card. A stop whose target isn't on screen is skipped, and the
+  step count counts only the stops shown. In the Data Portal the **Preview** stop comes right after
+  the intro, before When, Where and What (the user, 2026-12-08). **The When stop always shows** (the
+  user, 2026-12-08, so chapter 2's count never changes mid-tour): for a type without a range it
+  points at the Where section and says the widget always shows the latest data. **No stop shows a
+  Next that can't move:** Next or Done follows whether a later stop applies (a target that hasn't
+  rendered yet keeps Next, which waits); when chapter 2 resumes in a Data Portal opened on a widget,
+  it ends on **Save changes** with **Done** (found by the user, 2026-12-08). Steps are data
+  (`src/lib/tour/flows.ts`); one engine (`engine.ts`) runs every flow, and `TourRunner` follows the
+  person.
+- **Hooks, not selectors on text.** Each target is a `data-tour="…"` attribute on the real control
+  (`targets.ts`); the widget a chapter 2 add produced is `data-tour-widget`. A browser test checks
+  every hook exists where its step expects it. `dashboard-menu` is set only on a dashboard menu
+  that offers **Change place…**, and is the fallback for the Change place stop when the bar is
+  closed.
+- **Built on bits-ui.** Each stop is a non-modal Popover pinned to its target (`customAnchor`, no
+  focus trap, outside clicks ignored), and a bottom sheet on phones, where the target is scrolled
+  above the sheet. The highlight is an outline ring from the focus-ring token, not an overlay (an
+  overlay would read as modal). No tour library: driver.js was passed over (its popovers aren't
+  accessible as shipped), Shepherd and Intro.js are AGPL.
+- **Offer cards, never by themselves.** A small `position: fixed` region card (bottom-right, a sheet
+  on phones) shows after the grid's first frame and idle, so the welcome Note's LCP is untouched. It
+  doesn't take focus, is announced once per page load that shows it (it isn't announced again after
+  hiding for a dialog or fullscreen), and waits while a toast, dialog or fullscreen widget is up.
+  Once shown it stays for a toast (toasts stack above it) and hides only for a dialog or fullscreen.
+  It never covers the controls beneath it: on wide screens it sits above a pinned bar (the Data
+  Portal's actions, via `toastClearance`); on phones the bar sticks above the sheet, and a spacer
+  lets the page's end (the starter's **Add widget**) scroll clear of it. **No thanks**, the close
+  button, finishing chapter 1 and ending the tour all answer it; **ignored, it stops after 3
+  visits** (a visit is a page load that showed it). The dashboard card's buttons are **No thanks**
+  and **Start tour**; the Data Portal's own card says **Take a look**. After **Make a copy** from a
+  share link, a copy card offers chapter 2 unless it was done. Reaching chapter 2's portal stops
+  marks the Data Portal offer answered.
+- **The cards don't look like widgets** (the user, 2026-12-08, from real-app mock-ups: the first
+  card "blended in"). They're filled with the brand colour (`primary`), with a highlight edge on
+  top, a compass icon badge (its own colour pair in dark mode, checked by `contrast.test.ts`), a
+  light **Start tour** and the lifted shadow. **No thanks** or ✕ rings the Help (?) button once
+  (about 2 s, no animation under reduced motion) and announces "You can take the tour any time from
+  Help.", so people see where the tour lives later. The tour's steps share the look (the user,
+  2026-12-08): each stop's popover, phone sheet and paused state has the same fill, edge and badge,
+  with its primary action as the light button.
+- **"Seen" is per device, not per space.** `platform.tour` (`TourFlags`: three offers with
+  `answered` and `shown` 0–3, and `chapter2Done`) is a small synchronous setting beside
+  `DisplayPreferences`; the web version is one `localStorage` key (`sjvair-workspace:tour`),
+  read as fresh when invalid. Signing out doesn't reset it, **Clear browser data** does (it
+  removes every app key), and Help → **Take the tour** always works. Nothing else is stored: no
+  step reached, no timestamps, no telemetry of who took or finished the tour. Server-synced flags
+  are in `DEFERRED.md`.
+- **The tour is held in memory.** Crossing routes keeps its state in app memory, not the URL or a
+  document, so a reload ends it quietly. Edits are ordinary `applyChange` edits (undo, autosave,
+  the starter's `copyStarter` hand-off and its toast); the tour adds no change kinds.
+- **Wandering off pauses, it doesn't lose.** Another route, Cancel in the Data Portal, or closing
+  the Add widget menu without choosing shows "You've left the tour's path." with **Resume** (back
+  to the last stop that fits where the person is) and **End tour**. A dialog the person opened
+  pauses the tour until it closes; so does one the app opens on an add (a new Note's editor), and
+  the stop after the add shows only once it closes. The tour hides the moment a dialog opens or a
+  widget goes fullscreen, not a frame later: a stop's popover marks every Escape handled (bits-ui's
+  escape layer), so one left up would swallow the Escape meant for the fullscreen widget. A
+  target gone for good skips its stop.
+- **Escape order.** Escape ends the tour from the stop or its highlighted target (or with nothing
+  focused); Escape on another control is that control's. An open menu or dialog takes the first
+  Escape; a **fullscreen widget takes the first Escape too** (the tour waits while one is open),
+  and the next Escape from the stop ends the tour. Ending returns focus to the current target (or
+  the first control in it), else to where it was when the tour started, else Help. **A tour that
+  ends by itself** (after Save changes, Make a copy, an add, or leaving a Done stop's page)
+  **leaves focus where the app put it**, unless focus was in the stop or lost.
+- **Accessibility.** Each stop is a non-modal `role="dialog"` named by its heading, with "Step N
+  of M". An explaining stop focuses its heading; a waiting stop (and the new widget's stop, whose
+  widget the add flow already focused) leaves focus on the target, attaches the text as its
+  description for the stop's length, and announces it once. Nothing is timed. Reduced motion
+  removes smooth scrolling and the popover slide. axe checks cover a stop and the offer card in
+  light and dark, desktop and phone. Screen-reader behaviour (NVDA with Firefox, VoiceOver with
+  Safari) is a hand check.
+- **Button names come from the buttons' own messages.** A stop or answer is a Markdown message
+  with parameters, filled by `withNames` (`src/lib/help/markdown-params.ts`) from the very
+  message the button uses (`m.add_widget`, `m.undo`, …), escaped and rendered bold through the
+  Notes renderer with raw HTML off: no `{@html}`, and a translation can't name a button
+  differently from the button. The same holds for section names (**When**, **Where**, **What**)
+  and "Use my location" in the answers, and for the Data Portal's last stop, which names whichever
+  button the action bar shows: **Add to {name}**, or **Save changes** when it was opened on a
+  widget, plus **Download CSV** only when shown (the Map has none). The welcome Note's new line
+  pointing to Help → Take the tour uses the same rule, and stays a `{ message }` reference.
+- **Help.** **Take the tour** (the viewer tour on a share link), **How do I add a widget?**
+  (hidden for viewers) and **How do I…** sit above the theme group. From a page that isn't a
+  dashboard, the first two go home (the last-opened dashboard or the starter) and start there.
+  The list (`src/lib/help/`) is a lazy dialog, a full-height sheet on phones: a search field
+  filters 14 questions in three groups (a question and its steps are searched), each a disclosure
+  with numbered steps naming the real buttons, and "Add a widget" ends with **Show me**.
+- **Size.** The offer check, Help items and `tourState` are in the initial chunk; the engine, the
+  runner, the cards and the list with its messages are lazy. The initial bundle is 221.3 KB
+  compressed (budget 250 KB). Lighthouse on the starter (the E2E fakes, mobile preset) is within
+  noise of the build before the tour: see `docs/reference/lighthouse-2026-11-23.md` and the
+  "startup chain" entry in `DEFERRED.md`.
+- **"Clear my data" is "Clear browser data…"** (the dialog: "Clear browser data?"): it only ever
+  cleared this browser, and it's how the offer cards come back.
+
 ### Data Portal (formerly Get data, the Data Explorer and the Widget Creation view)
 
 **Built in step 4 spec 3 as "Get data"** (renamed from the Data Explorer by the user,
@@ -173,8 +279,9 @@ Facility Emissions explorers are "the explorers"). It doesn't overlap Release 3'
 choose how to show it, then **Add to dashboard** or **Download CSV** (no widget needed just to
 download). It opens already filled in: from the nav or "Add widget", the last draft, or for a
 first-timer **Fresno County · PM2.5 · last 30 days**; from a widget's **"Open in Data Portal"**, that
-widget's data. Notes (and later the Map) are added directly from "Add widget", since they don't
-start from data. Built fresh; the only carry-over from v1 is the idea of per-dataset options,
+widget's data. Notes are added directly from "Add widget", since they don't start from data;
+the Map goes through the Data Portal like Chart, starting at the dashboard's place (the user,
+2026-12-08). Built fresh; the only carry-over from v1 is the idea of per-dataset options,
 now inside the dataset sections.
 
 **Layout (option A).**
@@ -517,7 +624,7 @@ reaches the initial bundle.
     dash pattern or marker per series).
 - **Dark mode with a switch.** The default follows the system (`prefers-color-scheme`, in CSS
   alone, so no flash). The Help menu's **Light / Dark / Match my device** radio group overrides
-  it per device, not per account (Match my device stores nothing, and "Clear my data" goes back
+  it per device, not per account (Match my device stores nothing, and "Clear browser data" goes back
   to it in every tab). An override sets `data-theme` on `<html>`; `bootstrap.ts`
   applies a saved one before the app mounts. Tailwind's `dark:` variant covers both cases. Dark
   is a deep navy-slate page with slightly lighter cards; navy lifts to a lighter blue. Toasts
@@ -1095,7 +1202,7 @@ you:**
   away from the next person. For signed-out work the **browser profile is the boundary**
   (as for any website; managed Chromebooks usually give each student their own profile).
   Provide a visible
-  **"Clear my data"** action. Signing in **without "remember me"** gives a session that
+  **"Clear browser data"** action. Signing in **without "remember me"** gives a session that
   ends when the browser closes: under cookie auth that's a browser-session cookie (a
   small server change, see "Sign-in flow"), and for token builds a session-only token
   via the platform adapter. A dedicated guest mode is deferred.
@@ -1154,7 +1261,7 @@ files, and server documents.
      `import("zod")` too.
    - **One CSP walk** (step 6 spec 2, `e2e/csp-walk.ts`) opens every route and the lazy parts a
      person reaches from them (each widget type, the Notes editor, the menus' dialogs, Help's
-     privacy page and Clear my data, Restore an earlier version, Sign out's question, a CSV
+     privacy page and Clear browser data, Restore an earlier version, Sign out's question, a CSV
      download, a calendar's "Open these days in a chart", Show in, share and import), and fails
      on any violation. Move to account and the downsample worker (a raw-only fixture type, with
      a worker attach asserted on Chromium) run on the fakes only. A few parts it can't reach
@@ -2796,7 +2903,7 @@ for the data that tile holds.
   gets the same host (sjvair.com #330, on `develop`). `cdn.maptiler.com`, MapTiler's default
   right-to-left text plugin, is blocked on purpose (see `DEFERRED.md` → "Right-to-left map
   labels"); `check:build` allowlists it as a library default.
-- **"Clear my data" also deletes MapTiler's tile cache** (Cache Storage `maptiler_sdk`), in the
+- **"Clear browser data" also deletes MapTiler's tile cache** (Cache Storage `maptiler_sdk`), in the
   web platform adapter's reset (the user, 2026-11-11).
 
 ## Dashboard layout mechanics
@@ -2971,13 +3078,16 @@ maxPollutantLayers: 1, maxPlaces: 25 }`, `thresholds`, `analyzable` and `downloa
   Chart and Table have no cap since spec 7a, so Show as never asks which places to keep: the
   "choose which to keep" dialog of 6b (`keepsOnSwitch`, the Where control's keep mode) was
   removed; a one-place type and the Map still block with `"places"`.
-- **`addable(doc)`.** `addable` now gets the dashboard it's added to. The Map's gives one PM2.5
+- **`addable(doc)`.** `addable` now gets the dashboard it's added to. The Map's gave one PM2.5
   layer whose place is the bar's place when the bar shows, else the dashboard's most common
   single place, else Fresno County (`placesToReplace(doc)[0]`, then `DEFAULT_LAYER`). Notes
-  ignores the argument.
+  ignores the argument. **The Map lost its `addable` on 2026-12-08 (the user's decision):**
+  Add widget → Map now opens the Data Portal with Show as Map, and its starting draft is the
+  same data (`mapStartDraft`, `src/lib/get-data/map-start.ts`: that place, every monitor type,
+  smoke and fire), not the last saved draft. Notes is the only direct add.
 - **Add widget lists each type once.** A type with `addable` is added directly even if it is
-  also a data type, so the Map appears once, as a direct add, and isn't in Add widget's Get
-  data list (`addWidgetEntries()` in `registry.ts`).
+  also a data type, so it isn't also in Add widget's Data Portal list (`addWidgetEntries()` in
+  `registry.ts`). Only Notes has `addable` now; the Map is listed once, as a Data Portal type.
 - **Title:** generated, never saved. One place reads "PM2.5 · {place}" (`label_join`, with the
   viewer, so "(your location)" and "(shared location)" read right); several read "PM2.5 · {n}
   places" (`label_join` and `get_data_places_count`).
@@ -3088,9 +3198,10 @@ accidentally offer everything. Chart and Data table declare
 Notes declares none. The types with a list are the **data types**: "Add widget" opens the Data Portal
 for them, and the Data Portal's **What** sections and **Show as** choices come from their lists (see
 "Data Portal"). **`addable`** is a direct add: "Add widget" adds the type with the data it returns,
-given the open dashboard (`addable(doc)`, step 5 spec 1). Notes has it, and so does the Map,
-which is also a data type: a type with `addable` is added directly and listed once, not also
-through the Data Portal. Chart and Data table dropped it in spec 3.
+given the open dashboard (`addable(doc)`, step 5 spec 1). Only Notes has it now: a type with
+`addable` is added directly and listed once, not also through the Data Portal. Chart and Data
+table dropped it in spec 3, and the Map on 2026-12-08 (the user's decision; its Data Portal
+start is the dashboard's place).
 
 **Analysis actions on widgets without a date range** (decided 2026-09-24). IDEA.md asks
 for "Mark for analysis" / "Analyze" on all widgets, but a Collection item needs a date
@@ -3170,7 +3281,7 @@ type MenuProvider = (ctx: MenuContext) => MenuItem[];
   menu a frame later only while it is still open and focus isn't already in an open menu. Drop it
   when a bits-ui upgrade no longer mounts twice (see `DEFERRED.md`).
 - **Baseline actions** (Release 1; IDEA.md's examples plus decided features):
-  - _Global:_ Undo / Redo (in the dashboard's menu, not widgets'), "Clear my data",
+  - _Global:_ Undo / Redo (in the dashboard's menu, not widgets'), "Clear browser data",
     Sign in / out.
   - _Dashboard (blank space):_ **Add widget**, **Save as copy…**, **Export…**, Share…,
     New / Duplicate / Rename / Delete dashboard, **Restore an earlier version…**.
@@ -3533,8 +3644,8 @@ share_token` (revocable), `copied_from` (source document id, if a copy), `delete
        device. Restore it, or discard your changes?"
      - **Share links to deleted documents** show "This shared dashboard is no longer
        available". Restoring brings the link back.
-     - **"Remove from this device"** stays a separate, local-only action (like "Clear my
-       data").
+     - **"Remove from this device"** stays a separate, local-only action (like "Clear
+       browser data").
    - **Ownership and provenance** (decided 2026-09-28):
      - **A single `owner`** per document. **Only the owner can delete.** Future editors
        (deferred) would live in a **separate access table** (document, user, role), so
@@ -3553,7 +3664,7 @@ share_token` (revocable), `copied_from` (source document id, if a copy), `delete
        Server copies remain, and unsynced changes are flagged first.
      - **Preferences** (last-opened dashboard, active Collection) **stay local per device**
        in Release 1. Server-synced preferences are deferred.
-     - **"Clear my data" only clears this browser**, never server copies. Deleting server
+     - **"Clear browser data" only clears this browser**, never server copies. Deleting server
        documents is a separate, explicit action (delete a document, or delete the
        account).
 
@@ -3713,7 +3824,7 @@ stay local; built in Foundations spec 3):
   keep this safe everywhere" line waits for accounts (`DEFERRED.md`).
 - **Quota and write errors** keep the in-memory document, say plainly that the save failed,
   and offer "Download a backup"; failed saves retry on a backoff timer.
-- **Recently deleted** (30 days, then purged on app open), **Clear my data** (every space,
+- **Recently deleted** (30 days, then purged on app open), **Clear browser data** (every space,
   with other open tabs reset at the same moment and unable to write the old data back), and
   **kept originals** with "Restore an earlier version" (see "Recovery from a bad upgrade").
 
