@@ -144,14 +144,19 @@ function placeAdded(app: AppContext, widgetType: WidgetType, type: string, added
 		widget,
 		index: widgets.length
 	});
-	emitTour({ kind: "widget-added", via: "direct", widgetId: widget.id });
+	// The tour hears of the add once what the type opens on an add (the Note editor) is open, so
+	// its next stop waits for that instead of showing for a moment first.
+	const tell = () => emitTour({ kind: "widget-added", via: "direct", widgetId: widget.id });
 	const onAdded = widgetType.onAdded;
-	if (!onAdded) return;
+	if (!onAdded) return tell();
 	// On the starter the edit lands in its copy once the hand-off resolves (the copy is current
 	// by then), so the widget is only there to find after that.
 	const handoff = session.handoff;
-	if (handoff) void handoff.then((copy) => copy && onAdded(app, widget.id));
-	else onAdded(app, widget.id);
+	if (handoff) void handoff.then((copy) => copy && onAdded(app, widget.id)).finally(tell);
+	else {
+		onAdded(app, widget.id);
+		tell();
+	}
 }
 
 /**

@@ -220,7 +220,11 @@ answers two needs: people feel **safe to try things**, and they can **find the b
 - **Wandering off pauses, it doesn't lose.** Another route, Cancel in the Data Portal, or closing
   the Add widget menu without choosing shows "You've left the tour's path." with **Resume** (back
   to the last stop that fits where the person is) and **End tour**. A dialog the person opened
-  pauses the tour until it closes. A target gone for good skips its stop.
+  pauses the tour until it closes; so does one the app opens on an add (a new Note's editor), and
+  the stop after the add shows only once it closes. The tour hides the moment a dialog opens or a
+  widget goes fullscreen, not a frame later: a stop's popover marks every Escape handled (bits-ui's
+  escape layer), so one left up would swallow the Escape meant for the fullscreen widget. A
+  target gone for good skips its stop.
 - **Escape order.** Escape ends the tour from the stop or its highlighted target (or with nothing
   focused); Escape on another control is that control's. An open menu or dialog takes the first
   Escape; a **fullscreen widget takes the first Escape too** (the tour waits while one is open),

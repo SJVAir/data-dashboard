@@ -416,3 +416,22 @@ export function openNoteEditor(opts: { widgetId: string }): void {
 	noteEditor.open = true;
 	requested.noteEditor = true;
 }
+
+/**
+ * Whether one of these dialogs is open, counting the moment between the opening and the dialog
+ * appearing on the page (its first load). The tour waits through both.
+ */
+export function lazyDialogOpen(): boolean {
+	return (
+		share.open ||
+		restoring.open ||
+		clearData.open ||
+		privacy.open ||
+		existingCopy.open ||
+		placePicker.open ||
+		whichPlace.open ||
+		howTo.open ||
+		notifications.open ||
+		noteEditor.open
+	);
+}

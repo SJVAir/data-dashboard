@@ -180,17 +180,27 @@ test("picking Map in chapter 2 goes into the Data Portal with Show as Map", asyn
 test("picking Note in chapter 2 ends on the direct-added stop", async ({ page }) => {
 	await gotoStarter(page);
 	await chapter1ToShowMe(page);
+	// Watch for the Added stop while the add runs: it doesn't show until the Note's editor closes.
+	await page.evaluate(() => {
+		const seen = { stop: false };
+		(window as unknown as { tourSeen: typeof seen }).tourSeen = seen;
+		new MutationObserver(() => {
+			const headings = document.querySelectorAll("[data-tour-stop] h2");
+			if ([...headings].some((h) => h.textContent?.trim() === "Added")) seen.stop = true;
+		}).observe(document.body, { subtree: true, childList: true, characterData: true });
+	});
 	await pickType(page, "Note");
-	await expectStop(page, "Added");
-	await expect(stop(page, "Added")).toContainText("This widget is added straight away");
-	await expect(stop(page, "Added").getByRole("button", { name: "Try again" })).toBeVisible();
-	// A new Note opens its editor, and the stop waits until it closes.
 	const editor = page.getByRole("dialog", { name: "Edit note" });
 	await expect(editor).toBeVisible();
 	await expect(stop(page)).toHaveCount(0);
+	expect(
+		await page.evaluate(() => (window as unknown as { tourSeen: { stop: boolean } }).tourSeen.stop)
+	).toBe(false);
 	await page.keyboard.press("Escape");
 	await expect(editor).toBeHidden();
 	await expectStop(page, "Added");
+	await expect(stop(page, "Added")).toContainText("This widget is added straight away");
+	await expect(stop(page, "Added").getByRole("button", { name: "Try again" })).toBeVisible();
 	await stop(page).getByRole("button", { name: "Done" }).click();
 	await expect(stop(page)).toHaveCount(0);
 });

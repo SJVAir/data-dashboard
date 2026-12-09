@@ -2,6 +2,7 @@
 	import { onMount, untrack } from "svelte";
 	import { on } from "svelte/events";
 	import { announce } from "$lib/a11y/announcer.svelte";
+	import { lazyDialogOpen } from "$lib/components/dialogs/lazy.svelte";
 	import { fullscreenOpen } from "$lib/layout/fullscreen-view.svelte";
 	import { m } from "$lib/paraglide/messages.js";
 	import { useApp } from "$lib/store/app.svelte";
@@ -101,7 +102,8 @@
 	 * inside itself and takes the first Escape): the tour waits until it closes.
 	 */
 	function waiting(): boolean {
-		if (fullscreenOpen()) return true;
+		// A dialog that loads on its first opening counts from the opening, before it's on the page.
+		if (fullscreenOpen() || lazyDialogOpen()) return true;
 		return !!document.querySelector(
 			'[role="dialog"][data-state="open"]:not([data-tour-stop]), [role="alertdialog"][data-state="open"]'
 		);
@@ -300,6 +302,15 @@
 			}
 			schedule();
 		});
+	});
+
+	// A widget going fullscreen (or leaving it) and a dialog opening or closing: re-read now, not on
+	// the next frame. A stop's popover marks every Escape handled (bits-ui's layer), so one still up
+	// while a widget is fullscreen would swallow the Escape that exits it.
+	$effect(() => {
+		void fullscreenOpen();
+		void lazyDialogOpen();
+		untrack(refresh);
 	});
 
 	onMount(() => {
