@@ -14,7 +14,7 @@
 	// Types register when the app starts, before this renders.
 	// Data types open Get data unless they're also addable; the others are added directly.
 	// A running tour hears the choice, so the menu closing before the Data Portal's chunk (or a
-	// direct add's lookup) is done isn't taken for wandering off.
+	// direct add) is done isn't taken for wandering off.
 	const types = addWidgetEntries().map(({ type, direct }) => ({
 		type,
 		run: () => {

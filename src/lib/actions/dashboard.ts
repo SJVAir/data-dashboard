@@ -115,36 +115,14 @@ export function startGetData(app: AppContext, type: string): void | Promise<unkn
 }
 
 /**
- * The types whose add waits on its lookup (an async `addable`): another Add of that type is
- * ignored meanwhile; any other type adds as usual.
- */
-const pendingAdds = new Set<string>();
-
-/**
  * Adds a widget of `type` below everything else on the current dashboard: at the type's default
- * size, with its `addable` data (one undo step). When the data needs a lookup first (an async
- * `addable`), the widget is added once it's done, only if the same dashboard is still current,
- * and the returned promise settles then; a second Add of the same type while one waits does
- * nothing.
+ * size, with its `addable` data (one undo step).
  */
-export function addWidget(app: AppContext, type: string): void | Promise<void> {
+export function addWidget(app: AppContext, type: string): void {
 	const session = editable(app);
 	const widgetType = getWidgetType(type);
-	if (!session || !widgetType || pendingAdds.has(type)) return;
-	const added = widgetType.addable?.(session.doc) ?? { data: { layers: [] } };
-	if (!(added instanceof Promise)) {
-		placeAdded(app, widgetType, type, added);
-		return;
-	}
-	const docId = session.doc.id;
-	pendingAdds.add(type);
-	return added
-		.then((a) => {
-			if (editable(app)?.doc.id === docId) placeAdded(app, widgetType, type, a);
-		})
-		.finally(() => {
-			pendingAdds.delete(type);
-		});
+	if (!session || !widgetType) return;
+	placeAdded(app, widgetType, type, widgetType.addable?.(session.doc) ?? { data: { layers: [] } });
 }
 
 /** Adds the widget `addWidget` made, on the dashboard that's current now. */

@@ -66,14 +66,9 @@ describe("Add widget", () => {
 		expect(navigate).not.toHaveBeenCalled();
 	});
 
-	describe("a type whose data needs a lookup first (the Map's monitor types)", () => {
-		let release: (a: Addable) => void = () => {};
-		const slow = {
-			...chartType,
-			type: "slow",
-			addable: () => new Promise<Addable>((resolve) => (release = resolve))
-		} as WidgetType;
+	describe("a direct add", () => {
 		const DATA: Addable = { data: { layers: [{ dataset: "air-quality", entryType: "pm25" }] } };
+		const direct = { ...chartType, type: "direct", addable: () => DATA } as WidgetType;
 		const appOn = (id: string) => {
 			const apply = vi.fn();
 			const a = {
@@ -81,68 +76,26 @@ describe("Add widget", () => {
 			} as unknown as AppContext;
 			return { a, apply };
 		};
-		beforeEach(() => registerWidgetType(slow));
+		beforeEach(() => registerWidgetType(direct));
 
-		it("adds once the lookup is done, on the same dashboard", async () => {
+		it("adds the type's data at once, as one change", () => {
 			const { a, apply } = appOn("d1");
-			const done = addWidget(a, "slow");
-			expect(apply).not.toHaveBeenCalled();
-			release(DATA);
-			await done;
+			addWidget(a, "direct");
 			expect(apply).toHaveBeenCalledOnce();
 			expect(apply.mock.calls[0][0]).toMatchObject({
 				op: "addWidget",
-				widget: { data: DATA.data }
+				widget: { type: "direct", data: DATA.data }
 			});
 		});
 
-		it("adds nothing when another dashboard is current by then", async () => {
-			const { a, apply } = appOn("d1");
-			const done = addWidget(a, "slow");
-			const other = appOn("d2");
-			a.current = other.a.current;
-			release(DATA);
-			await done;
-			expect(apply).not.toHaveBeenCalled();
-			expect(other.apply).not.toHaveBeenCalled();
-		});
-
-		it("ignores a second Add while one waits", async () => {
-			const { a, apply } = appOn("d1");
-			const first = addWidget(a, "slow");
-			expect(addWidget(a, "slow")).toBeUndefined();
-			release(DATA);
-			await first;
-			expect(apply).toHaveBeenCalledOnce();
-			// Once it's done, Add works again.
-			const again = addWidget(a, "slow");
-			release(DATA);
-			await again;
-			expect(apply).toHaveBeenCalledTimes(2);
-		});
-
-		it("direct add emits widget-added direct, with the new widget's id", async () => {
+		it("emits widget-added direct, with the new widget's id", () => {
 			const { a, apply } = appOn("d1");
 			const seen: TourEvent[] = [];
 			const stop = onTour((event) => seen.push(event));
-			const done = addWidget(a, "slow");
-			expect(seen).toEqual([]);
-			release(DATA);
-			await done;
+			addWidget(a, "direct");
 			stop();
 			const widgetId = apply.mock.calls[0][0].widget.id;
 			expect(seen).toEqual([{ kind: "widget-added", via: "direct", widgetId }]);
-		});
-
-		it("another type's Add proceeds while one waits", async () => {
-			const { a, apply } = appOn("d1");
-			const first = addWidget(a, "slow");
-			expect(addWidget(a, chartType.type)).toBeUndefined();
-			expect(apply).toHaveBeenCalledOnce();
-			expect(apply.mock.calls[0][0]).toMatchObject({ widget: { type: chartType.type } });
-			release(DATA);
-			await first;
-			expect(apply).toHaveBeenCalledTimes(2);
 		});
 	});
 
