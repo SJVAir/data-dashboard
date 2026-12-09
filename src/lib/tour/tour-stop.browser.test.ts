@@ -417,20 +417,33 @@ for (const theme of ["light", "dark"] as const) {
 	});
 }
 
-test("Show me, Try again and Resume are light; Not now is a ghost", async () => {
+test("each stop has one light primary action; the rest are ghosts", async () => {
 	const screen = await render(StopHarness, {
 		props: { stop: { ...explaining, buttons: "chapter2-offer" } }
 	});
 	await settled();
 	const bg = (name: string) =>
 		getComputedStyle(page.getByRole("button", { name }).element()).backgroundColor;
-	expect(bg("Show me")).toBe(token("--primary-foreground"));
-	expect(bg("Not now")).toBe("rgba(0, 0, 0, 0)");
+	const light = token("--primary-foreground");
+	const ghost = "rgba(0, 0, 0, 0)";
+	/** The stop's buttons that are light (there's exactly one). */
+	const lights = () =>
+		[...stopEl()!.querySelectorAll("button")].filter(
+			(b) => getComputedStyle(b).backgroundColor === light
+		);
+	expect(bg("Show me")).toBe(light);
+	expect(bg("Not now")).toBe(ghost);
+	expect(bg("End tour")).toBe(ghost);
+	expect(lights()).toHaveLength(1);
 	await screen.rerender({ stop: { ...explaining, buttons: "direct-added" } });
-	expect(bg("Try again")).toBe(token("--primary-foreground"));
+	expect(bg("Done")).toBe(light);
+	expect(bg("Try again")).toBe(ghost);
+	expect(lights()).toHaveLength(1);
 	await screen.rerender({ stop: explaining, status: "paused" });
 	await expect.element(page.getByRole("button", { name: "Resume" })).toBeVisible();
-	expect(bg("Resume")).toBe(token("--primary-foreground"));
+	expect(bg("Resume")).toBe(light);
+	expect(bg("End tour")).toBe(ghost);
+	expect(lights()).toHaveLength(1);
 });
 
 for (const [theme, width, height] of [

@@ -14,6 +14,9 @@ describe("cn with the project's custom utilities", () => {
 		expect(cn("shadow-card", "shadow-lg")).toBe("shadow-lg");
 		expect(cn("shadow-lg", "shadow-card")).toBe("shadow-card");
 	});
+	it("treats shadow-lifted as a shadow (the tour's surface over the popover's)", () => {
+		expect(cn("shadow-card", "shadow-lifted")).toBe("shadow-lifted");
+	});
 	it("treats duration-fast and duration-base as durations", () => {
 		expect(cn("duration-fast", "duration-base")).toBe("duration-base");
 		expect(cn("duration-200", "duration-fast")).toBe("duration-fast");

@@ -12,7 +12,7 @@
 	import { m } from "$lib/paraglide/messages.js";
 	import NoteBlocks from "$lib/widgets/notes/NoteBlocks.svelte";
 	import type { Stop, TourStatus } from "./engine";
-	import { TOUR_GHOST, TOUR_LIGHT, TOUR_SURFACE } from "./brand";
+	import { TOUR_GHOST as ghost, TOUR_LIGHT as light, TOUR_SURFACE } from "./brand";
 	import { plainText } from "./plain-text";
 	import TourBadge from "./TourBadge.svelte";
 
@@ -138,9 +138,8 @@
 	});
 
 	const keep = (event: Event) => event.preventDefault();
-	/** Back, End tour, Not now: ghosts on the fill. Next, Done, Resume, Show me, Try again: light. */
-	const ghost = TOUR_GHOST;
-	const light = TOUR_LIGHT;
+	// One primary action per stop, light (Next, Done, Resume, Show me); the rest (Back, End tour,
+	// Not now, Try again) are ghosts on the fill.
 </script>
 
 {#snippet content()}
@@ -179,7 +178,9 @@
 			<Button variant="ghost" size="sm" class={ghost} onclick={onnotnow}>{m.tour_not_now()}</Button>
 			<Button size="sm" class={light} onclick={onshowme}>{m.tour_show_me()}</Button>
 		{:else if shown!.buttons === "direct-added"}
-			<Button size="sm" class={light} onclick={ontryagain}>{m.tour_try_again()}</Button>
+			<Button variant="ghost" size="sm" class={ghost} onclick={ontryagain}>
+				{m.tour_try_again()}
+			</Button>
 			<Button size="sm" class={light} onclick={onnext}>{m.tour_done()}</Button>
 		{:else}
 			{#if back}
