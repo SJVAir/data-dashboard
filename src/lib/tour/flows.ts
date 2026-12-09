@@ -39,7 +39,7 @@ const help = (id: string, route: RouteKind, buttons: Stop["buttons"]): StepDef =
 	buttons
 });
 
-/** The Data Portal's own stops, shared by chapter 2 and the portal's first-visit flow. */
+/** The Data Portal's own stops (the preview first), shared by chapter 2 and the portal's first-visit flow. */
 const PORTAL_STOPS: StepDef[] = [
 	{
 		id: "c2-portal",
@@ -47,6 +47,15 @@ const PORTAL_STOPS: StepDef[] = [
 		target: "portal-heading",
 		title: () => m.tour_portal_title(),
 		body: () => m.tour_portal_body()
+	},
+	// The preview comes first, so people meet it before they change anything (the user,
+	// 2026-12-08).
+	{
+		id: "c2-preview",
+		route: "portal",
+		target: "portal-preview",
+		title: () => m.tour_preview_title(),
+		body: () => m.tour_preview_body()
 	},
 	{
 		id: "c2-when",
@@ -71,13 +80,6 @@ const PORTAL_STOPS: StepDef[] = [
 		target: "portal-what",
 		title: () => m.tour_what_title(),
 		body: () => m.tour_what_body()
-	},
-	{
-		id: "c2-preview",
-		route: "portal",
-		target: "portal-preview",
-		title: () => m.tour_preview_title(),
-		body: () => m.tour_preview_body()
 	}
 ];
 

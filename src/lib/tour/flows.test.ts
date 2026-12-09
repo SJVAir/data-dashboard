@@ -99,10 +99,10 @@ describe("the flows", () => {
 		const add = walk("portal", env("portal", PORTAL));
 		expect(add.map((s) => s.id)).toEqual([
 			"c2-portal",
+			"c2-preview",
 			"c2-when",
 			"c2-where",
 			"c2-what",
-			"c2-preview",
 			"p-finish"
 		]);
 		expect(add[5]).toMatchObject({ target: "portal-add", buttons: "done", waits: false });
@@ -148,7 +148,7 @@ describe("the flows", () => {
 		const stops = walk("portal", env("portal", [...nowOnly], { portalHasWhen: false }));
 		expect(stops.map((s) => s.id)).toContain("c2-when");
 		const when = stops.find((s) => s.id === "c2-when")!;
-		expect(when).toMatchObject({ title: "When", target: "portal-where-section", step: 2 });
+		expect(when).toMatchObject({ title: "When", target: "portal-where-section", step: 3 });
 		expect(when.body).toBe(
 			"This widget always shows the latest data, so there are no dates to choose."
 		);
@@ -201,6 +201,8 @@ describe("the flows", () => {
 		tour.handle({ kind: "route", route: "portal" }, portal);
 		expect(tour.stop(portal)).toMatchObject({ id: "c2-portal", step: 3, total: 9 });
 		expect(tour.stop(portal)!.body).toContain("Data Portal");
+		tour.next(portal);
+		expect(tour.stop(portal)).toMatchObject({ id: "c2-preview", step: 4 });
 		tour.next(portal);
 		tour.next(portal);
 		expect(tour.stop(portal)!.body).toContain("Press **Change** to choose places");
@@ -258,10 +260,10 @@ describe("the flows", () => {
 		}
 		expect(seen.map((s) => s.id)).toEqual([
 			"c2-portal",
+			"c2-preview",
 			"c2-when",
 			"c2-where",
 			"c2-what",
-			"c2-preview",
 			"c2-save"
 		]);
 		const last = seen.at(-1)!;

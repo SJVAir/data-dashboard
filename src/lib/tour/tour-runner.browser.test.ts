@@ -349,7 +349,7 @@ test("a quiet end (Save changes at the last stop) leaves focus on the widget the
 		}
 	);
 	await expect.element(stop("The Data Portal"), { timeout: 5000 }).toBeVisible();
-	for (const name of ["When", "Where", "What", "Preview", "Finish"]) {
+	for (const name of ["Preview", "When", "Where", "What", "Finish"]) {
 		await next();
 		await expect.element(stop(name)).toBeVisible();
 	}

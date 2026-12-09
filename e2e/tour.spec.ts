@@ -44,6 +44,23 @@ async function next(page: Page, title: string): Promise<void> {
 	await expectStop(page, title);
 }
 
+/** The stop's target shows (at least its first 40 px) above the phone's stop sheet. */
+async function expectTargetAboveSheet(page: Page, title: string): Promise<void> {
+	const target = page.locator("[data-tour-active]").first();
+	await expect
+		.poll(
+			async () => {
+				const t = await target.boundingBox();
+				const s = await stop(page).boundingBox();
+				if (!t || !s) return false;
+				const shown = Math.min(t.y + t.height, s.y) - Math.max(t.y, 0);
+				return shown >= Math.min(t.height, 40) - 1;
+			},
+			{ message: `the "${title}" target shows above the sheet` }
+		)
+		.toBe(true);
+}
+
 async function startFromOffer(page: Page): Promise<void> {
 	await offer(page).getByRole("button", { name: "Start tour" }).click();
 	await expectStop(page, "Your dashboard");
@@ -130,10 +147,10 @@ test("chapter 1 then chapter 2 on the starter, and Undo removes the new widget",
 	await pickType(page, "Chart");
 	await expect(page.getByRole("heading", { level: 1, name: "Data Portal" })).toBeVisible();
 	await expectStop(page, "The Data Portal");
+	await next(page, "Preview");
 	await next(page, "When");
 	await next(page, "Where");
 	await next(page, "What");
-	await next(page, "Preview");
 	await next(page, "Add it");
 	await addToButton(page).click();
 	await expectStop(page, "Your new widget");
@@ -194,10 +211,10 @@ test("the Data Portal card on /data ends on Add to", async ({ page }) => {
 	await expect(offer(page, "New to the Data Portal?")).toBeVisible();
 	await offer(page, "New to the Data Portal?").getByRole("button", { name: "Take a look" }).click();
 	await expectStop(page, "The Data Portal");
+	await next(page, "Preview");
 	await next(page, "When");
 	await next(page, "Where");
 	await next(page, "What");
-	await next(page, "Preview");
 	await next(page, "Finish");
 	await expect(stop(page, "Finish")).toContainText("Add to");
 	await expect(addToButton(page)).toHaveAttribute("data-tour-active", "");
@@ -212,10 +229,10 @@ test("the Data Portal opened on a widget ends on Save", async ({ page }) => {
 	await expect(page.getByRole("heading", { level: 1, name: "Data Portal" })).toBeVisible();
 	await offer(page, "New to the Data Portal?").getByRole("button", { name: "Take a look" }).click();
 	await expectStop(page, "The Data Portal");
+	await next(page, "Preview");
 	await next(page, "When");
 	await next(page, "Where");
 	await next(page, "What");
-	await next(page, "Preview");
 	await next(page, "Finish");
 	await expect(stop(page, "Finish")).toContainText("Save changes");
 });
@@ -368,10 +385,12 @@ test.describe("phone", () => {
 		await pickType(page, "Chart");
 		await expect(page.getByRole("heading", { level: 1, name: "Data Portal" })).toBeVisible();
 		await expectStop(page, "The Data Portal");
-		await next(page, "When");
-		await next(page, "Where");
-		await next(page, "What");
-		await next(page, "Preview");
+		// The preview comes right after the intro: below the stacked columns on a phone, it's
+		// scrolled up into view, then When is scrolled back to, each clear of the sheet.
+		for (const title of ["Preview", "When", "Where", "What"]) {
+			await next(page, title);
+			await expectTargetAboveSheet(page, title);
+		}
 		await next(page, "Add it");
 		await expect
 			.poll(async () => {

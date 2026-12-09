@@ -93,7 +93,9 @@
 
 	// Scrolls the target into view once per stop. On a phone it goes above the sheet: the sheet's
 	// height is the target's scroll margin while it scrolls, and a spacer as tall as the sheet ends
-	// the page, so a target at the very bottom can still scroll clear of it.
+	// the page, so a target at the very bottom can still scroll clear of it. A target in a bar stuck
+	// to the bottom of the screen (the Data Portal's action bar) sits under the sheet wherever the
+	// page is, except at its end, above the spacer: the page scrolls to its end for it.
 	let sheetHeight = $state(0);
 	let scrolledFor: string | null = untrack(() => (restored ? key : null));
 	$effect(() => {
@@ -110,12 +112,29 @@
 				el.scrollIntoView({ block: "nearest", behavior });
 				return;
 			}
+			if (stuckToBottom(el)) {
+				window.scrollTo({ top: document.documentElement.scrollHeight, behavior });
+				return;
+			}
 			const margin = el.style.scrollMarginBottom;
 			el.style.scrollMarginBottom = `${height}px`;
 			el.scrollIntoView({ block: "center", behavior });
 			el.style.scrollMarginBottom = margin;
 		});
 	});
+
+	/**
+	 * Whether the element, or a container of it, is sticky or fixed to the bottom of the screen
+	 * (scrolling won't lift it above the sheet). A top bar stuck to the top shows anyway.
+	 */
+	function stuckToBottom(el: HTMLElement): boolean {
+		for (let at: HTMLElement | null = el; at; at = at.parentElement) {
+			const style = getComputedStyle(at);
+			const pinned = style.position === "sticky" || style.position === "fixed";
+			if (pinned && style.bottom !== "auto") return true;
+		}
+		return false;
+	}
 
 	// Focus once per stop: an explaining stop focuses its heading; a describing stop focuses the
 	// target (unless focus is already in it) and is announced once.
