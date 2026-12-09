@@ -5,10 +5,12 @@ afterEach(() => {
 	document.body.replaceChildren();
 });
 
-/** Builds `html` in the page and returns the element marked `#t`. */
+/** Replaces the page with `html` and returns its one element marked `#t`. */
 function target(html: string): HTMLElement {
-	document.body.insertAdjacentHTML("beforeend", html);
-	return document.getElementById("t")!;
+	document.body.innerHTML = html;
+	const found = document.querySelectorAll<HTMLElement>("#t");
+	expect(found).toHaveLength(1);
+	return found[0];
 }
 
 test("a target in a bar marked pinned to the bottom", () => {
