@@ -373,10 +373,15 @@ for (const [label, width, height, status] of looks) {
 	});
 }
 
-test("the pointer arrow matches the fill", async () => {
+test("the pointer arrow matches the edge it touches", async () => {
 	await render(StopHarness, { props: { stop: explaining } });
 	await settled();
+	// Below its target, the arrow sits on the top highlight edge.
+	expect(stopEl()!.getAttribute("data-side")).toBe("bottom");
 	const arrow = stopEl()!.querySelector<SVGElement>("[data-arrow]")!;
+	expect(getComputedStyle(arrow).color).toBe(token("--highlight"));
+	// On any other side it touches the fill.
+	stopEl()!.setAttribute("data-side", "top");
 	expect(getComputedStyle(arrow).color).toBe(token("--primary"));
 });
 

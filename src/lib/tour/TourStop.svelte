@@ -226,7 +226,9 @@ layer only defers to any other menu or dialog, so they take Escape first). -->
 			class="{TOUR_SURFACE} w-80 motion-reduce:animate-none"
 		>
 			{@render content()}
-			<PopoverPrimitive.Arrow class="text-primary" />
+			<!-- The arrow takes the colour of the edge it touches: below its target that's the top
+			highlight edge; on other sides, the fill. -->
+			<PopoverPrimitive.Arrow class="text-primary in-data-[side=bottom]:text-highlight" />
 		</Popover.Content>
 	</Popover.Root>
 {/if}
