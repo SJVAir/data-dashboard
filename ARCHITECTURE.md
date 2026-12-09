@@ -167,7 +167,12 @@ answers two needs: people feel **safe to try things**, and they can **find the b
   person to press the real buttons and follows them from the dashboard into the Data Portal and
   back to the new widget. A viewer flow runs on share links, and a Data Portal flow (Next/Back
   stops, nothing to press) runs from the portal's own card. A stop whose target isn't on screen is
-  skipped, and the step count counts only the stops shown. Steps are data (`src/lib/tour/flows.ts`);
+  skipped, and the step count counts only the stops shown. **The When stop always shows** (the
+  user, 2026-12-08, so chapter 2's count never changes mid-tour): for a type without a range it
+  points at the Where section and says the widget always shows the latest data. **No stop shows
+  a Next that can't move:** Next or Done follows whether a later stop applies (a target that
+  hasn't rendered yet keeps Next, which waits); when chapter 2 resumes in a Data Portal opened on
+  a widget, it ends on **Save changes** with **Done** (found by the user, 2026-12-08). Steps are data (`src/lib/tour/flows.ts`);
   one engine (`engine.ts`) runs every flow, and `TourRunner` follows the person.
 - **Hooks, not selectors on text.** Each target is a `data-tour="…"` attribute on the real control
   (`targets.ts`); the widget a chapter 2 add produced is `data-tour-widget`. A browser test checks
@@ -186,11 +191,17 @@ answers two needs: people feel **safe to try things**, and they can **find the b
   up. Once shown it stays for a toast (toasts stack above it) and hides only for a dialog or
   fullscreen. It never covers the controls beneath it: on wide screens it sits above a pinned bar
   (the Data Portal's actions, via `toastClearance`); on phones the bar sticks above the sheet, and
-  a spacer lets the page's end (the starter's **Add widget**) scroll clear of it. **No thanks**, the close button, finishing chapter 1 and ending the tour all answer
-  it; **ignored, it stops after 3 visits** (a visit is a page load that showed it). The dashboard
+  a spacer lets the page's end (the starter's **Add widget**) scroll clear of it. **No thanks**,
+  the close button, finishing chapter 1 and ending the tour all answer it; **ignored, it stops after 3 visits** (a visit is a page load that showed it). The dashboard
   card's buttons are **No thanks** and **Start tour**; the Data Portal's own card says **Take a
   look**. After **Make a copy** from a share link, a copy card offers chapter 2 unless it was done.
   Reaching chapter 2's portal stops marks the Data Portal offer answered.
+- **The cards don't look like widgets** (the user, 2026-12-08, from real-app mock-ups: the first
+  card "blended in"). They're filled with the brand colour (`primary`), with a highlight edge on
+  top, a compass icon badge (its own colour pair in dark mode, checked by `contrast.test.ts`), a
+  light **Start tour** and the lifted shadow. **No thanks** or ✕ rings the Help (?) button once
+  (about 2 s, no animation under reduced motion) and announces "You can take the tour any time
+  from Help.", so people see where the tour lives later.
 - **"Seen" is per device, not per space.** `platform.tour` (`TourFlags`: three offers with
   `answered` and `shown` 0–3, and `chapter2Done`) is a small synchronous setting beside
   `DisplayPreferences`; the web version is one `localStorage` key (`sjvair-workspace:tour`),
@@ -209,7 +220,9 @@ answers two needs: people feel **safe to try things**, and they can **find the b
   focused); Escape on another control is that control's. An open menu or dialog takes the first
   Escape; a **fullscreen widget takes the first Escape too** (the tour waits while one is open),
   and the next Escape from the stop ends the tour. Ending returns focus to the current target (or
-  the first control in it), else to where it was when the tour started, else Help.
+  the first control in it), else to where it was when the tour started, else Help. **A tour that
+  ends by itself** (after Save changes, Make a copy, an add, or leaving a Done stop's page)
+  **leaves focus where the app put it**, unless focus was in the stop or lost.
 - **Accessibility.** Each stop is a non-modal `role="dialog"` named by its heading, with "Step N
   of M". An explaining stop focuses its heading; a waiting stop (and the new widget's stop, whose
   widget the add flow already focused) leaves focus on the target, attaches the text as its
@@ -233,7 +246,7 @@ answers two needs: people feel **safe to try things**, and they can **find the b
   filters 14 questions in three groups (a question and its steps are searched), each a disclosure
   with numbered steps naming the real buttons, and "Add a widget" ends with **Show me**.
 - **Size.** The offer check, Help items and `tourState` are in the initial chunk; the engine, the
-  runner, the cards and the list with its messages are lazy. The initial bundle is 220.6 KB
+  runner, the cards and the list with its messages are lazy. The initial bundle is 221.3 KB
   compressed (budget 250 KB). Lighthouse on the starter (the E2E fakes, mobile preset) is within
   noise of the build before the tour: see `docs/reference/lighthouse-2026-11-23.md` and the
   "startup chain" entry in `DEFERRED.md`.
