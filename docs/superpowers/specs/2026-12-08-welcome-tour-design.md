@@ -191,15 +191,17 @@ no Next button.
    type, so a later direct type needs no new copy. _My call (builder check)._
 3. **The Data Portal** — target: the Data Portal heading. "This is the Data Portal. It's
    already filled in, and the preview shows what you'll get."
-4. **When** — target: the When section. **It always shows** (the user, 2026-12-08, so the step
+4. **Preview** — target: the preview (right after the intro, before any choice changes, the user,
+   2026-12-08, so people know where to look as they change things). On a phone (stacked columns)
+   it's scrolled into view.
+5. **When** — target: the When section. **It always shows** (the user, 2026-12-08, so the step
    count never changes mid-tour: "Step 1 of 8" becoming "Step 4 of 9" was confusing). For a
    type without a range (Current conditions, "Can we go outside?", the Forecast), it points at
    the top of the left column and says "This widget always shows the latest data, so there are
    no dates to choose." The Data Portal's own look follows the same rule.
-5. **Where** — target: the Where section's **Change**.
-6. **What** — target: the What sections. "Pick what data to show. Greyed-out choices say why
+6. **Where** — target: the Where section's **Change**.
+7. **What** — target: the What sections. "Pick what data to show. Greyed-out choices say why
    they can't be picked."
-7. **Preview** — target: the preview. On a phone (stacked columns) it's scrolled into view.
 8. ▸ **Add** — target: the action bar's **Add to {name}** button. "Happy with it? Press **Add
    to {name}**." The **Download CSV** sentence is shown only when the bar shows that button
    (types with `downloadable: false`, like the Map, have none). If the person uses the split
@@ -215,11 +217,11 @@ no Next button.
    its ⋯ menu changes it later." **Done**. The tour doesn't take focus here: it describes the
    already-focused widget the way a waiting stop does. _My call._
 
-The Data Portal's own first-visit card runs stops 3–7 and a non-waiting last stop on whichever
-button the action bar shows: **Add to {name}**, or **Save** when it was opened on a widget
-("Open in Data Portal"), plus **Download CSV** only when shown. All are Next/Back steps.
-Reaching the Data Portal stops in chapter 2 marks the Data Portal offer answered, so nobody
-who has just done chapter 2 is offered the same stops again. _My call._
+The Data Portal's own first-visit card runs stops 3–7 (in the same order) and a non-waiting last
+stop on whichever button the action bar shows: **Add to {name}**, or **Save** when it was opened on
+a widget ("Open in Data Portal"), plus **Download CSV** only when shown. All are Next/Back steps.
+Reaching the Data Portal stops in chapter 2 marks the Data Portal offer answered, so nobody who has
+just done chapter 2 is offered the same stops again. _My call._
 
 ## The Map goes through the Data Portal
 
