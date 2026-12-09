@@ -113,7 +113,10 @@ the widgets' own job); a tour of Analysis (Release 3).
   **No thanks** and ✕ use the foreground colour. It has the lifted shadow, not the widgets'
   card shadow. In dark mode the badge gets its own colour pair that passes the contrast test
   (light blue on light blue was too faint in the mock-up). The Data Portal and copy cards look
-  the same.
+  the same, and so do **the tour's steps** (the user, 2026-12-08): each stop's popover, phone
+  sheet and paused state has the same fill, edge, badge and shadow, with the primary action
+  (Next, Done, Resume, Show me, Try again) as the light button. The target's highlight ring is
+  unchanged.
 - **No thanks and ✕ ring the Help (?) button once** (the user, 2026-12-08), so the person sees
   where the tour lives later: a highlight-colour ring around the button for about 2 s that
   fades out; under reduced motion it shows for the 2 s without animating. It never repeats.

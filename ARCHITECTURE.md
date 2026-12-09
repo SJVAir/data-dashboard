@@ -201,8 +201,10 @@ answers two needs: people feel **safe to try things**, and they can **find the b
   card "blended in"). They're filled with the brand colour (`primary`), with a highlight edge on
   top, a compass icon badge (its own colour pair in dark mode, checked by `contrast.test.ts`), a
   light **Start tour** and the lifted shadow. **No thanks** or ✕ rings the Help (?) button once
-  (about 2 s, no animation under reduced motion) and announces "You can take the tour any time
-  from Help.", so people see where the tour lives later.
+  (about 2 s, no animation under reduced motion) and announces "You can take the tour any time from
+  Help.", so people see where the tour lives later. The tour's steps share the look (the user,
+  2026-12-08): each stop's popover, phone sheet and paused state has the same fill, edge and badge,
+  with its primary action as the light button.
 - **"Seen" is per device, not per space.** `platform.tour` (`TourFlags`: three offers with
   `answered` and `shown` 0–3, and `chapter2Done`) is a small synchronous setting beside
   `DisplayPreferences`; the web version is one `localStorage` key (`sjvair-workspace:tour`),
