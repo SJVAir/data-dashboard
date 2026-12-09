@@ -163,16 +163,16 @@ answers two needs: people feel **safe to try things**, and they can **find the b
 
 - **One tour in two chapters, started only from an offer.** Chapter 1 ("Getting around") has up to
   five stops on the dashboard (the picker, Change place, a widget's menu, Undo, Help) and ends by
-  offering chapter 2 (**Show me** / **Not now**). Chapter 2 ("Adding a widget") waits for the
-  person to press the real buttons and follows them from the dashboard into the Data Portal and
-  back to the new widget. A viewer flow runs on share links, and a Data Portal flow (Next/Back
-  stops, nothing to press) runs from the portal's own card. A stop whose target isn't on screen is
-  skipped, and the step count counts only the stops shown. **The When stop always shows** (the
-  user, 2026-12-08, so chapter 2's count never changes mid-tour): for a type without a range it
-  points at the Where section and says the widget always shows the latest data. **No stop shows
-  a Next that can't move:** Next or Done follows whether a later stop applies (a target that
-  hasn't rendered yet keeps Next, which waits); when chapter 2 resumes in a Data Portal opened on
-  a widget, it ends on **Save changes** with **Done** (found by the user, 2026-12-08). Steps are data (`src/lib/tour/flows.ts`);
+  offering chapter 2 (**Show me** / **Not now**). Chapter 2 ("Adding a widget") waits for the person
+  to press the real buttons and follows them from the dashboard into the Data Portal and back to the
+  new widget. A viewer flow runs on share links, and a Data Portal flow (Next/Back stops, nothing to
+  press) runs from the portal's own card. A stop whose target isn't on screen is skipped, and the
+  step count counts only the stops shown. **The When stop always shows** (the user, 2026-12-08, so
+  chapter 2's count never changes mid-tour): for a type without a range it points at the Where
+  section and says the widget always shows the latest data. **No stop shows a Next that can't
+  move:** Next or Done follows whether a later stop applies (a target that hasn't rendered yet keeps
+  Next, which waits); when chapter 2 resumes in a Data Portal opened on a widget, it ends on **Save
+  changes** with **Done** (found by the user, 2026-12-08). Steps are data (`src/lib/tour/flows.ts`);
   one engine (`engine.ts`) runs every flow, and `TourRunner` follows the person.
 - **Hooks, not selectors on text.** Each target is a `data-tour="…"` attribute on the real control
   (`targets.ts`); the widget a chapter 2 add produced is `data-tour-widget`. A browser test checks
@@ -185,17 +185,18 @@ answers two needs: people feel **safe to try things**, and they can **find the b
   overlay would read as modal). No tour library: driver.js was passed over (its popovers aren't
   accessible as shipped), Shepherd and Intro.js are AGPL.
 - **Offer cards, never by themselves.** A small `position: fixed` region card (bottom-right, a sheet
-  on phones) shows after the grid's first frame and idle, so the welcome Note's LCP is untouched.
-  It doesn't take focus, is announced once per page load that shows it (it isn't announced again
-  after hiding for a dialog or fullscreen), and waits while a toast, dialog or fullscreen widget is
-  up. Once shown it stays for a toast (toasts stack above it) and hides only for a dialog or
-  fullscreen. It never covers the controls beneath it: on wide screens it sits above a pinned bar
-  (the Data Portal's actions, via `toastClearance`); on phones the bar sticks above the sheet, and
-  a spacer lets the page's end (the starter's **Add widget**) scroll clear of it. **No thanks**,
-  the close button, finishing chapter 1 and ending the tour all answer it; **ignored, it stops after 3 visits** (a visit is a page load that showed it). The dashboard
-  card's buttons are **No thanks** and **Start tour**; the Data Portal's own card says **Take a
-  look**. After **Make a copy** from a share link, a copy card offers chapter 2 unless it was done.
-  Reaching chapter 2's portal stops marks the Data Portal offer answered.
+  on phones) shows after the grid's first frame and idle, so the welcome Note's LCP is untouched. It
+  doesn't take focus, is announced once per page load that shows it (it isn't announced again after
+  hiding for a dialog or fullscreen), and waits while a toast, dialog or fullscreen widget is up.
+  Once shown it stays for a toast (toasts stack above it) and hides only for a dialog or fullscreen.
+  It never covers the controls beneath it: on wide screens it sits above a pinned bar (the Data
+  Portal's actions, via `toastClearance`); on phones the bar sticks above the sheet, and a spacer
+  lets the page's end (the starter's **Add widget**) scroll clear of it. **No thanks**, the close
+  button, finishing chapter 1 and ending the tour all answer it; **ignored, it stops after 3
+  visits** (a visit is a page load that showed it). The dashboard card's buttons are **No thanks**
+  and **Start tour**; the Data Portal's own card says **Take a look**. After **Make a copy** from a
+  share link, a copy card offers chapter 2 unless it was done. Reaching chapter 2's portal stops
+  marks the Data Portal offer answered.
 - **The cards don't look like widgets** (the user, 2026-12-08, from real-app mock-ups: the first
   card "blended in"). They're filled with the brand colour (`primary`), with a highlight edge on
   top, a compass icon badge (its own colour pair in dark mode, checked by `contrast.test.ts`), a
