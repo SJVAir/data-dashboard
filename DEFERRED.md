@@ -7,6 +7,9 @@ instead of keeping their own deferred lists.
 
 Each entry records **why** it was deferred and **what should trigger revisiting it**.
 
+**map-sdk's own deferred work is in [map-sdk's `DEFERRED.md`](https://github.com/SJVAir/map-sdk/blob/main/DEFERRED.md)** (moved there
+2026-12-14, map-sdk #45). Add new map-sdk items there, not here.
+
 ---
 
 ## Platform & infrastructure
@@ -1304,35 +1307,6 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   the list settles). Why: minor next to the rest of the picker; each is a small change. **Revisit
   on** a screen-reader or usability report about Browse, or with the accessibility audit.
 
-- **Map views and shapes across the antimeridian.** _Deferred 2026-11-08 (map-sdk in-view
-  shapes fix, `docs/superpowers/specs/2026-11-08-in-view-shapes-design.md`)._ map-sdk's
-  in-view test (the feature list, the view summary, and the focus and hover tooltip anchors)
-  treats lng/lat as flat, so bounds or shapes that cross 180° are measured wrong. Points had
-  the same limit before the fix. Every SJVAir map shows the San Joaquin Valley, far from the
-  date line. **Revisit when** a host map can pan across the date line (a world or Pacific
-  view): split bounds and shapes at 180° before testing.
-
-- **Polygons with fewer than 3 points in the in-view test.** _Deferred 2026-11-08 (map-sdk
-  [#18](https://github.com/SJVAir/map-sdk/pull/18) review)._ map-sdk never counts a polygon ring
-  with fewer than 3 points as in view, even with a vertex on screen. Valid GeoJSON rings have at
-  least 4 positions, so no SJVAir data hits it. **Revisit when** a source is found sending
-  degenerate polygons.
-
-- **`MapContext` stand-ins and the two new members.** _Deferred 2026-11-08 (map-sdk
-  [#18](https://github.com/SJVAir/map-sdk/pull/18) review)._ `MapContext` gains required
-  `focusedAnchor` and `anchorFor(item)`. Only code that writes its own `MapContext` (a test
-  double) must add them; no host does. Making them optional would make every caller handle
-  their absence. **Revisit when** a host or a test outside map-sdk implements `MapContext`.
-
-- **A faster in-view test for shapes.** _Deferred 2026-11-08 (map-sdk
-  [#18](https://github.com/SJVAir/map-sdk/pull/18) review)._ map-sdk's `inView` could skip the
-  exact test when a shape's label point or whole bbox is inside the view. The bbox pre-check
-  already rejects most shapes, and no slowdown has been measured. **Revisit when** moving the map
-  with many detailed shapes (all counties, a big plume day) is measurably slow.
-  _Measured 2026-11-16 (map-sdk `0.1.0-beta.17`, session `map-sdk-d9`):_ 2500 sections in view
-  cost 0.70 ms median (1.60 ms max) per move for `features()` plus the in-view test (Chromium,
-  1200×800 map), well under a frame, so this stays deferred.
-
 - **Every county on multi-county place search rows.** _Deferred 2026-11-04 (sjvair.com
   [#308](https://github.com/SJVAir/sjvair.com/pull/308), the user: "option 2 might be the better
   way to go in the long run")._ `regions/places/search/` rows carry one `county`: the county
@@ -1394,7 +1368,7 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
 - **Pollutants beyond the monitor map's `available_pollutants` on the Map widget.** _Deferred
   2026-11-11 (step 5 spec 1)._ The map takes only the monitors meta's `available_pollutants`
   (today PM2.5 and ozone). CO and other ppm-scale pollutants would read wrong, because map-sdk
-  cuts readings to whole numbers ("map-sdk milestone 2 review leftovers"), and the server
+  cuts readings to whole numbers (map-sdk's `DEFERRED.md` → "Milestone 2 review leftovers"), and the server
   doesn't list them. **Revisit when** map-sdk shows readings at the metadata's precision (map-sdk
   change 8 in the spec), or the server lists more pollutants.
 - **Comparing two datasets** (two time windows side by side, each lined up). _Deferred
@@ -1527,95 +1501,6 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   rerun (the user's call: the release CI had passed). **Why deferred:** one failure, same code passed.
   **Revisit if** it fails again in WebKit CI; check the spec parks the pointer and waits for the toolbar's
   frame.
-- **iOS Safari: tap detection in `@sjvair/map-sdk` `0.1.0-beta.24` is unchecked on a real iPhone.**
-  _Found 2026-11-25 (map-sdk #41, `map-sdk-20`)._ The tap flag reads the press, because iOS 18.2+
-  reports a tap's click as a mouse click (WebKit bug 282988), and a mouse move within 4 px and 1 s
-  of a tap counts as part of it (iOS's stray mouse events). Tested only in Chromium's touch
-  emulation, the Android emulator and the iOS simulator (the user's iOS test of mobile 5.0 on
-  `5.0.0-beta.6`, 2026-11-25, iPhone 17 Pro simulator, iOS 26.5; the simulator turns clicks into
-  touches, so it only partly covers a real finger). **Why deferred:** no real iPhone is available
-  (the user, 2026-11-25). **Revisit at** the private preview if a tester has an iPhone, or on any
-  iPhone report after launch: tapping a monitor or an EV station leaves no hover card, a tap
-  elsewhere closes the station popup, and a desktop-style click isn't mistaken for a tap. Also unverified: Safari's `pointerType` for `element.click()` and VoiceOver activation (map-sdk treats `""` as never a tap).
-- **map-sdk: "MapTiler Cloud API key is not set" console warning (found 2026-11-09).** Every map open logs it, because
-  map-sdk deliberately puts the key on each request (`maptilerKeyTransform` in `src/lib/view/create-gl-map.ts`) rather
-  than on `@maptiler/sdk`'s global `config.apiKey`, so two maps with different keys don't clash. Maps work. **Why
-  deferred:** console noise only, and the design is intended. **Revisit:** if a map-sdk feature starts relying on the
-  global config, or after launch (before map-sdk 1.1), to silence the warning. _(Retargeted 2026-11-25, the user: map-sdk ships as `1.0.0` at launch, and this isn't a go-live blocker.)_
-
-- **map-sdk: Tab order to a click-pinned card.** _Deferred 2026-11-11 (map-sdk part 1, pinned
-  card, final review; [map-sdk #23](https://github.com/SJVAir/map-sdk/pull/23))._ After a mouse
-  click pins the card, Tab reaches the zoom controls and the List button before the card. Nothing
-  announces how to reach it. From the feature list, Tab reaches it next. Why: non-modal and AA as
-  it is. **Revisit on** an accessibility pass of the map or a screen-reader report.
-- **map-sdk: the pinned card covers what's under it.** _Deferred 2026-11-11 (map-sdk part 1,
-  final review)._ The card (z-index 3, taking the pointer) can sit over list rows and controls and
-  takes wheel zoom over itself. Closing it with focus inside can leave `tabindex="-1"` on the map
-  root. Why: that's what a pinned card does, and both are harmless. Part 5's toolbar (`0.1.0-beta.13`)
-  sits above the card (its dropdowns and narrow panel), so the card no longer covers it. **Revisit**
-  on an accessibility pass of the map, or if users report the card in the way.
-- **map-sdk: a fire group pinned below zoom 10 stays pinned past it.** _Deferred 2026-11-11
-  (map-sdk part 1, final review)._ HMS fire draws groups below zoom 10 and hotspots from it. A
-  group's card pinned before zooming in stays after its layer stops drawing, until the next click
-  elsewhere or Esc. **Revisit when** the HMS fire preset is next changed.
-- **map-sdk: `MapContext`'s new members break hand-written fakes.** _Deferred 2026-11-11
-  (map-sdk parts 1–2, final reviews)._ `pinned`, `unpin`, `setCardEnabled`, `togglePick`,
-  `getPickWith`, `notice` and `clearNotice` are required members. A host test that builds a fake
-  `MapContext` by hand gets a type error. Why: expected in a beta. **Revisit if** a host reports
-  it, or before 1.0 (make internal members optional or move them off the public interface).
-- **map-sdk: no warning for `pickWith: "modifier"` without the card.** _Deferred 2026-11-11
-  (map-sdk part 2, final review; [map-sdk #25](https://github.com/SJVAir/map-sdk/pull/25))._ With
-  the card off, a plain click in modifier mode only fires `featureclick`, so nothing visible
-  happens. The README says to use them together. **Revisit if** a host gets caught by it (a dev-only
-  `console.warn` on the first such click).
-- **map-sdk: Shift-click does nothing on `pickWith: "click"` maps.** _Deferred 2026-11-11 (map-sdk
-  part 2)._ MapLibre's box zoom takes every Shift press and suppresses the click. map-sdk turns a
-  Shift release in place into a pick for `"modifier"` plugins only, so other maps (monitor-map)
-  behave as before, and their documented "Shift-click adds" in `"multiple"` mode has never worked
-  there. Cmd/Ctrl-click and a touch tap still add. **Revisit if** a host wants Shift-click in the
-  default mode (extend the box-zoom pick to `"click"` plugins).
-- **map-sdk: no schools store (`createSchoolsStore`).** _Deferred 2026-11-12 (the user, map-sdk
-  part 4)._ The spec's section 4 called for a store in `./stores` on `getPesticideLocations`, with a
-  region mode and a follow-the-view mode. Why: the dashboard loads its own data and passes plain
-  `DataSource`s, and no other host (monitor-map 5.0, mobile) draws schools. The schools preset
-  documents the feature properties a host supplies. **Revisit if** monitor-map, mobile, or another
-  host wants schools without its own data layer. Checked against `@sjvair/map-sdk`
-  `0.1.0-beta.22` in spec 7c; still true: 7c builds the schools data on the dashboard side
-  (`src/lib/widgets/map/data/`), so this item stays for other hosts.
-- **map-sdk: a focus point under a school, edge cases.** _Deferred 2026-11-12 (map-sdk part 4,
-  reviews)._ The focus row is left out only while the school's badge is drawn at exactly the focus
-  point's coordinates: a camera on a world copy (longitude past ±180), focus coordinates that lost
-  digits (a URL, `toFixed`), or a basemap/theme switch (until the map settles) bring the row back.
-  The view summary may still count the place twice right after a bubble splits, until the next
-  move. Why: the dashboard takes the focus point from the school feature itself, at SJV zooms.
-  Checked against `@sjvair/map-sdk` `0.1.0-beta.22` in spec 7c; still true: the dashboard's
-  focus school takes the site's own coordinates (equal on three local sites), and a visual check
-  showed one badge with the ring. **Revisit if** the place shows twice in practice.
-- **map-sdk: schools' count bubbles, small gaps.** _Deferred 2026-11-12 (map-sdk part 4, final
-  review)._ A type a newer server adds is drawn (no filter) and counted in a bubble's number but has
-  no line in the bubble's tooltip; and `drawnAt` keeps every focus point it was asked about until
-  teardown, re-checking each when the map settles. Why: three known types today, one focus point
-  per tile. Also, a points plugin's `drawnAt` doesn't guard against a point layer missing from the
-  style (unreachable today: teardown runs before every style change). **Revisit when** the server
-  adds a location type, or a host moves the focus point often. Checked against `@sjvair/map-sdk`
-  `0.1.0-beta.22` in spec 7c; still true.
-- **map-sdk: the focus area's wash at the poles and the date line.** _Deferred 2026-11-11 (map-sdk
-  part 3; seen in the globe screenshots)._ The wash's world polygon stops at ±85°, so on the globe
-  the polar caps stay unwashed, and a faint seam shows along the antimeridian when zoomed far out.
-  Why: neither is visible at the SJV zooms the dashboard uses. **Revisit if** a host shows a focus
-  area zoomed out to the whole globe.
-- **map-sdk: focus-area geometry checks are shallow.** _Deferred 2026-11-11 (map-sdk part 3, final
-  review)._ `focusAreaPlugin` checks the geometry type and a Point's coordinates, not each polygon
-  position: bad positions fail in MapLibre's worker, not with a clear error. Its winding test
-  assumes closed rings (GeoJSON requires them), so an unclosed ring could leave the area washed
-  too. Overlapping or nested MultiPolygon parts punch overlapping holes, which may draw oddly.
-  Why: sjvair.com's GeoJSON is valid and its region parts don't overlap. **Revisit if** a host
-  passes hand-made or third-party shapes.
-- **map-sdk: the focus point's list row has no "place" cue.** _Deferred 2026-11-11 (map-sdk part 3,
-  final review)._ Its row and accessible name are the label alone ("Lincoln Elementary"), among the
-  monitors, so a screen-reader user can't tell it isn't a monitor. Why: the user chose the label
-  alone (no reading, no "No level"). **Revisit on** an accessibility pass of the map, or with part 5
-  if the list gets per-layer groups.
 
 - **One figure per place for a whole range ("where was it worst over the period").**
   _Deferred 2026-11-15 (step 5 spec 4)._ The Map shows one day at a time (the stepper), not a
@@ -2202,18 +2087,8 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   count markers), and **pesticide use is done** (spec 5b, 2026-11-17, on `shapesPlugin` and
   `shapesLens`). Most can run
   on map-sdk's general points and shapes plugins plus their metadata scale with little or no
-  preset code; rasters need the raster plugin (below). **Revisit when** a widget or analysis
+  preset code; rasters need the raster plugin (map-sdk's `DEFERRED.md`). **Revisit when** a widget or analysis
   needs one on a map.
-- **map-sdk: monitor readings round in the list but are cut off in the tooltip.** _Deferred
-  2026-11-08 (map-sdk parity defaults, [#15](https://github.com/SJVAir/map-sdk/pull/15); the
-  user chose to fix fire only)._ The monitor tooltip cuts its reading to a whole number, as
-  sjvair.com's map does, while the feature list and its accessible names round to the
-  metadata's precision. Near a level boundary they disagree: a PM2.5 reading of 9.06 shows "9"
-  in the box but "9.1 µg/m³, Good" in the list, and Moderate starts at 9.1. Fire values now use
-  the same cut-off in the box, list and accessible names (`pointsPlugin`'s `truncateValues`);
-  monitors were out of that work's scope. **Revisit when** monitor values or list formatting
-  are next touched, or a user reports a number that disagrees with its level: turn on
-  `truncateValues` for monitors (rows would then read "9.0").
 - **A heatmap layer over the map, of daily values.** _Deferred 2026-11-09 (step 4 spec 5
   brainstorm; the user's idea)._ What the user means by "heatmap": a map layer shading the area
   by each day's values, the way GitHub shades a day by its commits, not an hour × weekday grid
@@ -2231,14 +2106,7 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   monitor-map keeps wind as its own plugin outside map-sdk, or wind moves to an open data
   source. **Decided 2026-11-04 (the user, milestone 2 spec):** monitor-map keeps its own wind
   layer on `@maptiler/weather`; map-sdk only lets a host plugin add a custom layer in its
-  draw-order slot. See "Wind from open data" below.
-- **Wind from open data.** _Deferred 2026-11-04 (map-sdk milestone 2 spec, the user's call:
-  "option 1 for now")._ A map-sdk wind plugin on open data, e.g. NOAA GFS winds (public
-  domain) processed by the server into textures and drawn with an open-source wind layer
-  (`webgl-wind`, ISC), would let every map, the dashboard included, show wind and drop the
-  proprietary `@maptiler/weather`. It needs new server work and would look different, so it
-  isn't on the go-live path. **Revisit if** the dashboard wants wind on a map, or to drop
-  `@maptiler/weather`.
+  draw-order slot. See "Wind from open data" in map-sdk's `DEFERRED.md`.
 - **Server EV charger integration, then a map-sdk EV layer.** _Deferred 2026-11-04 (map-sdk
   milestone 2 spec, the user)._ EV chargers come straight from NREL (with a public key and a
   hardcoded ZIP list of the 8 valley counties plus Calaveras, Tuolumne, Mariposa, Mono and
@@ -2247,57 +2115,10 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   5 mountain counties), map-sdk gets an EV layer through `@sjvair/sdk`. Needs a sjvair.com
   plan first. **Revisit when** the server integrates EV chargers, or a dashboard widget wants
   them.
-- **map-sdk raster plugin.** _Deferred 2026-11-03 (map-sdk milestone 1 spec)._ The plugin
-  interface and legends allow rasters, but nothing is built. **Revisit with** TEMPO on a map,
-  or wind if it moves to an open raster source.
 - **Mapping user GeoJSON or CSV files.** _Deferred 2026-11-03 (map-sdk milestone 1 spec, the
   user's call: "prepare for it")._ map-sdk's data sources accept plain GeoJSON and a
   host-supplied scale, so only the importer and a "pick a column and colors" step are missing.
   **Revisit when** users ask to put their own data on a map.
-- **Arrow keys jumping to the nearest map feature.** _Deferred 2026-11-03 (map-sdk milestone 1
-  spec)._ Keyboard and screen-reader users reach features through map-sdk's feature list (one
-  tab stop, features in view). Spatial arrow-key navigation is tricky to get right and the
-  list covers the need. **Revisit if** keyboard users find the list too indirect.
-- **"hms-fire icon could not be loaded" warning in map-sdk's e2e tests.** _Found 2026-11-03
-  (map-sdk milestone 1 build)._ The demo's browser tests log this MapLibre warning; fires still
-  draw with their level icons, and the cause hasn't been traced (most likely the map asks for
-  the icon before the plugin has added it). **Revisit when** someone next works on the fire
-  plugin, or sooner if fire icons go missing on a map. Milestone 2 (map-sdk #4) couldn't
-  reproduce it in the Chromium e2e, a probe spec, or the browser tests; the suspect is
-  `pointsPlugin` adding icon images in `image.onload` after its layers.
-- **map-sdk milestone 2 review leftovers.** _Deferred 2026-11-04 (map-sdk #4 reviews)._ Small
-  gaps the reviews found that don't affect today's maps:
-  - A collocation site whose collocated monitor isn't in the store shows no name for it (its
-    id is available).
-  - On a map 640px or narrower, data credits arriving after the user collapsed the credits
-    re-open them, because the control is replaced. Data credits are blank today.
-  - After `dispose()` mid-load, a load-once store (HMS, collocation) stays `loading`, as the
-    monitors store does.
-  - No e2e covers fire's zoom-10 switch or the Live map's click easing (client tests cover the
-    layer zoom ranges).
-  - Readings are cut to whole numbers on every map. A ppm-scale entry type such as CO would read
-    "4" in Moderate's color.
-
-  **Revisit when** the Map widget or monitor-map 5.0 hits one of these, after launch (before map-sdk 1.1), or
-  if the dashboard shows a ppm-scale entry type. _(Retargeted 2026-11-25, the user: map-sdk ships as `1.0.0` at launch, and this isn't a go-live blocker.)_
-
-- **map-sdk List button options leftovers.** _Deferred 2026-11-05 (map-sdk #5 review)._ Edge
-  cases of the new `featureList` position and reveal that monitor-map's top-right setup and
-  ordinary map sizes don't hit:
-  - On a map under about 175px tall with the engine's controls, a top-right List button can sit
-    past the map's bottom edge (the list shrinks, the button doesn't).
-  - On a wide map, full credits plus several data credits can wrap along the whole bottom edge,
-    under a bottom-left button or a left-hand panel's bottom (only the button's own corner and
-    the far corner on its side are measured).
-  - On a short map, a bottom-corner panel can grow under the selection bar.
-  - Tab order stays engine controls → credits → List button; getting the button before the
-    credits means mounting it inside the engine's control container, which is rebuilt when
-    `active` toggles.
-  - The panel's offsets are the custom properties `--mapsdk-list-near`/`-far`; a host setting
-    those names would move it.
-
-  **Revisit when** the Map widget allows very short maps or bottom-corner lists, data credits
-  become non-blank, or after launch (before map-sdk 1.1). _(Retargeted 2026-11-25, the user: map-sdk ships as `1.0.0` at launch, and this isn't a go-live blocker.)_
 
 - **map-sdk: plugin effects added from inside a host `$effect` can stop.** _Deferred 2026-11-05
   (the user; map-sdk #7)._ **✅ Fixed 2026-11-07 ([map-sdk
@@ -2320,39 +2141,6 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   microtask, outside the caller's code (spec and plan
   `docs/superpowers/{specs,plans}/2026-11-07-plugin-setup-outside-effects*` in map-sdk). A
   host-owned effect was tried and fails the same way.
-- **map-sdk: report the Svelte root-detach bug upstream.** _Deferred 2026-11-07 (the user)._ A
-  Svelte playground repro of the bug above: two `$effect.root`s created in one `$effect`, that
-  effect re-runs, one update dirties both, then an update to the second alone never runs it. The
-  20-line client-test version exists (untracked, in
-  `map-sdk/.superpowers/c2-repro/svelte-repro/`, gitignored, with a `README.md`), plus
-  the versions (5.57.0, 5.57.3) and the lines involved
-  (`destroy_effect_children` keeps `next`; `Batch#traverse` climbs past the root). Why deferred:
-  filing on Svelte's GitHub is public and needs the user's yes. Revisit: when the user says to
-  file it, or when a Svelte release fixes it. map-sdk's microtask setup stays either way.
-- **map-sdk: a middle, icons-only toolbar layout.** _Deferred 2026-11-11 (map-sdk's options
-  toolbar spec, `docs/superpowers/specs/2026-11-11-options-toolbar-and-widget-needs-design.md` →
-  "Deferrals"; recorded here 2026-11-12)._ The shared toolbar has two layouts, wide (joined
-  dropdown buttons) and narrow (one options button and a panel), chosen by the map's width. A
-  third layout between them, showing only the group icons, is left out. Why: two layouts are
-  simpler to get right. Part 5's screenshots (2026-11-13) showed all five groups fitting on an
-  ~800px map, just over 48rem, with no wrapping. **Revisit when** a tile width shows the wide
-  layout cramped or wrapping badly (long host labels, or more groups).
-- **map-sdk: toolbar edge cases left for later.** _Deferred 2026-11-13 (map-sdk part 5 reviews,
-  [map-sdk #29](https://github.com/SJVAir/map-sdk/pull/29))._ A dropdown's height cap and side
-  are measured only when it opens (a resize while open leaves them stale); a tile with less than
-  about 12px below a trigger shows an empty dropdown; changing a group's `cluster` remounts it and
-  loses focus; pieces mounted while the narrow panel is open aren't made inert; a Reset can write
-  pollutant `"none"` when a host has no pollutants and no None row. Why: each is rare and
-  harmless. **Revisit if** a host hits one, or on an accessibility pass of the map.
-- **map-sdk: `basemap.resolve` and ids without a version.** _Deferred 2026-11-13 (map-sdk part 5
-  checkpoint review)._ A saved id is matched to its basemap by the id without `-v<n>`; an id with no
-  version at all goes to the default basemap rather than its own. MapTiler's ids all carry a
-  version today. **Revisit if** MapTiler adds unversioned style ids.
-- **map-sdk: no faint tint inside the focus area.** _Deferred 2026-11-11 (the same spec →
-  "Deferrals"; recorded here 2026-11-12)._ sjvair.com's pesticides explorer tints the inside of
-  its focus shape; map-sdk's focus area (part 3, `0.1.0-beta.11`) draws only the line, casing and
-  the fade outside. Why: a tint would sit over the data, and the line and fade suffice. **Revisit
-  if** the user wants the explorers' exact look.
 - **The BAM 1022's map label stays "BAM 1022", not "SJVAir".** _Held 2026-11-12 (the user, in
   the sjvair.com monitor-meta groups session `sjvair-com-8d`)._ The user first meant to rename the
   `bam1022` type to "SJVAir" on the server. That label is the model's `verbose_name`, which also
@@ -2369,25 +2157,6 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   averages") reads the dataset catalog's `entry_types[].units`. Two server sources that match
   today. Why: reading the scale's units needs a change in `MapWidget.svelte` beyond the pin.
   **Revisit when** the two sources ever differ, or `MapWidget` next reads the scale's units.
-- **map-sdk's demo page doesn't show the newer opt-in features.** _Deferred 2026-11-15 (the user,
-  in map-sdk `0.1.0-beta.15`'s session `map-sdk-42`, [#32](https://github.com/SJVAir/map-sdk/pull/32))._
-  Missing from the demo: regions with no figure drawn as outlines, plus the legend's "No data"
-  row; `monitorsPlugin`'s `detail` and `figureLabel`, including the cluster line; the chevron on
-  checkbox rows with children; and the narrow toolbar's search slot. Also missing since `0.1.0-beta.16`
-  ([#33](https://github.com/SJVAir/map-sdk/pull/33)): "No data" in the list row, accessible name,
-  tooltip and ViewSummary for no-figure outlines, the unfilled list swatch, and the Legend's
-  no-figure swatch on `--swatch-outline-*`. The trigger below fired with beta.16 and wasn't raised
-  then (the prompt didn't carry it); the user set the new trigger on 2026-11-15. Why: the user wants the demo
-  updated, but not in that PR. The demo isn't shipped, so the package is unaffected. `0.1.0-beta.22` (map-sdk #39) shows its own new options in the demo, and the older ones listed stay missing. **Revisit when** the user asks, or after launch (before map-sdk 1.1). _(Retargeted 2026-11-25, the user: map-sdk ships as `1.0.0` at launch, and this isn't a go-live blocker.)_
-- **map-sdk: one frame of tint at a tile edge when the lens recentres.** _Deferred 2026-11-17 (the
-  user, map-sdk `0.1.0-beta.21`, session `map-sdk-f0`)._ From beta.21 the lens hides its townships
-  once the sections' source has loaded, so it no longer flashes them clear. But MapLibre swaps a
-  GeoJSON source's tiles one at a time. When the view spans several tiles that finish in different
-  frames, the sections in an early tile can draw one frame before the townships under them hide,
-  and the townships show through as a tint, never clear. Seen in 1 of 3 small-grid runs and 0 of 30
-  recentres on a dashboard-like grid. **Why deferred:** rare, one frame, and only a tint. Fixing it
-  needs per-tile hiding or double-buffered section sources. **Revisit when** someone notices a tint
-  at a tile edge on recentre.
 
 ## Widgets
 

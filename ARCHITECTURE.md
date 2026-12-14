@@ -2417,7 +2417,7 @@ option the Map widget can use too:
   `0.1.0-beta.5` and `0.1.0-beta.6`, 2026-11-08), on every map, the dashboard's included: a shape
   counts as in view when its geometry overlaps the view, not only its label point; focusing one
   whose label point is off-screen keeps the camera, and its tooltips and list-pick
-  `featureclick` use a point in view (the antimeridian isn't handled; see `DEFERRED.md`). A value
+  `featureclick` use a point in view (the antimeridian isn't handled; see map-sdk's `DEFERRED.md`). A value
   that is its category level's code (smoke density, burn status, the heat score's 0–4) shows only
   the level label, in rows, tooltips and accessible names (the user chose label only).
 

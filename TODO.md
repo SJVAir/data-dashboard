@@ -1412,7 +1412,8 @@ The checklist below is the whole step's scope.
     from the plan `docs/superpowers/plans/2026-11-03-map-sdk-milestone-1.md`. All six presets
     run on real server data on the demo page (light and dark), against `@sjvair/sdk`
     4.8.0-beta.4. CI is green: 487 unit, client, and browser tests, and e2e on Chromium,
-    Firefox, and WebKit. Deferrals from the build are in `DEFERRED.md` → "Map plugins".
+    Firefox, and WebKit. Deferrals from the build are in `DEFERRED.md` →
+    "Map plugins" and in map-sdk's `DEFERRED.md`.
   - **Not published yet.** The first `0.1.0` prerelease needs the npm trusted publisher set up
     for `@sjvair/map-sdk` (repository `SJVAir/map-sdk`, workflow `release.yml`), then the
     user's yes for that release.
@@ -1439,12 +1440,12 @@ The checklist below is the whole step's scope.
     have no legend section and fire is one plugin that switches to hotspots at zoom 10. Default
     changes the Map widget will see: monitor colors, engine credits, those tooltip and legend
     changes, the pointer cursor, smoke outlines in the plume color. Review leftovers are in
-    `DEFERRED.md` → "map-sdk milestone 2 review leftovers".
+    map-sdk's `DEFERRED.md` → "Milestone 2 review leftovers".
   - **✅ List button options for monitor-map merged 2026-11-05:**
     [map-sdk #5](https://github.com/SJVAir/map-sdk/pull/5) (f0e9b10). `MapView` `featureList?: boolean | { position?: "top-left" | "top-right" |
 "bottom-left" | "bottom-right"; reveal?: "always" | "focus" }`, defaults unchanged;
     monitor-map uses `{ position: "top-right", reveal: "focus" }` with `controls="engine"`. Edge
-    cases left are in `DEFERRED.md` → "map-sdk List button options leftovers".
+    cases left are in map-sdk's `DEFERRED.md` → "List button options leftovers".
   - **✅ Parity fixes merged 2026-11-06:** [map-sdk #7](https://github.com/SJVAir/map-sdk/pull/7)
     (4dd7ec6). No fire gap on the globe around zoom 10 (`zoomRange` switches on the camera zoom),
     and collocation tooltips win under monitor cluster bubbles (clicks still blocked). The third
@@ -1488,7 +1489,7 @@ The checklist below is the whole step's scope.
     is off-screen keeps the camera, its focus and hover tooltips pin at a point in view, and a
     list pick's `featureclick` reports that point. New optional API only (`geometry`/`bbox` on
     `FeatureListItem`, `focusedAnchor`, `anchorFor`, `geometryBbox`, `intersectsBounds`).
-    Deferred: the antimeridian and three review minors (`DEFERRED.md` → "Map & selection").
+    Deferred: the antimeridian and three review minors (map-sdk's `DEFERRED.md` → "In-view test and feature list").
     ✅ On npm as `0.1.0-beta.5` (`next`) 2026-11-08, through `release.yml`; the version bump was
     in #18 (the user's call: no separate bump PR).
   - **✅ Category readings said once, merged 2026-11-08**
