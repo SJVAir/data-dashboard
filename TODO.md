@@ -1,8 +1,14 @@
 # TODO / Current Status
 
-Last updated: 2026-11-23
+Last updated: 2026-12-14
 
 ## Start here
+
+**The coordinator has moved (2026-12-14).** Coordination across the SJVAir projects no longer runs from
+this repo. A session started here works on the dashboard; find the coordinator with `ListAgents`, and
+ask the user if none is running. Where the older notes below say "the data-dashboard coordinator" or
+"the coordinator's" docs work, they describe the setup before this date. `DEFERRED.md` is still the
+place to record deferrals until other projects' entries have moved out.
 
 **Now (2026-12-09):** the dashboard is live at sjvair.com `/workspace/` (since 2026-11-25), now at
 **v1.1.0**. The **welcome tour** (the user, 2026-12-08) is done: PR #82 merged 2026-12-09 (f11812a) and
