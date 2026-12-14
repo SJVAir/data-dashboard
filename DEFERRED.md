@@ -7,11 +7,12 @@ instead of keeping their own deferred lists.
 
 Each entry records **why** it was deferred and **what should trigger revisiting it**.
 
-**map-sdk, monitor-map and the mobile app keep their own deferred work** (moved there 2026-12-14). Add
-new items for them there, not here:
+**map-sdk, monitor-map, sdk-js and the mobile app keep their own deferred work** (moved there
+2026-12-14). Add new items for them there, not here:
 [map-sdk's `DEFERRED.md`](https://github.com/SJVAir/map-sdk/blob/main/DEFERRED.md),
-[monitor-map's `DEFERRED.md`](https://github.com/SJVAir/monitor-map/blob/main/DEFERRED.md), and
-`DEFERRED.md` in the private mobile repo.
+[monitor-map's `DEFERRED.md`](https://github.com/SJVAir/monitor-map/blob/main/DEFERRED.md),
+[sdk-js's `DEFERRED.md`](https://github.com/SJVAir/sdk-js/blob/main/DEFERRED.md), and `DEFERRED.md` in
+the private mobile repo.
 
 ---
 
@@ -26,13 +27,6 @@ new items for them there, not here:
   dashboards deleted. **Why deferred:** a test-hygiene fix, not a launch blocker. **Revisit when** a
   stack run next hits `limit_documents`, or at the next change to the stack suites: delete what the
   run created in an `afterAll`, or clear the account before the run.
-- **sdk-js has no pull-request CI.** _Deferred 2026-11-15 (the user; noticed on sdk-js #63,
-  session sdk-js-c0)._ Its only workflow, `.github/workflows/publish.yml`, runs on `v*` tags and
-  `workflow_dispatch`, so PRs into `release/5.0.0` show no checks (#62 and #63 had none). Each
-  session runs the tests, `deno fmt --check`, lint, check and `deno publish --dry-run` locally on
-  the last commit before asking for a merge. The fix is a small PR workflow running the same
-  steps. **Revisit after launch** (retargeted 2026-11-25 by the user from "before `@sjvair/sdk`
-  5.0.0 final"), or sooner if a merge breaks something a local run would have caught.
 - **Initial bundle: the hand-kept `BARRELED` list and further trims.** _Deferred 2026-11-04
   (step 4 spec 1, Task 15)._ The build keeps the app chunk's modules in one file
   (`appGroup()` in `vite.config.ts`), found by walking the static imports from `src/main.ts`.
@@ -164,10 +158,6 @@ new items for them there, not here:
     if it shows up in profiling.
   - sjvair.com: the staff identity-block test doesn't re-check that the page has no token
     (the signed-in test covers it).
-  - sdk-js: bare `b.api_token;` statements exist only to hold `@ts-expect-error`; and callers
-    passing a value typed as `UpdateUserForm`/`ChangePasswordConfig` (with `api_token?:
-string`) now get the union return type. The mobile app passes a string token, so it's
-    unaffected; revisit if a loosely typed caller appears.
   - Initials use `toLocaleUpperCase()` with the runtime's default locale; pass the UI locale
     when translations arrive.
   - The identity block's tests don't cover non-object JSON (`null`, `1`) or a missing `user`
@@ -386,23 +376,6 @@ string`) now get the union return type. The mobile app passes a string token, so
   in 7a Task 1 do), or when Playwright retries are considered. One E2E flake was seen locally
   (step 5 spec 7a, 2026-11-22): `backup.spec` "restoring twice keeps everything as it is" failed
   once under machine load and passed 4 of 4 alone; same revisit.
-- **sdk-js: no runtime validation of responses.** _Deferred 2026-10-19 (Alerts fix)._ SDK
-  calls return API data without checking it against their Zod schemas, which is how the
-  stale `airAlertSchema` went unnoticed when the server dropped `id`/`latest`. Adding
-  validation would change behavior for every call. **Revisit when** the dashboard's data
-  layer (Foundations) decides where responses are validated. Needs an sdk-js plan and a
-  release (explicit approval).
-- **sdk-js: subscription levels are incomplete.** _Noted 2026-10-19._
-  `monitorSubscriptionSchema.level` only allows `unhealthy_sensitive` and above, but the
-  server also accepts `good` and `moderate` (treated as Moderate). **Revisit with** the
-  Release 2 alert-rule SDK work. Needs an sdk-js plan and a release.
-- **sdk-js: CSRF header can follow a cross-origin redirect.** _Deferred 2026-10-21._ The
-  SDK's origin check applies to the initial URL. If a same-origin write got a 307/308
-  redirect to another origin, the request would carry `X-CSRFToken` along (browsers strip
-  only `Authorization`). Contained today: the custom header forces a CORS preflight, so it
-  only reaches a target that explicitly allows it, and the API's writes don't redirect.
-  **Revisit when** the API starts redirecting writes or the dashboard is deployed
-  cross-origin; the fix then is `redirect: "error"` on requests that carry the CSRF header.
 - **`@sjvair/sdk` is pinned to a 4.8.0 pre-release (now 4.8.0-beta.6).** _Deferred 2026-10-22
   (Foundations spec 2, PR #7 follow-up)._ The data layer needs `getDatasetCatalog`,
   `getRegionsByCode`, and `getMonitorEntries` with `processor`, `Date` bounds, and `exact`, which
@@ -419,10 +392,6 @@ string`) now get the union return type. The mobile app passes a string token, so
   (2026-11-04, sdk-js #44): `exact` is removed, not checked, so a leftover one is ignored.
   **Revisit when** the dashboard pins beta.2: remove `exact: true` from the air-quality adapter's
   `getMonitorEntries` call and the `{ exact }` option in `air-quality.test.ts`.
-- **sdk-js doc-lint errors.** _Noted 2026-11-04 (sdk-js-6a's handoff)._ `deno doc --lint`
-  reports 17 errors that predate the SDK quick batch; `deno publish --dry-run` passes, so
-  publishing isn't blocked. **Revisit when** an SDK session has spare time or before 5.0.0
-  final, if the user wants doc-lint clean.
 - **sjvair.com: `ensure_csrf_cookie` on the map page.** _Deferred 2026-10-21 (monitor-map
   SDK 4.7 design)._ The subscribe button's `X-CSRFToken` relies on the `csrftoken` cookie
   that Django sets at login (1-year cookie vs. a 2-week session), so the page doesn't set it
@@ -1059,10 +1028,6 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   as they are. No current code puts document content in exception text. **Revisit if** any
   documents code formats content into exceptions or logs, or when the Sentry IP and scrubber
   settings are reviewed.
-- **sdk-js `parseBody` matches `Content-Type` exactly.** _Deferred 2026-10-28 (Sync spec 1)._
-  A JSON error with `; charset=...` (from a proxy) gets a fallback refusal code instead of the
-  server's. Pre-existing and SDK-wide. **Revisit if** any server or proxy in front of the API
-  adds a charset.
 - **sdk-js documents schemas use strict enums.** _Deferred 2026-10-28 (Sync spec 1)._
   `visibility` and the snapshot `reason` are strict, so a new server value would fail
   validation. **Revisit when** `public` visibility or a new snapshot reason ships.
@@ -2157,18 +2122,6 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   fix (bump the notices version from those imports) touches import commands outside #335's spec.
   **Revisit if** a reclassification is visibly wrong on the dashboard's notices, or the next time
   those import commands change.
-- **`@sjvair/sdk`'s pesticide map functions don't take CDPR codes.** _Deferred 2026-11-16 (the
-  user, sdk-js session `sdk-js-99`, for `5.0.0-beta.12`/`13`)._ `getActivePesticideNotices`,
-  `getPesticideSections` and `getPesticideTownships` expose only the sqid filters (`chemical_id`,
-  `product_id`, `commodity_id`) and `aerial_ground`, not the server's CDPR-code `chemical`,
-  `product`, `commodity` or SprayDays-wording `method`. Why: nothing calls them (the dashboard uses
-  `pesticides/place/`'s sqids). Adding them later isn't a breaking change. **Revisit when** an app
-  needs to filter by CDPR codes (for example, porting the Pesticides explorer onto the SDK).
-- **`@sjvair/sdk` doesn't wrap `pesticides/notices/archive/`.** _Deferred 2026-11-16 (the
-  user, sdk-js session `sdk-js-99`, for `5.0.0-beta.12`)._ Nothing calls it: the Map shows a
-  past day's notices through `notices/active/?date=`. The archive takes the same parameters, plus
-  year and month. **Revisit when** an app needs past notices by year or month (a notices history
-  view or a past-notice list), not by day.
 - **The Pesticides explorer doesn't read the new pesticide meta or class breaks.** _Deferred
   2026-11-16 (sjvair.com pesticide Map work, session `sjvair-com-5a`; the user's rule for that
   work: the Pesticides and Facility Emissions explorers must not change behaviour, only get more
