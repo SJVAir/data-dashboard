@@ -7,8 +7,10 @@ instead of keeping their own deferred lists.
 
 Each entry records **why** it was deferred and **what should trigger revisiting it**.
 
-**map-sdk's own deferred work is in [map-sdk's `DEFERRED.md`](https://github.com/SJVAir/map-sdk/blob/main/DEFERRED.md)** (moved there
-2026-12-14, map-sdk #45). Add new map-sdk items there, not here.
+**map-sdk and monitor-map keep their own deferred work** (moved there 2026-12-14). Add new items for
+them there, not here:
+[map-sdk's `DEFERRED.md`](https://github.com/SJVAir/map-sdk/blob/main/DEFERRED.md) and
+[monitor-map's `DEFERRED.md`](https://github.com/SJVAir/monitor-map/blob/main/DEFERRED.md).
 
 ---
 
@@ -1482,12 +1484,6 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   and we chose not to approximate it on the client. **Revisit when** the server gains a
   valley-wide region, or a custom region is defined for it.
 
-- **monitor-map 5.0: final-review minors from #131 and #132 (2026-11-09, monitor-map-18).**
-  (1) No test checks that subscribing sends the current token after a user switch. **Why:** the panel's
-  `{#key getApiToken()}` remounts the control, and that remount is tested. **Revisit:** if the subscribe path changes or
-  mobile reports a wrong-account subscription. (4) Ruling: two cookie-only users
-  (no `api_token`) switching in place don't remount the subscription control. **Revisit:** if mobile ever signs in
-  without a token.
 - **Smoke and collocation tap cards unchecked on a phone.** _Found 2026-11-25 (mobile #120/#121
   emulator QA, `mobile-d5`)._ With `tooltipOnTouch: false` on monitors and EV stations only, smoke,
   fire and collocation sites should keep their tap cards; fire was checked on the Android emulator,
@@ -1495,12 +1491,6 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   (0 `Calibrator` rows; they come from sjvair.com's `auto_assign_calibrators` command or the admin).
   They share fire's tap-card code path. **Why deferred:** no local data. **Revisit at** the user's
   iOS test if smoke is on the map that day, or when the local stack gets collocation sites.
-- **monitor-map: a WebKit timeout in `legend-stacking`.** _Found 2026-11-25 (#146's CI,
-  `monitor-map-ec`)._ The new `webkit` CI job failed once on "paints the narrow options panel above
-  the legend" (a timeout); #145 passed WebKit on the same code, so it looks like a timing flake. Not
-  rerun (the user's call: the release CI had passed). **Why deferred:** one failure, same code passed.
-  **Revisit if** it fails again in WebKit CI; check the spec parks the pointer and waits for the toolbar's
-  frame.
 
 - **One figure per place for a whole range ("where was it worst over the period").**
   _Deferred 2026-11-15 (step 5 spec 4)._ The Map shows one day at a time (the stepper), not a
@@ -2100,13 +2090,6 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   4): day-by-day monitors and region fills are built (the stepper, and a fill by region type). A
   smooth interpolated surface stays deferred, because it shows values where nothing was
   measured. **Revisit if** someone asks for it._
-- **Wind layer license.** _Found 2026-11-03 (map-sdk milestone 1 spec)._ `@maptiler/weather`
-  is proprietary ("All rights reserved", only for use with an active MapTiler account), so
-  map-sdk can't depend on it under the license policy. monitor-map 4.x uses it today. Options:
-  monitor-map keeps wind as its own plugin outside map-sdk, or wind moves to an open data
-  source. **Decided 2026-11-04 (the user, milestone 2 spec):** monitor-map keeps its own wind
-  layer on `@maptiler/weather`; map-sdk only lets a host plugin add a custom layer in its
-  draw-order slot. See "Wind from open data" in map-sdk's `DEFERRED.md`.
 - **Server EV charger integration, then a map-sdk EV layer.** _Deferred 2026-11-04 (map-sdk
   milestone 2 spec, the user)._ EV chargers come straight from NREL (with a public key and a
   hardcoded ZIP list of the 8 valley counties plus Calaveras, Tuolumne, Mariposa, Mono and
@@ -3701,19 +3684,6 @@ Recorded so nobody re-proposes these without the context. Reopen only with a new
 - **RTL layout support**: _2026-09-24, i18n_. None of the declared languages need it.
 - **Dashboard-owned Collections**: _2026-09-23, Q6_. Collections are independent and link
   back to their source dashboards only as provenance.
-- **monitor-map: `setRequestDefaults`.** _Ruled out 2026-10-21 (monitor-map SDK 4.7
-  design)._ monitor-map passes request options per call and never sets the SDK's page-global
-  defaults, because it runs inside host apps that own those settings. **Reopen if** a host
-  needs monitor-map to set a header the host can't set itself.
-- **monitor-map: border EV ZIPs not added (Galt 95632, Isleton 95641, Discovery Bay 94505).**
-  _Ruled out 2026-11-07 (monitor-map 5.0; the user left it to the coordinator)._ The EV
-  chargers' ZIP list (`src/lib/ev-stations/zip-codes.ts`) is the user's scraped per-county list
-  for the 13 counties, minus ZIPs with no land in them (the 5.0 check against the Census ZCTA
-  file, which dropped Livermore 94550, Hollister 95023 and the typo 09534). These three have some
-  land in San Joaquin (30.6%, 3.4%, 0.1%) but were never on the list, and adding them would need
-  an inclusion rule nobody has set; the ZIP filter would also bring in chargers that sit mostly
-  in the towns, outside the valley. **Reopen if** users ask for chargers just over the county
-  line, or a rule for border ZIPs is set (e.g. a minimum land share).
 
 ## Dropped
 
