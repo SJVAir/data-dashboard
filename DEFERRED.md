@@ -7,12 +7,13 @@ instead of keeping their own deferred lists.
 
 Each entry records **why** it was deferred and **what should trigger revisiting it**.
 
-**map-sdk, monitor-map, sdk-js and the mobile app keep their own deferred work** (moved there
+**map-sdk, monitor-map, sdk-js, web-widget and the mobile app keep their own deferred work** (since
 2026-12-14). Add new items for them there, not here:
 [map-sdk's `DEFERRED.md`](https://github.com/SJVAir/map-sdk/blob/main/DEFERRED.md),
 [monitor-map's `DEFERRED.md`](https://github.com/SJVAir/monitor-map/blob/main/DEFERRED.md),
-[sdk-js's `DEFERRED.md`](https://github.com/SJVAir/sdk-js/blob/main/DEFERRED.md), and `DEFERRED.md` in
-the private mobile repo.
+[sdk-js's `DEFERRED.md`](https://github.com/SJVAir/sdk-js/blob/main/DEFERRED.md),
+[web-widget's `DEFERRED.md`](https://github.com/SJVAir/web-widget/blob/main/DEFERRED.md), and
+`DEFERRED.md` in the private mobile repo.
 
 ---
 
