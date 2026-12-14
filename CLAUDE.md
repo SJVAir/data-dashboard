@@ -78,18 +78,13 @@ reuse existing code only if it's exactly what the new design needs.
 
 ### Related SJVAir projects
 
-- `@sjvair/monitor-map` (sibling repo `../monitor-map`) — SJVAir's interactive map,
-  packaged as an embeddable Svelte library, **now at v4.3.0** (4.0–4.2, October 2026: a new
-  options toolbar and unified legend, `./core` and `./routes` entry points, a self-fetching
-  detail panel; 4.3.0, 2026-10-21: `@sjvair/sdk` 4.7.0 and request cancelling). It is **still one map per page** (singleton `mapManager` and
-  integrations). This repo no longer depends on it (the v1 Monitors tab that embedded its
-  `MapShell` was removed in Foundations spec 1). The new dashboard does not use it; see below.
-  **Planned split (decided 2026-09-24):** a new `@sjvair/map-sdk` (sibling repo
-  `../map-sdk`, created 2026-11-03 as `SJVAir/map-sdk`; milestones 1 and 2 merged, `1.0.0` published 2026-11-25) holds the per-map core, plugins, `MapView`, and data
-  stores, while monitor-map is rebuilt on it (as its **5.0**) as the monitor-map
-  _experience_ (MapShell, routes, panels, options toolbar, legend, the standalone build
-  sjvair.com imports), keeping the `/core` and `/routes` entry points the mobile app uses. **Dashboard map widgets use
-  `map-sdk`'s `MapView`, not monitor-map.** See `ARCHITECTURE.md` → "Map SDK".
+- `@sjvair/map-sdk` (sibling repo `../map-sdk`) — the map library, at 1.0.0: the per-map core,
+  plugins, `MapView` and data stores. **Dashboard map widgets use its `MapView`, not monitor-map.**
+  See `ARCHITECTURE.md` → "Map SDK".
+- `@sjvair/monitor-map` (sibling repo `../monitor-map`) — SJVAir's interactive map _experience_
+  (MapShell, routes, panels, options toolbar, legend, and the standalone build sjvair.com imports),
+  at 5.0.0, rebuilt on map-sdk. The mobile app uses its `/core` and `/routes` entry points. This repo
+  doesn't depend on it.
 - `@sjvair/sdk` (sibling repo `../sdk-js`) — the SJVAir API client. Covers `monitors`
   (with `entry_type`s like pm25/pm10/o3/etc.), `hms` (smoke/fire), `collocation_sites`,
   `pesticides`, `regions`, and `account` (login, subscriptions, air alerts).
@@ -99,10 +94,9 @@ reuse existing code only if it's exactly what the new design needs.
   has since been deleted.)
 - `~/workspace/django-resticus` — the REST framework sjvair.com's API is built on
   (remote `dmpayton/django-resticus`; sjvair.com installs its `develop` branch unpinned).
-  The user has access. It gets the CSRF fix; see `ARCHITECTURE.md` → "CSRF protection".
+  The user has access. It has the session CSRF fix since 2026-11-26; see `ARCHITECTURE.md` → "CSRF protection".
 - `../mobile` — the current SJVAir mobile app (`SJVAir/sjvair-mobile`, Svelte 5 +
-  Capacitor; the Svelte rebuild shipped as 3.0.0 on 2026-09-29, now at 4.0.6, and it replaced the old
-  `v3-mobile` working copy). It consumes `@sjvair/monitor-map` `^4.2` through its `/core`
+  Capacitor), at 5.0.0 (2026-11-25). It consumes `@sjvair/monitor-map` `5.0.0` through its `/core`
   and `/routes` entry points (using `monitorsManager` as an app-wide data store) and
   authenticates with `Token` headers only. Its `CLAUDE.md` lists off-limits areas (`ios/`,
   `android/`, CI, env config, Capacitor plugin calls). Publishing a GitHub Release there
@@ -185,15 +179,15 @@ Installed:
 | `@sentry/browser`                  | Scrubbed error reports (via the platform adapter)                  |
 | `lexical`, `@lexical/*`            | Notes editor (0.53.0, pinned exactly; lazy)                        |
 | `marked`                           | Notes Markdown lexer, raw HTML off (18.2.0; lazy)                  |
+| `uplot`                            | **All** charts, time-series-first (1.6.32, pinned exactly)         |
 | `@sjvair/map-sdk`                  | Map widget: core, plugins, `MapView` (1.0.0, pinned exactly; lazy) |
 
 Planned (decided, not yet installed — see `ARCHITECTURE.md` → "Tech stack"):
 
-| Library                     | Purpose                                          |
-| --------------------------- | ------------------------------------------------ |
-| `uplot` (direct dependency) | **All** charts (time-series-first)               |
-| `terra-draw`                | Drawn-shape map selection (via a map-sdk plugin) |
-| JupyterLite + Pyodide       | Separate `/notebooks/` app (Release 3)           |
+| Library               | Purpose                                          |
+| --------------------- | ------------------------------------------------ |
+| `terra-draw`          | Drawn-shape map selection (via a map-sdk plugin) |
+| JupyterLite + Pyodide | Separate `/notebooks/` app (Release 3)           |
 
 ## Environment Variables
 

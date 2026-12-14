@@ -493,7 +493,8 @@ string`) now get the union return type. The mobile app passes a string token, so
   (2026-11-10), but JIT still fires on the new `current/` plans for about 25–50 ms (cost
   320k–410k), so this entry still covers it.
   **Revisit when** the post-deploy check shows production has JIT on, or another endpoint's
-  `EXPLAIN` shows JIT time dominating.
+  `EXPLAIN` shows JIT time dominating. **Due now:** the check on 2026-12-12 found JIT on in
+  production.
 - **resticus streams JSON one token at a time (django-resticus).** _Deferred 2026-11-10 (the
   user, sjvair.com monitor-list work)._ `StreamingJSONResponse` (`resticus/http.py`) passes
   `JSON_ENCODER().iterencode(data)` straight to `StreamingHttpResponse`, so the 486 KB monitor

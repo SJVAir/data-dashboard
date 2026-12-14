@@ -9,13 +9,14 @@ implementation. Sub-projects in a sibling repo (sjvair.com, sdk-js, django-resti
 mobile) need an approved plan in that repo before any change. Publishing any package
 needs explicit per-release approval.
 
-**Sibling-repo baseline (reviewed 2026-10-13):** monitor-map 4.2.0 (still one map per page);
-the mobile app is `../mobile` (v4.0.5); sjvair.com `main` includes the notifications redesign
-(#246) and Pesticides Data Explorer (#275), and the Facility Emissions Explorer (#282, merged
-2026-10-13), with #261 still open; `@sjvair/sdk` is
-unchanged at 4.5.0.
+**Where things stand (2026-12-14): Release 1 is live** at sjvair.com `/workspace/` since 2026-11-25,
+now at v1.1.0. The current baseline is `@sjvair/sdk` 5.0.0, `@sjvair/map-sdk` 1.0.0,
+`@sjvair/monitor-map` 5.0.0 and mobile 5.0.0. sjvair.com's `develop` was merged into `main` and
+deleted. Current status is in `TODO.md` → "Start here". The next paragraph and the Release 1 notes
+below record how it was built; where they call something unpublished, next or not in production, that
+was true on their date.
 
-**Where things stand (2026-11-04): Foundations (Release 1, step 1) is done and merged into `main`**
+**History (2026-11-04): Foundations (Release 1, step 1) is done and merged into `main`**
 (#11). Specs 1, 2, 3, 5a, and 5b were each merged into `foundations` first (spec 4 was dropped;
 Collections moved to Release 3). 5b's server and SDK sides are merged too (sjvair.com #296 into
 `develop`, sdk-js #33 into `release/4.8.0`). **Step 2 (the layout engine and windowing) is done and
@@ -28,7 +29,7 @@ go-live or beta testers. **The server-backed documents (sync) track's spec 1 is 
 2026-11-03), and **spec 4, recovery** (PR [#29](https://github.com/SJVAir/data-dashboard/pull/29),
 2026-11-03; its sjvair.com `deletedAccount` change is #299 on `develop`). The hosting track is built (sjvair.com
 #295) and step 3's catalog, codes, and coverage are built (sjvair.com #293, sdk-js 4.8.0-beta.1). Step 3's spec 1 (scale metas, tiers, region hierarchy, forecast and CalHeatScore wrappers) is merged too (sjvair.com #300 into `develop`, @sjvair/sdk 4.8.0-beta.4); spec 2 is next in a new sjvair.com session. **The design pass is done and merged into `main`** (2026-11-04: [#33](https://github.com/SJVAir/data-dashboard/pull/33) the look, [#34](https://github.com/SJVAir/data-dashboard/pull/34) wording and behavior), so **step 4 is next** in this repo. `map-sdk` milestone 1 is merged (`SJVAir/map-sdk` #1, 2026-11-04; not yet published), so the Map widget can build on it.
-Both server PRs are on sjvair.com `develop`, not yet in production. Current baseline: monitor-map
+Both server PRs are on sjvair.com `develop`, not yet in production. Baseline then: monitor-map
 4.3.0, mobile 4.0.6, @sjvair/sdk 4.7.0 (the next release is 5.0.0, renamed from 4.8.0 on 2026-11-04; betas only until sjvair.com `develop` reaches production; `5.0.0-beta.3` is the latest). Details in `TODO.md` →
 "Start here".
 
@@ -45,10 +46,8 @@ Both server PRs are on sjvair.com `develop`, not yet in production. Current base
   production via release #291, 2026-10-22), @sjvair/sdk 4.6.0, and mobile #112 (shipped in
   4.0.6). The screen had never shown a correct level and then showed no alerts at all; fixed
   with a server `level` field, an SDK minor release, and an app release. See `TODO.md`.
-- **Missing forecast zones (sjvair.com).** Production has no forecasts for Tulare, Kern, or
-  Sequoia because their 3 `custom` regions aren't loaded. Imported and verified locally, and
-  #289 (logging skipped zones) is in production; the production import itself is out of scope
-  (user, 2026-10-20). See `TODO.md`.
+- ~~**Missing forecast zones (sjvair.com).**~~ Done: the 3 `custom` regions (Tulare, Kern and
+  Sequoia) are on production (checked 2026-11-28).
 - ~~**PM2.5 breakpoint fix (sjvair.com).**~~ Done: #288, in production via release #291
   (2026-10-22). `levels.py` had been only half-updated to EPA's 2024 AQI revision; it was
   urgent and separate from this project. See `TODO.md`.
