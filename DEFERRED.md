@@ -7,10 +7,11 @@ instead of keeping their own deferred lists.
 
 Each entry records **why** it was deferred and **what should trigger revisiting it**.
 
-**map-sdk and monitor-map keep their own deferred work** (moved there 2026-12-14). Add new items for
-them there, not here:
-[map-sdk's `DEFERRED.md`](https://github.com/SJVAir/map-sdk/blob/main/DEFERRED.md) and
-[monitor-map's `DEFERRED.md`](https://github.com/SJVAir/monitor-map/blob/main/DEFERRED.md).
+**map-sdk, monitor-map and the mobile app keep their own deferred work** (moved there 2026-12-14). Add
+new items for them there, not here:
+[map-sdk's `DEFERRED.md`](https://github.com/SJVAir/map-sdk/blob/main/DEFERRED.md),
+[monitor-map's `DEFERRED.md`](https://github.com/SJVAir/monitor-map/blob/main/DEFERRED.md), and
+`DEFERRED.md` in the private mobile repo.
 
 ---
 
@@ -460,19 +461,6 @@ string`) now get the union return type. The mobile app passes a string token, so
   review)._ `ApiClient` has no `patch` wrapper, so `tests/test_csrf.py` calls Django's
   `Client.patch` directly. Cosmetic. **Revisit if** the resticus developer asks.
 
-- **Mobile's `/api/1.0` Vite dev proxy.** _Deferred 2026-11-09 (mobile on monitor-map 5.0,
-  a library-switch-only change)._ Mobile's `vite.config.ts` forwards `/api/1.0` to
-  `localhost:8000`, but SDK 5 calls `/api/2.0` on the origin set by `VITE_DEV_URL`, so the proxy
-  is no longer used. Left alone to keep that work to the library switch. **Revisit when**
-  mobile's dev setup is next touched, or after go-live.
-- **Mobile: README's missing-MapTiler-key note and `user.ts`'s import-order comment.**
-  _Deferred 2026-11-09 (mobile #114, final review, minor)._ `README.md` still says that without
-  `VITE_MAPTILER_KEY` the map falls back to a default style with a console warning, which was
-  monitor-map 4.x. With 5.0 the app passes `""` and map-sdk sends an empty `key=`, so the
-  basemap most likely fails to load without that warning. Separately, `src/lib/users/account/user.ts`
-  syncs the map login when it loads and relies on being imported only after `initPreferences()`;
-  a comment is the only guard, and it could point to `ARCHITECTURE.md`'s bootstrap-ordering note.
-  **Revisit when** mobile's README or bootstrap code is next touched.
 - **sjvair.com closest-monitor latency (and the full monitor list).** _Held by the user until
   2026-11-10 (brief of 2026-10-12, `closest-endpoint.prompt.txt` in the workspace root); started
   2026-11-10 in `sjvair-com-92` from the refreshed `prompt-server-closest-monitor.txt`._
@@ -1483,14 +1471,6 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
 - **"All counties" aggregate view.** _Deferred 2026-09-15._ The server doesn't support it,
   and we chose not to approximate it on the client. **Revisit when** the server gains a
   valley-wide region, or a custom region is defined for it.
-
-- **Smoke and collocation tap cards unchecked on a phone.** _Found 2026-11-25 (mobile #120/#121
-  emulator QA, `mobile-d5`)._ With `tooltipOnTouch: false` on monitors and EV stations only, smoke,
-  fire and collocation sites should keep their tap cards; fire was checked on the Android emulator,
-  smoke and collocation weren't: the local stack had no smoke areas, and it has no collocation sites
-  (0 `Calibrator` rows; they come from sjvair.com's `auto_assign_calibrators` command or the admin).
-  They share fire's tap-card code path. **Why deferred:** no local data. **Revisit at** the user's
-  iOS test if smoke is on the map that day, or when the local stack gets collocation sites.
 
 - **One figure per place for a whole range ("where was it worst over the period").**
   _Deferred 2026-11-15 (step 5 spec 4)._ The Map shows one day at a time (the stepper), not a
@@ -2923,19 +2903,11 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   stale app shell. That service worker also enables **in-browser
   self-monitoring notifications on Android/iOS** (desktop-only in Release 1). **Optional
   add-on:** app-shell caching, decided when the worker is built.
-- **Mobile app on the new alert-rule endpoints.** _Deferred 2026-09-28._ Release 2 keeps
-  mobile working through the legacy subscription endpoints, but dashboard-only rules
-  (regions, forecasts, pesticide notices) don't appear in the app. **Revisit when**
-  Release 2 ships, or when mobile users ask to see or manage those rules. Needs an
-  approved mobile plan.
 - **Remove the legacy subscription endpoints.** _Deferred 2026-09-28._ They remain a
   compatibility layer over alert rules, with usage logged by app version. **Revisit when**
   mobile **and** any sjvair.com pages use the new rule endpoints, **and** legacy usage
   has been near zero for a set period (e.g. 4–8 weeks), or a mobile minimum-version
   prompt guarantees nobody needs them. Removing them doesn't affect anyone's alerts.
-- **Mobile app push for alerts (`mobile`).** _Deferred 2026-09-24._ No FCM/APNs setup
-  exists in `mobile` or the server. **Revisit when** `mobile` plans push
-  notifications; needs its own approved plan.
 
 ## Mobile app (`../mobile`)
 
@@ -2972,33 +2944,6 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   an app release (explicit approval). **Update 2026-11-05:** monitor-map 5.0 makes
   `@sjvair/sdk` a peer dependency (`^5.0.0-beta.3`), so mobile's own copy is the only one;
   the mobile migration onto 5.0 takes the SDK 5.0 beta instead of `^4.7.0`.
-- **Mobile app's hardcoded PM2.5 scale.** _Noted 2026-09-28; widened 2026-10-13._ Three
-  files hardcode the pre-2024 scale: `src/components/PMGauge.svelte`
-  (12.1/35.5/55.5/150.5/250.5), `src/lib/colors.ts` (`pmValueColors`,
-  `ozoneValueColors`), and `src/components/AirQualityGuidelines.svelte`. Only its Alerts
-  and Subscriptions screens read levels from metadata. The sjvair.com breakpoint fix
-  doesn't reach these. **Revisit when** the server fix (sjvair.com #288, in `develop`
-  since 2026-10-20) is on its way to production (ideally they read metadata levels), or
-  with the mobile migration, whichever comes first. Needs a mobile plan and an app release
-  (explicit approval).
-
-- **Mobile dev proxy still points at API v1.** _Noted 2026-10-19 (Alerts fix)._
-  `vite.config.ts` proxies only `/api/1.0` to `localhost:8000`, but the app calls
-  `/api/2.0` through the SDK at the full origin from `VITE_DEV_URL`, so the proxy is never
-  used. Harmless leftover. **Revisit with** the next mobile build-tooling change, or the
-  mobile migration. Needs a mobile plan.
-- **Monitors without a county show a bare "County".** _Noted 2026-10-20 (Alerts QA)._ The
-  Alerts and Subscriptions screens render `{monitor.county} County`, so a monitor with no
-  county reads "County". Pre-existing, not caused by the Alerts fix. **Revisit with** the
-  next change to those screens. Needs a mobile plan and an app release.
-- **Mobile tab bar doesn't highlight Monitor Map while a monitor is open.** _Noted
-  2026-11-15 (mobile #117 emulator QA)._ `src/app/layout/TabBar.svelte` marks the tab
-  active with `isActive("/monitor-map/")`, an exact match, so on
-  `/monitor-map/monitor/:id` neither tab is highlighted. Pre-existing in mobile's own
-  code, not caused by the monitor-map `5.0.0-beta.2` re-pin, and kept out of that
-  chore. **Revisit with** the next change to mobile's tab bar or routing, or before
-  mobile 5.0.0's go-live release if the user wants it fixed then. Needs a mobile plan and
-  an app release.
 
 ## Accounts
 

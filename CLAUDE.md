@@ -154,8 +154,8 @@ it to `DEFERRED.md` in the same change, with why and what triggers revisiting it
 leave a deferral only in a spec/plan/TODO/commit message. Items leave `DEFERRED.md` only
 by being done or explicitly dropped by the user (recorded under "Dropped").
 
-**map-sdk and monitor-map each have their own `DEFERRED.md`** (since 2026-12-14). Record a deferral
-there when that project would do the work.
+**map-sdk, monitor-map and mobile each have their own `DEFERRED.md`** (since 2026-12-14). Record a
+deferral there when that project would do the work.
 
 ## Key Libraries
 
