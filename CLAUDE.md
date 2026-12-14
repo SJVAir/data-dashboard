@@ -17,7 +17,7 @@ Where to look:
 - `ARCHITECTURE.md` — all design decisions (each notes which IDEA.md question it resolves).
 - `TODO.md` — current status and "start here".
 - `ROADMAP.md` — sequencing of sub-projects.
-- `DEFERRED.md` — **every** deferred or ruled-out item (see the standing rule below).
+- `DEFERRED.md` — the dashboard's deferred and ruled-out items (see the standing rule below).
 - `docs/reference/` — server data inventory, notebook-kernel evaluation.
 
 ## Commands
@@ -142,13 +142,14 @@ existing consumers (monitor-map is also used by sjvair.com and the mobile app).
 ## Licensing
 
 This repo is **MIT** (decided 2026-09-28; copyright holder: "Central California Asthma
-Collaborative (SJVAir)", decided 2026-10-14; the `LICENSE` file was added in Foundations spec 5a), as are `map-sdk` and `monitor-map` once added, matching `sdk-js`. Only add
+Collaborative (SJVAir)", decided 2026-10-14; the `LICENSE` file was added in Foundations spec 5a), as are `map-sdk` and `monitor-map`. Only add
 dependencies with permissive licenses (MIT, BSD, Apache-2.0, ISC; MPL-2.0 only if
 unmodified; OFL-1.1 for fonts only, decided 2026-10-26). The build checks licenses and generates third-party notices (`vite-plugins/licenses.ts`). See `ARCHITECTURE.md` → "Licensing".
 
 ## Deferred work — standing rule
 
-**`DEFERRED.md` is the single register of everything deferred or ruled out.** Whenever
+**`DEFERRED.md` is the register of everything deferred or ruled out in the dashboard,** and of
+sjvair.com's entries until that project has its own. Start with its "Due a decision" list. Whenever
 anything is deferred — in a brainstorm, spec, plan, code review, or implementation — add
 it to `DEFERRED.md` in the same change, with why and what triggers revisiting it. Never
 leave a deferral only in a spec/plan/TODO/commit message. Items leave `DEFERRED.md` only
@@ -214,7 +215,7 @@ SJVAir project, without the user's explicit permission for that specific
 release — every single time. Approval for one release does not carry forward
 to the next, even later in the same session or as the natural next step of a
 task already in progress. Always stop and ask first. **The same applies to production
-deploys.** Once the hosting track is live, sjvair.com's Heroku deploy builds this repo's
+deploys.** sjvair.com's Heroku deploy builds this repo's
 `main`, so **merging to `main` is effectively a production deploy**: never merge to `main` without explicit approval.
 The same goes for **monitor-map `main`** (sjvair.com builds it unpinned) and
 **django-resticus `develop`** (sjvair.com installs it unpinned).
@@ -226,9 +227,9 @@ Decided 2026-09-28.
 - **Feature work happens on a branch per sub-project**, created from `main`. Stacked PRs are
   fine for large steps. Never do feature or implementation work directly on `main`.
 - **Small housekeeping fixes may go directly to `main`** (e.g. a forgotten version bump in
-  `package.json`), but only when the user asks. Once sjvair.com builds this repo's `main`
-  (after the hosting track goes live), even these are production deploys and need
-  explicit approval.
+  `package.json`), but only when the user asks. sjvair.com builds this repo's `main`, so even
+  these are production deploys and need explicit approval. Docs-only changes may go straight to
+  `main` (the user, 2026-11-24).
 - **Build each spec straight toward its step's final design** (the user, 2026-11-12, for every
   remaining Release 1 step and most likely Release 2; this repo only). No stop-gap UI or interim
   behaviour to make a feature usable between specs: a step branch merges into `main` once, at the

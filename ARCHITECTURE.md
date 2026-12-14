@@ -2335,7 +2335,7 @@ monitor-map's rebuild (2) runs **in parallel, started alongside 3**. Both build 
 pre-1.0 `map-sdk`, and **1.0 is cut once both have validated the API**. **Changed 2026-11-04 (the
 user):** mobile (4) is no longer a separate later track. map-sdk on the latest sdk-js, monitor-map
 5.0 and mobile on it must all be done before sjvair.com `develop` is released, and the mobile
-release ships the same day (see `DEFERRED.md` → the deploy entry).
+release ships the same day. (All released on 2026-11-25.)
 
 **Milestone 1 spec (approved by the user 2026-11-03)** is in the map-sdk repo,
 `docs/superpowers/specs/2026-11-03-map-sdk-design.md`; milestone 1 is built and merged

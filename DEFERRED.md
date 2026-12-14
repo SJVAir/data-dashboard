@@ -1,9 +1,9 @@
 # Deferred work
 
-**The single register of everything deliberately deferred or ruled out.** Nothing leaves this
-file except by being done (move it to `TODO.md` → Done) or explicitly dropped by the user
-(move it to "Dropped" with the date and reason). Specs, plans, and other docs link here
-instead of keeping their own deferred lists.
+**The dashboard's register of everything deliberately deferred or ruled out.** It also holds
+sjvair.com's entries until that project has its own list. Nothing leaves this file except by being
+done (move it to `TODO.md` → Done) or explicitly dropped by the user (move it to "Dropped" with the
+date and reason). Specs, plans, and other docs link here instead of keeping their own deferred lists.
 
 Each entry records **why** it was deferred and **what should trigger revisiting it**.
 
@@ -16,6 +16,22 @@ Each entry records **why** it was deferred and **what should trigger revisiting 
 `DEFERRED.md` in the private mobile repo.
 
 ---
+
+## Due a decision
+
+The trigger has passed for each of these (checked 2026-12-14). The full entry is under the heading in
+parentheses; search for its title.
+
+- "Dataset license and attribution text" (Open decisions): was due before launch. The text has to come
+  from the user.
+- "Should hidden monitors be subscribable and send alert texts?" (Alerts): was due before launch.
+- "Document writes get Django's CSRF check by accident" (Platform & infrastructure): resticus #25 merged
+  on 2026-11-26.
+- "Branch protection on `main`" (Platform & infrastructure): `main` has been the production deploy since
+  2026-11-25.
+- "App-wide Postgres JIT off" (Platform & infrastructure, sjvair.com): production has JIT on.
+- "The startup chain keeps LCP over 2.5 s on a throttled phone" (Widgets): was due shortly after launch.
+- "Screen-reader check of keyboard arranging" (UI & UX): was due shortly after launch.
 
 ## Platform & infrastructure
 
@@ -85,14 +101,6 @@ Each entry records **why** it was deferred and **what should trigger revisiting 
   5.39 s compressed against 8.63 s uncompressed, FCP 3.88 s against 6.76 s, script 326 KB against
   978 KB. On the local stack (uncompressed, as S3 serves it), a saved dashboard with a Map had LCP
   10.35 s and median TBT 224 ms. The trigger stays at go-live._
-- **Testing cross-origin static serving before the preview.** _Deferred 2026-10-26 (the
-  user, Foundations spec 5a and the hosting track)._ Locally, the dashboard's static files are
-  served from the page's own origin, as monitor-map's are; nothing stands in for S3. So
-  relative chunk loading from S3, fonts and `version.json` under the bucket's cross-origin
-  rule, and the CSP's `{static}` entry are first exercised in the beta preview on production
-  (CSP report-only, errors to Sentry, beta testers only). This replaces `ARCHITECTURE.md`'s
-  earlier plan of a second-origin E2E smoke run. **Revisit if** the preview shows a
-  cross-origin problem, or before public go-live if the preview hasn't exercised it.
 - **Remove the `@jsr/sjvair__sdk` license exception.** _Deferred 2026-10-26 (Foundations spec
   5a)._ The license check names `@jsr/sjvair__sdk` as an exception because the JSR build has no
   license field and no license text, so the third-party notices carry none for it. **Revisit
@@ -203,18 +211,13 @@ Each entry records **why** it was deferred and **what should trigger revisiting 
   Release 1 for serving under `sjvair.com/workspace/`. Still deferred: embedding in a
   host app with its own router, and the in-memory router mode. (The Django-template
   embedding on sjvair.com is decided and not part of this.)
-- **Tighten sjvair.com CORS.** _Noted 2026-09-24._ `CORS_ORIGIN_ALLOW_ALL` plus
-  `CORS_ALLOW_CREDENTIALS` is normally risky; it's largely contained by Django's default
-  `SameSite=Lax` session cookie. The dashboard doesn't need it, since it's served from the
-  same origin. **Revisit when** server security settings are next touched, or when
-  non-browser/standalone clients are reviewed. Needs an approved sjvair.com plan.
-  **Related:** the CSRF fix for session-authenticated API writes is decided for
-  Release 1 (in django-resticus; see `ARCHITECTURE.md` → "CSRF protection"). CORS
-  tightening can ride along with it.
+- **Ask the user before changing sjvair.com's cross-origin settings.** _Noted 2026-09-24._ The dashboard
+  doesn't depend on them, since it's served from the same origin. **Due for review;** the coordinator
+  has the details.
 - **Document writes get Django's CSRF check by accident, token clients included.** _Noted
   2026-11-20 (sjvair.com #344, finding 5 of [#341](https://github.com/SJVAir/sjvair.com/issues/341),
-  session `sjvair-com-a7`; checked by the coordinator)._ resticus #25 (the session CSRF fix) is
-  still open upstream, but the document endpoints are protected anyway: `NoStoreMixin.dispatch`
+  session `sjvair-com-a7`; checked by the coordinator)._ resticus #25 (the session CSRF fix)
+  merged on 2026-11-26. The document endpoints have had their own protection all along: `NoStoreMixin.dispatch`
   (`camp/api/v2/documents/endpoints.py`) overrides resticus's `csrf_exempt` `dispatch` without
   the decorator, so Django's `CsrfViewMiddleware` checks every unsafe documents request. Two
   effects: the protection depends on that mixin, not on resticus; and a `Token`-header client with
@@ -377,22 +380,6 @@ Each entry records **why** it was deferred and **what should trigger revisiting 
   in 7a Task 1 do), or when Playwright retries are considered. One E2E flake was seen locally
   (step 5 spec 7a, 2026-11-22): `backup.spec` "restoring twice keeps everything as it is" failed
   once under machine load and passed 4 of 4 alone; same revisit.
-- **`@sjvair/sdk` is pinned to a 4.8.0 pre-release (now 4.8.0-beta.6).** _Deferred 2026-10-22
-  (Foundations spec 2, PR #7 follow-up)._ The data layer needs `getDatasetCatalog`,
-  `getRegionsByCode`, and `getMonitorEntries` with `processor`, `Date` bounds, and `exact`, which
-  are only in that pre-release; it is pinned exactly because a caret range skips pre-releases.
-  The pin now follows the 5.0.0 betas (the next stable release was renamed from 4.8.0 on
-  2026-11-04). **Revisit when** sdk-js 5.0.0 is released (after sjvair.com `develop` reaches
-  production and the user approves the release): switch to `^5.0.0`.
-- **Drop `exact: true` when sdk-js makes exact bounds the default.** _Deferred 2026-10-25
-  (decided by the user)._ The user wants the next major sdk-js version to send entry bounds
-  unchanged by default, with an opt-in flag for rounding to whole Pacific days; it's recorded
-  in sdk-js's `DEFERRED.md`. That major version is now 5.0.0; the change is planned as its own
-  5.0.0 spec (likely `5.0.0-beta.2`), ideally before step 4 builds more on `getMonitorEntries`'
-  current widening (sdk-js-6a's handoff, 2026-11-04). **Shipped in `5.0.0-beta.2`**
-  (2026-11-04, sdk-js #44): `exact` is removed, not checked, so a leftover one is ignored.
-  **Revisit when** the dashboard pins beta.2: remove `exact: true` from the air-quality adapter's
-  `getMonitorEntries` call and the `{ exact }` option in `air-quality.test.ts`.
 - **sjvair.com: `ensure_csrf_cookie` on the map page.** _Deferred 2026-10-21 (monitor-map
   SDK 4.7 design)._ The subscribe button's `X-CSRFToken` relies on the `csrftoken` cookie
   that Django sets at login (1-year cookie vs. a 2-week session), so the page doesn't set it
@@ -400,48 +387,7 @@ Each entry records **why** it was deferred and **what should trigger revisiting 
   missing, or sjvair.com changes its CSRF/session settings. Needs a sjvair.com plan.
   **Checked 2026-10-22:** the signed-in check on local sjvair.com found the cookie present,
   so it stays deferred.
-- **resticus: credential lookups on safe methods.** **In draft PR [#26](https://github.com/dmpayton/django-resticus/pull/26) (2026-10-22), stacked on #25; leaves this register when it merges.** _Deferred 2026-10-22 (resticus CSRF
-  fix review)._ For a session-signed-in request that also sends an `Authorization` header,
-  the fix tries the other authenticators before the CSRF check, even on GETs, where the
-  check does nothing: an extra token query, or a password hash and `user_login_failed`
-  signal for Basic. Rare from browsers. **Revisit if** the resticus developer asks, or such
-  requests show up in practice; the fix is to skip the lookup for safe methods.
-- **resticus: a non-UTF-8 token header gives 500.** **In draft PR [#26](https://github.com/dmpayton/django-resticus/pull/26) (2026-10-22), stacked on #25; leaves this register when it merges.** _Deferred 2026-10-22 (resticus CSRF fix
-  review)._ `TokenAuth.lookup_user` raises `UnicodeDecodeError` on a non-UTF-8 key. This was
-  already true without a session; with a session it used to be ignored (200). Not a
-  security issue (a cross-site page can't set the header). **Revisit with** the next
-  resticus change; fix by raising `AuthenticationFailed` there.
-- **sjvair.com: a malformed id on `hms/smoke/<id>/` and `hms/fire/<id>/` isn't a 404.** _Found
-  2026-11-05 (Data Portal layers); narrowed 2026-11-06._ Monitors are fixed: sjvair.com #314 (merged)
-  answers one JSON 404 `"Resource not found"` for bad and unknown monitor ids on every route,
-  writes with an access key included. Smoke and Fire detail go through resticus's `get_object`,
-  which doesn't treat an unparseable id as not found: production answers 400 with the unfilled
-  template `"'%(value)s' is not a valid short-form UUID."`, and DEBUG crashes to a 500. Fixed in
-  resticus draft PR [#27](https://github.com/dmpayton/django-resticus/pull/27), which also fixes
-  the DEBUG crash on lazy messages and the `ValidationError` 400 body. It merges with #25 and #26
-  at go-live. The local stack runs it from the fork's `go-live` branch. **Revisit when** #27 is
-  merged and sjvair.com's image is rebuilt: add sjvair.com tests for Smoke and Fire bad ids
-  (404 `Resource not found`), then remove this entry.
-- **resticus: CSRF skip trusts any non-session authenticator.** **In draft PR [#26](https://github.com/dmpayton/django-resticus/pull/26) (2026-10-22), stacked on #25; leaves this register when it merges.** _Deferred 2026-10-22
-  (resticus CSRF fix review)._ A custom authenticator that reads a cookie (e.g. a JWT in a
-  cookie) and doesn't subclass `SessionAuth` would let cookie-only requests skip the CSRF
-  check. sjvair.com uses only `TokenAuth`. **Revisit if** the resticus developer wants it
-  documented, or anyone adds a cookie-based authenticator; a docstring/README note is enough.
-- **resticus: PATCH test goes around `ApiClient`.** **In draft PR [#26](https://github.com/dmpayton/django-resticus/pull/26) (2026-10-22), stacked on #25; leaves this register when it merges.** _Deferred 2026-10-22 (resticus CSRF fix
-  review)._ `ApiClient` has no `patch` wrapper, so `tests/test_csrf.py` calls Django's
-  `Client.patch` directly. Cosmetic. **Revisit if** the resticus developer asks.
 
-- **sjvair.com closest-monitor latency (and the full monitor list).** _Held by the user until
-  2026-11-10 (brief of 2026-10-12, `closest-endpoint.prompt.txt` in the workspace root); started
-  2026-11-10 in `sjvair-com-92` from the refreshed `prompt-server-closest-monitor.txt`._
-  `monitors/<entry_type>/closest/` (mobile's "My air" reading) took 0.5–6.5 s in production on
-  2026-10-08. Found locally (verified by the coordinator): Postgres JIT compiled about 410 ms of
-  the query's 460 ms, because `get_active()`'s `LatestEntry` join and `DISTINCT` make the planner
-  overestimate rows (cost 2.0M against `jit_above_cost` 100k), and `with_latest_entry()` loaded
-  every candidate monitor before taking three. **Fix approved by the user 2026-11-10** (closest
-  queryset only: `EXISTS`, slice before attaching entries; about 15–18 ms locally, same output;
-  no migration), merged into `develop` 2026-11-10 as #326, with follow-ups #327 (the full list: N+1 fixed, cached as encoded bytes) and #328 (`current/`: `EXISTS` active check). **Still deferred:** production before/after
-  timing, which waits for the `develop` deploy (step in the deploy entry below).
 - **App-wide Postgres JIT off, or fixing the queries that trip it (sjvair.com).** _Deferred
   2026-11-10 (the user, closest-monitor work)._ Option: `-c jit=off` in `DATABASES` `OPTIONS`
   (`camp/settings/test.py` already sets it for tests), or rewriting the queries whose planner cost
@@ -470,316 +416,6 @@ Each entry records **why** it was deferred and **what should trigger revisiting 
   `CurrentData`) sidesteps it for those two endpoints. **Revisit when** another large streaming
   endpoint (such as entries JSON lists) shows slow body time, or at the next resticus release
   work.
-- **Production deploy of sjvair.com `develop` → `main` (the "everything ready" deploy).**
-  _Deferred 2026-11-04 (the user): `develop` is not deployed until the data dashboard is
-  done._ It carries #292, #293, #295, #296, #297, #298, #299, #300 and #301 (and whatever else
-  lands on `develop` for Release 1). A production deploy, so it needs the user's explicit yes.
-  Checklist for that day:
-  - **Released together** (the user, 2026-11-04: the updated mobile app and sjvair.com `develop` are released the same day, with map-sdk on the latest sdk-js, monitor-map rebuilt on map-sdk, and mobile on that monitor-map, all done before `develop` is released; mobile auto-updates, most likely overnight, the day a release is published): map-sdk on the latest @sjvair/sdk 5.0 beta, monitor-map 5.0
-    rebuilt on map-sdk, and a mobile release on monitor-map 5.0 must all be ready first. SDK 5.0
-    has no fallbacks for older servers, so the new mobile build needs the deployed server; on the
-    day, **deploy `develop` first, then publish the mobile release** (the user, 2026-11-04).
-    **monitor-map 5.0 reaches `main` only on that day** (the user, 2026-11-05): 5.0 work goes
-    into monitor-map's `release/5.0.0` through PRs, and mobile tries it through npm betas
-    published from that branch. Since sjvair.com builds monitor-map `main` unpinned on each
-    deploy, merge `release/5.0.0` into `main` (the user's yes) right before deploying `develop`,
-    not earlier.
-    map-sdk must already be on npm by then: monitor-map 5.0 depends on it, and sjvair.com's
-    deploy runs `npm i` on monitor-map `main`.
-    **Mobile on launch day** (from `mobile-68`, 2026-11-25): re-pin `release/5.0.0` from
-    `@sjvair/monitor-map` `5.0.0-beta.7` (#122, merged) to `5.0.0` final in a PR, rerun the gates and a
-    dev-build emulator check (✅ done early: #123, c1d4ba8, 2026-11-25; no CHANGELOG bullet, the user's
-    call); `CLAUDE.md`'s "recheck on an iOS device" chart line stays until a device check.
-    **Mobile v5.0.0 is already released** (the user's call, 2026-11-25, ahead of the deploy: mobile #125
-    2809ca2, release `v5.0.0`, run 45747211420 to TestFlight and the Play beta track). Until sjvair.com
-    `develop` is deployed, its map can't load against production: deploy promptly. The user released early because Apple and
-    Google review the builds before they reach the beta channels; the deploy is planned before then.
-    **monitor-map `main` is already 5.0.0** (#146 merged by the user 2026-11-25, 6e62d8c), so from now
-    on any sjvair.com production deploy, including unrelated ones (other people's merges into
-    sjvair.com `main`, e.g. open #261), builds monitor-map 5.0, which can't run against the old
-    production API: the public map breaks until `develop` is deployed. Until then: no sjvair.com
-    production deploy except the `develop` one, or revert #146 on monitor-map `main` first.
-    **Everything leaves beta before launch** (the user, 2026-11-25): map-sdk is released as
-    `1.0.0`, and monitor-map, the SDK and mobile as their finals, in the release order above. Map-sdk
-    1.0 readiness is not a go-live blocker beyond that release.
-    The server also drops `monitors/meta/`'s legacy `levels` dict (the user, 2026-11-04, in the
-    hardcoded-value cleanup, spec 5), so every consumer must read `scale` first: monitor-map
-    (tooltips, legend, clusters, charts, subscription manager), mobile
-    (`MonitorSubscription.svelte`, `Subscriptions.svelte`, `Alerts.svelte`, `alert-level.ts`;
-    subscription levels need a not-found path, since not every level key exists in every
-    pollutant's scale), map-sdk's legacy fallback (`src/lib/data/metadata.ts`, which won't
-    type-check once the SDK drops `levels`, so it must go when map-sdk pins that beta), and sdk-js (schema, the `levels` getter,
-    `asIter.levels`, fixtures, plus `SJVAirEntryLevel`, `sjvairEntryLevelMetaSchema` and
-    `EntriesMeta.asIter`, the user's call 2026-11-04). monitor-map (13 files, including the
-    monitor tooltips, cluster renderer, icon manager and detail panel) and mobile (`Alerts.svelte`,
-    `Subscriptions.svelte`, `alert-level.ts`) import `SJVAirEntryLevel` or use `asIter`, so both
-    change when they move to that SDK beta; map-sdk and the dashboard don't use them. The dashboard reads `scale`; its e2e
-    fixtures still contain `levels`. **Mobile done** (mobile #114 into its `release/5.0.0`,
-    2026-11-09): it reads `scale`, and a subscription level missing from the PM2.5 scale shows
-    "—" instead of disappearing; `MonitorSubscription.svelte` was removed.
-  - **Mobile 5.0.0 on the day, after `develop` is deployed** (the user, 2026-11-09). Each step
-    needs the user's own yes; none is done earlier. Mobile's 5.0 work waits on its
-    `release/5.0.0` branch (`main` stays on 4.x for hotfixes):
-    1. Switch mobile to the final `@sjvair/monitor-map` `5.0.0` and `@sjvair/sdk` `5.0.0`
-       (pinned exactly; PR into `release/5.0.0`).
-    2. Rerun `TZ=America/Los_Angeles npx vitest run` and the Android emulator map check (the
-       map renders, a panel opens, subscribing from the map works).
-    3. Date the `## [5.0.0]` CHANGELOG entry.
-    4. Merge `release/5.0.0` → `main`.
-    5. Create the GitHub Release `v5.0.0` targeting `main`'s full SHA. It ships to TestFlight and
-       the Play beta track.
-    6. The user tests on iOS.
-  - **Before:** resticus #25 merged upstream (#297's cookie-authenticated writes need it; #26 and
-    #27, the bad-id 404s and the 400 body, merge with it at go-live, as agreed with the code owner,
-    the user, 2026-11-06); the
-    credentialed-CORS review below; the Heroku config vars from #295 (`VITE_SENTRY_DSN`,
-    `WORKSPACE_CSP_REPORT_URI`; ✅ set, the user said 2026-11-25, with `VITE_MAPTILER_KEY`, `VITE_NREL_KEY`, `WORKSPACE_CSP_ENFORCE=0`); the forecast zones: ✅ not needed (2026-11-28, the post-deploy
-    dry run: all 3 `custom` zones were already on production, from geometry in production since
-    July, and the 24-hour `forecast_zone_for:` cache had turned over since the deploy; the user
-    skipped the apply, see `POST_DEPLOY.md` step 4).
-  - **MapTiler key** (step 5 spec 1, 2026-11-11): confirm `VITE_MAPTILER_KEY` reaches
-    sjvair.com's Heroku build of the dashboard, and that the key's domain restriction covers
-    `/workspace/`. Without it, every Map widget says the map is unavailable.
-  - **Dashboard CSP check, before:** on go-live day, swap the final `main` build into the local
-    stack's `/workspace/` (it must include 5f0e564's `data-widget-body` mark, or the walk stops at
-    once), then from data-dashboard, outside :40–:50, run
-    `WORKSPACE_E2E_IDENTIFIER=… WORKSPACE_E2E_PASSWORD=… npm run test:csp-stack` (Chromium and
-    Firefox) and `npm run test:csp-stack:webkit` (WebKit, in the Playwright podman image with
-    `--network host`). Every run so far found no violation
-    (`docs/reference/csp-check-2026-11-23.md`).
-  - **Migrations at deploy:** `hms/0003_smoke_date_index` (sjvair.com #314), a plain `AddIndex` on
-    `hms_smoke.date`; runs with `migrate`, quick on a small table; undo with `migrate hms 0002`.
-    Nothing to run by hand.
-  - **Alert current (sjvair.com #319):** nothing to run. After the deploy,
-    `monitors/<id>/alerts/current/` answers `pending` until the first 10-minute alert run (up to
-    10 minutes), then real values. The Current conditions tile works against production only
-    once this is deployed: SDK 5.0.0-beta.7 expects the new fields.
-  - **Scale averaging periods, daily peaks and open days (sjvair.com #320, #321, #323, merged into `develop` 2026-11-09;
-    steps from sjvair-com-64), in order:**
-    1. **Deploy** away from :40–:50 and with no `SummaryBackfillJob` running. The release phase runs
-       `summaries/0007_summary_peaks`, which sets `lock_timeout` to 10 s, so a blocked migration fails the release fast; rerun
-       it at a quiet time.
-    2. _Not done yet: a read-only production check on 2026-11-26 (with the user's yes, cache bypassed) still found Fresno – Garland's O3 hourly at 2026-09-24 17:00 PT = -999.0._
-       _**Deferred 2026-11-28 (the user):** the post-deploy `airnow-scan` found 1,823 −999 hours in 32 AirNow monitors,
-       2022-01-26 → 2026-10-21. The `airnow-fix` step as written would re-import every valley AirNow monitor and rebuild
-       the 32 monitors and all their regions over the whole ~5 years, far more load than the sparse damage needs. Not
-       applied. A sjvair.com session reworks it to fix only the affected days and the periods above them, with the CIMIS
-       fix's load rules (`prompt-sjvaircom-airnow-999-targeted.txt`). **Why deferred:** that session reuses the
-       `restamp_cimis` load fix's `rebuild_summaries` measurements and pattern; the hours have been there since 2022, so
-       a day's wait costs nothing. **Revisit when** the `restamp_cimis` load-fix PR (session `sjvair-com-cb`) is merged:
-       start the AirNow session then. The summaries repair (POST_DEPLOY steps 7–9) waits for this fix and the CIMIS one._
-       **AirNow -999 hours already stored** (found 2026-11-09): the importer has skipped AirNow's -999 missing-value code
-       since sjvair.com a7507e9d (2026-10-22, already on `main`), but earlier hours stay. Public data from www.sjvair.com
-       showed an O3 hourly summary of -999 (count 1, `is_complete` true) for Fresno – Garland at 2026-09-24 17:00 PT (spec 5
-       session, one read-only pull, with the user's yes). Run `backfill_airnow` (scoped) over the -999 range, then rebuild
-       those monitors' summaries. The daily peaks also skip hourly values ≤ -900 and print a skip count (the user,
-       2026-11-09: both the order and the skip).
-       2b. **Rebuild region summaries over the same -999 range,** after the AirNow monitor rebuild and before any region fill:
-       `rebuild_summaries <start> <end> --monitor=<id> --regions-only` per affected AirNow monitor (it rebuilds exactly that
-       monitor's regions; there's no region-type flag). Region hourly rows are weighted means, so a -999 monitor hour usually
-       lands above -900 and the skip doesn't catch it (sjvair-com-64's final review, 2026-11-09). Count the regions first (the
-       sum of `monitor.regions` over those monitors; the query comes with the PR).
-    3. `rebuild_summaries --monitor=<id> --monitors-only` per AQLite monitor (its O3 hourly `is_complete` fix), on code that has sjvair.com #344 (see "Review #341 fixes" below).
-    4. `fill_daily_peaks`, scoped, `--dry-run` first and then for real: monitor types `airnow`, `aqlite`, `vozbox`,
-       `purpleair`, `airgradient`, `aqview` and `bam1022`, then each region type (`mean_24h` makes PM types part of it).
-    5. Run the backfill **before announcing** the dashboard: settled daily responses are cached for 24 hours.
-       **Pass monitor ids as `--monitor=<id>`** in every command here and in the CIMIS steps: a sqid can start with `-`,
-       which argparse reads as a flag (suspected cause of a flaky `restamp_cimis` test, 2026-11-09). 6. **After the deploy, in sdk-js:** remove `ignore: isRemote` from the open-day integration steps in
-       `lib/monitors/mod_test.ts` and `lib/regions/mod_test.ts` (sdk-js #59), so `TEST_REMOTE` runs check production.
-       Exact commands come with the merged PR. **Why deferred:** nothing touches production until `develop` deploys.
-       **Revisit:** at the deploy.
-  - **Pesticide Map API (sjvair.com #335 and #336, merged into `develop` 2026-11-16, session
-    `sjvair-com-5a`):** nothing to run. No migration, backfill or config. The new cache keys
-    start empty, the notices version creates itself on first read, and section detail starts
-    cold once (its cache key version changed). `@sjvair/sdk` `5.0.0-beta.12` and `5.0.0-beta.13`
-    need them deployed.
-  - **Pesticide explorer links (sjvair.com
-    [#339](https://github.com/SJVAir/sjvair.com/pull/339), merged into `develop` 2026-11-17,
-    5e669a70, session `sjvair-com-b6`):** nothing to run. No migration, command or cache clear.
-    It adds meta `links`/`link_params`, opt-in filters on `sections/<id>/`, and the reworded
-    `shades_valley` note. `pesticides/meta/` is public with `max-age=86400`, so browsers may keep
-    the old meta (without the links) for up to a day after the deploy. `@sjvair/sdk`
-    `5.0.0-beta.14` needs it deployed.
-  - **Period daily statistic and nightly current-period rows (sjvair.com
-    [#342](https://github.com/SJVAir/sjvair.com/pull/342), merged into `develop` 2026-11-18, fd3f0080,
-    session `sjvair-com-93`; exact commands in its "Production at deploy"), in order:**
-    1. **Deploy** with the other summaries migrations: the release phase runs `summaries.0008`
-       and `0009` together (each with a 10 s `lock_timeout`, metadata-only columns), away from
-       :40–:50 and with no `SummaryBackfillJob` running. Rollback: `migrate summaries 0007`.
-    2. **After the Daily peaks steps above** (the AirNow -999 monitor and region rebuilds, the
-       AQLite rebuilds and the scoped `fill_daily_peaks`), run the scoped
-       `fill_period_statistics` for the same monitor types and region types, `--dry-run` first.
-       Later rebuilds, repairs and catch-up rollups fill the field themselves, because every
-       coarse write goes through it.
-    3. **Wait one night:** current-period rows appear on their own at 02:15 / 02:20 Pacific
-       (local deploy-night cost: 35 s for monitors and 62 s for regions on a laptop; production
-       will be slower). Announce after that night, and after the backfill, because settled
-       responses are cached for 24 hours.
-       `@sjvair/sdk` `5.0.0-beta.15` and the dashboard's step 5 spec 6a need this deployed.
-  - **Review #341 fixes, PR A (sjvair.com [#344](https://github.com/SJVAir/sjvair.com/pull/344),
-    session `sjvair-com-a7`; merged into `develop` 2026-11-20, 4c1e3e53):**
-    1. **Deploy:** the release phase runs `documents/0002` (state only; `sqlmigrate` is a no-op).
-    2. **The AQLite rebuilds in the Daily peaks steps (step 3 above) must run on code that has
-       #344**, or AQLite daily-and-longer `is_complete` is written wrong again (finding 1).
-    3. Nothing else: no new commands. A scoped `--async` rebuild now refreshes `max_8h` only for
-       its own monitors or regions (findings 7 and 10).
-  - **Review #341 fixes, PR B (sjvair.com [#345](https://github.com/SJVAir/sjvair.com/pull/345),
-    findings 9, 11, 12; merged into `develop` 2026-11-20, c80c1220):** nothing to run. No migration,
-    command or config.
-  - **Review #341 fixes, PR C (sjvair.com [#346](https://github.com/SJVAir/sjvair.com/pull/346),
-    finding 15, tests only; merged 2026-11-20, e8d94a4d) and PR D ([#347](https://github.com/SJVAir/sjvair.com/pull/347),
-    finding 14, document snapshot ids become sqid strings; merged 2026-11-20, 09bfd5be):** nothing to
-    run. No migration (the sqid is derived from the pk), command or config. PR D changes the
-    snapshot API shape, so the dashboard build deployed with it must have its string snapshot ids
-    (data-dashboard #63).
-  - **Slow-CI fix, bulk `type`, location groups (sjvair.com #348–#350, merged 2026-11-21; #351,
-    merged 2026-11-22, 1af05307):** nothing to run (no migration, command or cache step). **After the deploy,
-    check #351's valley-wide `pesticides/locations/` (no area) is cached** (the dashboard no longer
-    asks for it since 2026-11-25, `where-empty`; check only if another client uses it): its cached value is
-    about 1–1.5 MB, and whether the hosted memcached keeps it (1 MB item limit, bmemcached
-    compression) is unverified. A refused set only logs "Could not cache", and every request
-    becomes a ~0.8 s miss. A second GET should show `X-Cache-Status: HIT` (session `sjvair-com-6f`).
-  - **Deploy window:** between about 17:15 and 01:00 Pacific (#301 moved the rollups from
-    01:00 UTC to 01:00 Pacific; deploying 01:00–17:00 Pacific skips a day). Otherwise run
-    `daily_monitor_summaries(day=<yesterday>)` and `daily_region_summaries(day=<yesterday>)`
-    once after.
-  - **Summary catch-up, promptly after:** settled periods are cached 24 hours, so an empty
-    answer fetched before the catch-up sticks. Until the deploy, production keeps the old UTC
-    schedule, which rolls up each month, quarter and season one period late, so recompute the
-    missing list from the deploy date: as of 2026-11-04 it was October 2026 monthly, Q3 2026
-    quarterly, and maybe the Jun–Aug 2026 season; every later period the old schedule misses
-    adds to it. Use the rollup tasks with a scope, one monitor and one region first, then the
-    wider run only after a blast-radius check and a yes (exact commands in sjvair.com #301's
-    "Deploy notes"; never unscoped bulk commands).
-  - **CIMIS re-stamp, then weather summaries (sjvair.com #313), after the deploy, in order.**
-    #313 stamps CIMIS readings at the start of their hour in fixed PST (UTC−8); readings stored
-    before the deploy keep the old end-of-hour stamps until re-stamped (no double rows in
-    between). Each step is scoped to one station; the user's yes before the first.
-    1. Per CIMIS station (all 23, largest first; avoid :40–:50 past the hour, when the live
-       import runs at :45): `heroku run -a <app> -- python manage.py restamp_cimis --monitor
-<id> --dry-run`, then the same without `--dry-run`. It runs from the station's first
-       stored date through today, aborts that station without writing if CIMIS returns no
-       labels for a stored date, and a re-run is safe (also after a collision with the live
-       import).
-    2. Once all 23 are re-stamped, per station: `heroku run -a <app> -- python manage.py
-rebuild_summaries <first CIMIS date> <today> --monitor=<id> --monitors-only`.
-  - **Summaries repair (sjvair.com #305):** findings 2 and 3 of the 2026-11-03 rollup report.
-    Production has backfill rows stamped an hour early (some correctly stamped months,
-    quarters, seasons and years also hold one extra row), seasons starting May 1 from the old
-    schedule, and hourly region rows skipped since about September. #305 fixes the code and
-    adds `repair_summaries` (always scoped, `--dry-run` first) and the daily
-    `check_summary_integrity`. Nothing runs on production before that day. In order:
-    1. **Before the deploy, read-only checks:**
-       - the summaries worker logs: when `hourly_region_summaries` starts against its :50
-         schedule, and when the hour's last `summarize_monitor_hour` finishes. This confirms
-         finding 3's cause;
-       - `heroku ps`: whether `huey_summaries_worker` is scaled, and `HUEY_SUMMARIES_WORKERS`;
-       - Sentry: errors from `summarize_region_hour`;
-       - Redis: memory and eviction policy;
-       - `backfill_summaries status`: no job running. Don't start a backfill on production
-         before the deploy; it's what wrote the hour-early rows.
-    2. **Deploy**, inside #301's window above.
-    3. **Explain the large queries on production** (`heroku run python manage.py shell`, plain
-       `.explain()` only). Check the weekly monitor-hours query and the region-hours query in
-       `repair.missing_region_hours`, and `check_summary_integrity`'s 400-day `DISTINCT`. Local
-       tables were too small to prove their plans; each should use the `(resolution,
-timestamp)` index or the unique index's leading columns, not a full scan.
-    4. **Size it:**
-       - `check_summary_integrity.call_local()` gives the network-wide misaligned count and
-         yesterday's skipped region hours, and logs its run time;
-       - then `repair_summaries <first summary date> <deploy date> --monitor=<pk> --region
-<pk> --region-hours --dry-run` for one monitor and one county (Fresno, `r6phe`). The
-         first summary date is the earliest non-hourly row, or the old backfill's `--from`.
-       - The dry run prints the spans it widens to, what it will delete and re-roll, and the
-         rows it leaves in place. Record those counts.
-    5. **Repair that one scope** (same command without `--dry-run`). **Check after** with the
-       report's requests:
-       - `monitors/<id>/summaries/pm25/monthly/2025/` returns Jan–Dec 2025, each at 00:00;
-       - `yearly/` and the seasonal rows start at Pacific midnight, and no row starts May 1;
-       - Fresno's `hourly/2026/11/2/` has 24 rows and `daily/2026/10/` has 31.
-       - A second run should report 0 misaligned.
-    6. **Wider, with a yes:** after a blast-radius check (the dry-run totals), run it per
-       monitor type (`--monitor-type purpleair`, …) and per region type (`--region-type
-county`, then the other types the dashboard reads), each with `--dry-run` first.
-       - The repair re-rolls every finished period in its range, so it also does #301's
-         catch-up for that scope. Still confirm October monthly, Q3 quarterly and Jun–Aug 2026.
-       - Run it promptly after the deploy, before the dashboard's monthly and region widgets
-         go live: settled periods are cached 24 hours in browsers. While one resolution of
-         one kind is being repaired, its misaligned rows are briefly absent.
-    7. **The next day:** `check_summary_integrity` logs no error, and there are no "started …
-       after its :50 run" warnings.
-
-    Known leftovers: an hour where every monitor's health score is 0 correctly gets no region
-    row, and `--region-hours` keeps listing it (fixed by sjvair.com #357, merged and deployed
-    2026-12-01: those hours move to a new `region hour skipped:` line). Retired regions need `--region=<pk>`, since
-    `--region-type` covers current regions only. Misaligned rows of unfinished periods (such
-    as the current year's) are deleted and come back at the scheduled rollup.
-
-    **Real region-hour gaps (out of #357's scope; sjvair-com-72, read-only, 2026-12-01).**
-    Production tract weeks show 6 real gaps a week in July 2025 and 366–671 a week in mid-2026.
-    The fill writes them, but nothing stops new ones. Late readings alone can't cause them:
-    only the :45 parent writes hourly monitor rows, and it never re-runs an hour. The likely
-    causes:
-    1. Before #305, a region job started late summarized the next hour, so the hour was never
-       written for any region. #305 fixes this for starts less than 60 minutes late.
-    2. Membership changed after the hour was written: an AirGradient position set later (the
-       nightly 23:03 UTC update, or never), or a tract boundary or import added afterwards.
-       This fits whole weeks on 1–2-monitor tracts.
-    3. A small race: region children (priority 90) can be dequeued while monitor children
-       (100) still run on other workers.
-    4. `rebuild_summaries --monitors-only` run without the `--regions-only` follow-up.
-
-    `check_summary_integrity` flags only hours where every region is missing, so single-region
-    gaps go unflagged. Why deferred: #357 is only the dry-run noise fix. Revisit after the
-    region `--region-hours` applies, with a read-only production check of the 2026-07-05 Merced
-    tracts: does the gap end at a 23:00 UTC boundary, or at the Region or Boundary created date?
-
-    **Region hours missing one entry type (the user's call, 2026-12-01).** `--region-hours`
-    counts a region hour as missing only when it has no row of any type. An hour that has some
-    entry types but is missing another is out of scope. Why: the user kept the any-row rule
-    in #357. Revisit if a widget shows a region hour present for one pollutant and absent for
-    another while the monitors reported both.
-
-    **How the list grows until the deploy:**
-    - Skipped region hours: about every hour the old code's region job starts late.
-    - #301's late months, quarters and seasons: each period the old schedule misses.
-    - Misaligned seasons: two more from the old schedule (Aug–Oct written on Nov 30, Nov–Jan
-      on Feb 28).
-    - Hour-early rows don't grow, unless someone runs a backfill.
-
-  - **Client updates for the SDK call changes (sdk-js #40):** monitor-map (pins `^4.7.0`; the release is 5.0.0, so it
-    can't pick it up by accident) calls `getHMSSmoke({ signal })`/`getHMSFire({ signal })`; they become
-    `getHMSSmoke(undefined, { signal })`/`getHMSFire(undefined, { signal })` when it moves to
-    SDK 5.0, which it and mobile (`^4.6.0`) must do before `develop` goes live. TypeScript flags the old call; plain JS would
-    silently drop the signal. `getRegionDetails(id, options)` also became
-    `getRegionDetails(id, query, options)` (no external callers found). SDK 5.0 also makes entry bounds exact by default (sdk-js-8c's spec, 2026-11-04, likely `5.0.0-beta.2`): monitor-map's `getMonitorEntries`/`getMonitorEntriesCSVUrl` calls need no code change (only a today–today request in the first 5 minutes after Pacific midnight gets a near-empty window; it could pass `wholeDays: true` for that), and mobile has no calls, so both just need the 5.0 bump.
-  - **Spec 5 and the picker changes (#306, #307, #308, from sjvair-com-c9 2026-11-04):** no migrations
-    or data commands, and no server cache to clear. Forecast `aqi_category` is computed on read, so
-    stored "Out of Range" rows serve as "Hazardous" with no backfill. The forecast import task
-    changed (the deploy restarts workers anyway). `/guidelines/` pages need the new compiled CSS
-    (the normal `invoke build` covers it). `levels` is gone from `monitors/meta/`, so this deploy
-    goes out the same day as the map-sdk, monitor-map and mobile releases (the plan above).
-  - **After:** the dashboard is live behind `beta_tools` at `/workspace/`; @sjvair/sdk 5.0.0
-    final (renamed from 4.8.0, 2026-11-04; betas only until then) can be cut (with the user's yes) once #293 and #302 are in production. _Changed 2026-11-25 (the user, "We are launching"): the 5.0.0 final is cut first in the launch order, before the deploy (`release/5.0.0` → `main` by PR, then the `v5.0.0` tag)._ Originally: once #293 and #302 are in production (from sdk-js #39, `getRegionsMeta` reads #302's `location_types`; SDK and server go live together, no compatibility shim, the user's call 2026-11-04). The npm.jsr.io mirror's stale `latest` tag: dropped 2026-12-01 (see "Dropped").
-  - **Closest-monitor timing, after the deploy:** sample `monitors/pm25/closest/` (Fresno,
-    Bakersfield, Stockton) and `monitors/` from production with curl, spaced out, and compare
-    with the 2026-10-08 numbers (0.5–6.5 s; about 3 s for the list) and the local before/after
-    from the closest-monitor work (the user's yes needed for the production requests). Also
-    check whether production Postgres has JIT on (locally JIT was ~410 ms of the closest query's
-    ~460 ms, 2026-11-10) and whether `monitors/` and `current/` responses are cache hits with a `Content-Length` (`X-Cache-Status`; #327), and that the refresh worker's per-minute `current/` runs no longer take about 0.4–0.6 s each (#328).
-
-  **Revisit when** the data dashboard (Release 1) is done, or the user decides to deploy
-  sooner. Related: the summaries follow-up (standard-time period starts, missing region
-  summaries, misaligned seasons, under "Analysis & data") is sjvair.com #305 (merged into
-  `develop` 2026-11-04, so this deploy carries it); its repair steps are above.
-
-- **Credentialed CORS from any origin in front of private documents.** _Deferred 2026-10-28
-  (Sync spec 1)._ sjvair.com already sets `CORS_ORIGIN_ALLOW_ALL` with
-  `CORS_ALLOW_CREDENTIALS`, so private documents now sit behind credentialed CORS from any
-  origin. `SameSite=Lax` cookies block cross-site reads, but same-site origins (other
-  `*.sjvair.com` hosts) could read them. Not changed in spec 1: it is site-wide config other
-  clients may rely on. **Revisit before** the sjvair.com `develop` to `main` deploy that
-  carries the documents API (part of "everything ready").
 
 - **Storage rough edges from sync spec 2.** _Deferred 2026-11-02 (Sync spec 2, Tasks 2 and
   4)._ The web adapter's `spaces.move` and `spaces.list` may leave a transaction's `done`
@@ -795,29 +431,10 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   ingest log shows the new value: add the level in sjvair.com `camp/apps/forecasts/scales.py`.
   Meanwhile the Forecast strip shows the feed's text (step 4 spec 4, 2026-11-08).
 
-- **The dashboard needs sjvair.com #351 deployed first.** _Noted 2026-11-22 (step 5 spec 7c)._
-  The dashboard pins `@sjvair/sdk` `5.0.0-beta.17`, whose `RegionsMeta` throws when
-  `regions/meta/` has no `location_groups` (added by sjvair.com #351, `develop` 1af05307). The
-  location resolver now reads each location type's source from the regions meta, so on a server
-  without #351 school places would stop resolving across the whole app: the place picker, Current
-  conditions, "Can we go outside?" and the Map. Why noted, not handled: nothing is live, and SDK
-  5.0 has no fallbacks for older servers by design. **Revisit at** the production deploy: deploy
-  sjvair.com `develop` (with #351) before, or with, the dashboard build that carries spec 7c.
-
 - **Region meta counts are cached for 1 hour with no invalidation.** _Deferred 2026-11-03
   (step 3 spec 1)._ `regions/meta/` `count` can lag an import by up to an hour. **Revisit if**
   an import flow needs the new counts immediately (then invalidate the key from the import
   commands).
-
-- **sjvair.com `CLAUDE.md`: a doubled "the" in "Bulk monitor type".** _Found 2026-11-21 (session
-  `sjvair-com-07`, after #350 merged)._ Lines 424–425 read "the / the catalog's `monitor_types`", and line
-  425 runs past the wrapping width. A one-word docs fix. **Why deferred:** too small for its own PR (no
-  hotfix urgency). **Revisit with** the next sjvair.com PR that touches `CLAUDE.md`.
-- **sjvair.com: flaky `restamp_cimis` test (found 2026-11-09).** `camp/apps/monitors/cimis/test_restamp.py::test_command_restamps_and_prints_counts`
-  failed once in a full run (sjvair-com-64) and passed alone and on a rerun. Suspected cause, not yet confirmed: the test
-  calls `call_command('restamp_cimis', '--monitor', monitor.pk, ...)`, and a sqid starting with `-` reads as a flag. A fix
-  would be `--monitor=<id>` in the test and the docs (the deploy steps already say so). **Why deferred:** outside the
-  scale-averaging work and intermittent. **Revisit:** when `restamp_cimis` is next touched, or if it fails in CI.
 
 - **sjvair.com `CLAUDE.md`: monitor and region ids in command examples (found 2026-11-09).** The CIMIS section
   (`restamp_cimis`, `rebuild_summaries`) and the `repair_summaries` example still show `--monitor <id>` / `--region <pk>`.
@@ -836,17 +453,6 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   1)._ The Playwright container image's Firefox can't create a WebGL context, so `e2e/map.spec.ts`
   skips on Firefox, saying why. Chromium and WebKit run it. **Revisit when** the image's Firefox
   gains WebGL, or a Firefox-only map bug appears.
-- **sjvair.com CI runs take 8–15 minutes instead of 3–4.** _Deferred 2026-11-17 (the user, in
-  sjvair.com [#339](https://github.com/SJVAir/sjvair.com/pull/339)'s session `sjvair-com-b6`)._
-  A temporary `--durations` run blamed two tests from #334 in `camp/api/v2/summaries/tests.py`
-  (`BulkRegionTypeScopeScaleTests`): `test_more_than_1000_regions_by_type_open_days` (383 s) and
-  `test_more_than_1000_regions_by_type` (323 s). Locally both take under a second (requests
-  0.13 s and 0.28 s). The suspected but unconfirmed cause: on CI, tables bloated by rolled-back
-  inserts from earlier tests in the same xdist worker inflate the planner's estimates, so
-  Postgres JIT runs on each query. The likely fix is turning JIT off for the test database,
-  after confirming with one CI run. **Why deferred:** the cause is unconfirmed, confirming it
-  takes CI experiments, and the user kept it out of #339. **Revisit when** a CI run blocks a
-  merge, or the next sjvair.com session has time for its own branch.
 
 ## Documents & saving
 
@@ -1304,11 +910,6 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   data. A place without data shows a "no data for this range" state once chosen.
   **Revisit when** users struggle to find places with data; it would need a bulk coverage
   mode, probably backed by a precomputed table on the server.
-- **Region display names: ZIPs and tracts show bare codes ("93702"), and a city, urban area and
-  CDP can share a name ("Arvin").** _Deferred 2026-11-05 (step 4 spec 2, the user)._ The server
-  names these regions bare, so the picker, chips and titles show "93702"; the user wants "ZIP
-  93702" built from metadata, not hardcoded. **Revisit when** sjvair.com adds a display name or
-  a per-type name template to `regions/meta/`.
 - **Drawn-shape map selection (box/lasso/radius).** _Sequenced later 2026-09-23 (IDEA.md
   Q2)._ This comes after feature and region picking. It will be an opt-in `terra-draw`
   plugin in `map-sdk`. **Revisit when** feature and region selection have shipped.
@@ -1968,26 +1569,36 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   query (one bulk request per day), not whole-layer range queries, so it still doesn't bite.
   **Revisit when** a whole-layer series is needed._
 
-- **Summary period starts in standard time are stamped an hour early on production.**
-  _Deferred 2026-11-04 (summary cache and place lookup; finding 2 of sjvair.com
-  `docs/superpowers/reports/2026-11-03-summary-rollups.md`)._ Not fixed by the Pacific
-  schedule change. **Cause found** (2026-11-04): the backfill job stepped its UTC-reloaded
-  cursor by 24-hour days, so standard-time days, months, seasons and years landed at 23:00 the
-  day before. Fixed in sjvair.com #305 (merged into `develop` 2026-11-04). Production's rows are repaired by
-  `repair_summaries` at the deploy (steps in the deploy entry above). **Revisit when** #305 is
-  deployed and the repair has run; local winter rows from a backfill may show the same stamps
-  until then.
-- **Region summaries are mostly missing on production.** _Deferred 2026-11-04 (summary cache
-  and place lookup; finding 3 of the same report)._ **Cause found** (2026-11-04): the hourly
-  region job took its hour from when it ran. Queued behind the monitor tasks, a start after the
-  top of the hour summarized an hour with no monitor rows yet and wrote nothing. Fixed in #305.
-  The production worker logs that would confirm it, and the refill, are in the deploy entry.
-  **Revisit when** #305 is deployed and the region hours are refilled, before region-summary
-  widgets ship.
-- **Misaligned seasonal rows already in production.** _Deferred 2026-11-04 (summary cache and
-  place lookup)._ The old UTC schedule wrote seasonal windows starting in May (for example
-  `2026-05-01`); the Pacific fix only affects new runs. `repair_summaries` (#305) deletes them
-  and rebuilds the real seasons at the deploy. **Revisit when** that repair has run.
+- **sjvair.com: AirNow −999 hours are still stored in production.** _Found 2026-11-09; deferred
+  2026-11-28 (the user)._ AirNow sends −999 for a missing hour. The importer has skipped it since
+  sjvair.com a7507e9d, but 1,823 older hours remain in 32 AirNow monitors (2022-01-26 to 2026-10-21),
+  and their summaries and their regions' count them. **Why deferred:** the first version of the fix
+  would have re-imported five years for every monitor. A sjvair.com session will fix only the
+  affected days and the periods above them. **Revisit when** the user starts that session; the
+  coordinator has its prompt.
+- **sjvair.com: new gaps in single regions' hourly summaries go unnoticed.** _Found 2026-12-01
+  (read-only, production)._ Tract weeks in mid-2026 were missing 366 to 671 region hours. The repair
+  filled them, but nothing stops new ones, and `check_summary_integrity` flags only hours where every
+  region is missing. Likely causes: a monitor's position or a tract's boundary added after the hour was
+  written, region jobs running while monitor jobs still do, and `rebuild_summaries --monitors-only`
+  without the `--regions-only` run after it. **Why deferred:** sjvair.com #357 covered only the dry
+  run's noise. **Revisit with** the next change to region summaries: check whether the 2026-07-05
+  Merced gap ended when a region or boundary was created.
+- **sjvair.com: region hours missing one entry type are ignored.** _The user's call, 2026-12-01
+  (sjvair.com #357)._ `--region-hours` counts an hour as missing only when it has no row of any type.
+  **Revisit if** a widget shows a region hour for one pollutant and not another while the monitors
+  reported both.
+- **sjvair.com: `repair_summaries --region-type` skips retired regions.** _Noted 2026-11-04._ It covers
+  current regions only, so a retired one needs `--region=<pk>`. **Revisit with** the next production
+  repair.
+- **sjvair.com: the valley-wide `pesticides/locations/` answer may not fit the cache.** _Noted 2026-11-22
+  (sjvair.com #351)._ Without an area it's about 1 to 1.5 MB, and the cache's limit is 1 MB an item. A
+  refused write only logs "Could not cache", and each request then takes about 0.8 s. **Why
+  deferred:** the dashboard hasn't asked for it since 2026-11-25. **Revisit if** another client does: a
+  second GET should show `X-Cache-Status: HIT`.
+- **sjvair.com: no test for a malformed id on Smoke and Fire.** _Left from 2026-11-05._ resticus #27
+  (merged 2026-11-26) makes `hms/smoke/<id>/` and `hms/fire/<id>/` answer 404 for an id that doesn't
+  parse. The tests cover only an unknown id. **Revisit with** the next change to those endpoints.
 - **`schedule.hour_for_run` docstring overstates the integrity check.** _Deferred 2026-11-04
   (summary-rollup follow-up, sjvair.com #305)._ It implies `check_summary_integrity` catches a
   late run, but when both hourly jobs (monitors and regions) are an hour late together the check
@@ -2036,40 +1647,11 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   4): day-by-day monitors and region fills are built (the stepper, and a fill by region type). A
   smooth interpolated surface stays deferred, because it shows values where nothing was
   measured. **Revisit if** someone asks for it._
-- **Server EV charger integration, then a map-sdk EV layer.** _Deferred 2026-11-04 (map-sdk
-  milestone 2 spec, the user)._ EV chargers come straight from NREL (with a public key and a
-  hardcoded ZIP list of the 8 valley counties plus Calaveras, Tuolumne, Mariposa, Mono and
-  Inyo) and stay in monitor-map, since map-sdk layers read SJVAir server data. If the server
-  integrates chargers (or at least serves the ZIP list, which would need ZIP regions for the
-  5 mountain counties), map-sdk gets an EV layer through `@sjvair/sdk`. Needs a sjvair.com
-  plan first. **Revisit when** the server integrates EV chargers, or a dashboard widget wants
-  them.
 - **Mapping user GeoJSON or CSV files.** _Deferred 2026-11-03 (map-sdk milestone 1 spec, the
   user's call: "prepare for it")._ map-sdk's data sources accept plain GeoJSON and a
   host-supplied scale, so only the importer and a "pick a column and colors" step are missing.
   **Revisit when** users ask to put their own data on a map.
 
-- **map-sdk: plugin effects added from inside a host `$effect` can stop.** _Deferred 2026-11-05
-  (the user; map-sdk #7)._ **✅ Fixed 2026-11-07 ([map-sdk
-  #13](https://github.com/SJVAir/map-sdk/pull/13), merged b1ca49b):** plugin setup runs in a
-  microtask, and `ready` waits for it; proven with `c-reset3.mjs` (Ozone 0 monitor layers on
-  beta.2, 18 = PM2.5 with the fix). On npm in `0.1.0-beta.3` (`next`, 2026-11-08).
-  monitor-map's workaround (#126) was reverted in monitor-map #128 (on beta.3, merged 2026-11-07). monitor-map found that a plugin's `ctx.effect` can stop re-running for
-  good when the host adds the plugin from inside its own `$effect`. The cause: map-sdk's
-  `plugin-host` creates the effect's `$effect.root` under whatever effect is active, and Svelte
-  detaches that root when the host's effect re-runs. It reproduces in monitor-map (Svelte 5.57.0
-  and 5.57.3) but not in map-sdk's client tests, across several models of that pattern, so no
-  fix can be proven yet. monitor-map no longer triggers it (its add/remove runs outside the
-  effect, monitor-map #126). **In progress (the user, 2026-11-07):** monitor-map keeps its
-  workaround (#126) for now, but the map-sdk fix comes next. **Cause found 2026-11-07** (map-sdk
-  session, reproduced with `c-reset3.mjs`, Ozone 0 layers vs 15 without the clusters toggle):
-  a Svelte bug. When an effect re-runs, Svelte cuts loose the `$effect.root`s created inside it
-  but keeps their sibling links, so walking one root also walks the later ones and leaves them
-  never scheduled again. It needs 2+ roots under one effect, which the monitors plugin's
-  `ctx.effect`s provide. **Fix approved (the user, 2026-11-07):** map-sdk sets plugins up in a
-  microtask, outside the caller's code (spec and plan
-  `docs/superpowers/{specs,plans}/2026-11-07-plugin-setup-outside-effects*` in map-sdk). A
-  host-owned effect was tried and fails the same way.
 - **The BAM 1022's map label stays "BAM 1022", not "SJVAir".** _Held 2026-11-12 (the user, in
   the sjvair.com monitor-meta groups session `sjvair-com-8d`)._ The user first meant to rename the
   `bam1022` type to "SJVAir" on the server. That label is the model's `verbose_name`, which also
@@ -2863,42 +2445,6 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   has been near zero for a set period (e.g. 4–8 weeks), or a mobile minimum-version
   prompt guarantees nobody needs them. Removing them doesn't affect anyone's alerts.
 
-## Mobile app (`../mobile`)
-
-- **Retire the old air-quality `levels` format in `monitors/meta/`.** _Deferred 2026-11-03
-  (sjvair.com step 3 spec 1, the user's call)._ Spec 1 keeps each entry type's existing
-  `levels` dict (uppercase keys, `name`, `range` with "next minus 0.1"), adding only `tier`,
-  and serves the shared-shape `scale` alongside it for the dashboard. Why: installed mobile
-  apps read the old dict through sdk-js for alert levels and subscriptions
-  (`MonitorSubscription.svelte`, `Subscriptions.svelte`, `alert-level.ts`) and can't be
-  forced to update; monitor-map reads it too. Both formats come from the same `LevelSet`,
-  with a test that they agree. **Revisit when** a mobile release reads `scale` and the
-  monitor-map rebuild on map-sdk ships: mark `levels` deprecated, then remove it once older
-  app versions have aged out. **Resolved by sjvair.com spec 5,
-  [#306](https://github.com/SJVAir/sjvair.com/pull/306) (open into `develop`, 2026-11-04):** the user
-  decided to remove `levels` outright rather than deprecate it, since mobile, map-sdk and
-  monitor-map all update to `scale` before `develop` is released the same day. `LevelSet.as_dict`
-  is gone too; the SDK side is TODO "Release 1, step 3" → "Removing `levels` from the SDK".
-- **Mobile migration to `map-sdk` and the rebuilt monitor-map (5.0).** _Deferred
-  2026-09-28; updated 2026-10-13; **now on the go-live path** (the user, 2026-11-04: the updated mobile app and sjvair.com `develop` are released the same day, with map-sdk on the latest sdk-js, monitor-map rebuilt on map-sdk, and mobile on that monitor-map, all done before `develop` is released; mobile auto-updates, most likely overnight, the day a release is published)._ It no longer waits: it
-  must be done before sjvair.com `develop` is deployed (see the deploy entry). The mobile app
-  is on monitor-map `^4.2.0` and keeps working on 4.x. It depends on
-  `@sjvair/monitor-map/core` (`monitorsManager` as an app-wide store,
-  `provideMonitorMapRouter`) and `/routes` (`monitorMapRoutes`), which the rebuild must
-  keep. **Revisit when** the monitor-map 5.0 rebuild is far enough along to migrate onto. Bundle the
-  other mobile follow-ups into the same effort where timing allows: the new alert-rule
-  endpoints, and the hardcoded PM2.5 scale unless it has already shipped with the
-  breakpoint fix. Needs a mobile plan and an app release (explicit approval; publishing
-  a GitHub Release there ships to TestFlight and the Play beta track).
-- **Mobile: move `@sjvair/sdk` to `^4.7.0` when taking monitor-map 4.3.0.** _Noted
-  2026-10-21 (monitor-map SDK 4.7 design)._ Mobile depends on the SDK directly (`^4.6.0`)
-  and calls `setOrigin` on its copy. monitor-map 4.3.0 needs `^4.7.0`. Without the bump,
-  npm can nest a second SDK under monitor-map whose requests ignore mobile's origin.
-  **Revisit when** mobile next updates its monitor-map dependency. Needs a mobile plan and
-  an app release (explicit approval). **Update 2026-11-05:** monitor-map 5.0 makes
-  `@sjvair/sdk` a peer dependency (`^5.0.0-beta.3`), so mobile's own copy is the only one;
-  the mobile migration onto 5.0 takes the SDK 5.0 beta instead of `^4.7.0`.
-
 ## Accounts
 
 - **Gaps in "Add the dashboards made on this browser to your account?"** _Deferred 2026-11-02
@@ -2972,23 +2518,14 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
 
 ## Internationalization
 
-- **Translations and language switching.** _Deferred 2026-09-24; re-checked 2026-10-13._ The
-  server now has empty locale catalogs (es, tl, hmn; 395 untranslated entries each) and
-  sends SMS in the user's language, but no actual translations exist and there's no
-  timeline; the app ships English-only but translation-ready (see
-  `ARCHITECTURE.md` → "Internationalization"). Deferred together: Spanish, Filipino (tl),
-  and Hmong (hmn) message files; a language picker (saving to `User.language` when
-  signed in); translated content for sjvair.com's catalogs (metadata labels/guidance, alert
-  text; the mechanism already sends SMS in `User.language`); per-language metadata
-  caching; a formatting fallback
-  for `hmn` (thin CLDR/`Intl` data); i18n in monitor-map and mobile (`map-sdk` is translation-ready via its `messages`
-  provider but ships English defaults). Health guidance
-  and alert text need human translation or review, not machine-only. **Includes the monitor
-  meta's new strings** (the user, 2026-11-12, sjvair.com #332 follow-up): the two
-  `monitor_groups` labels and the 8 pollutant descriptions are `gettext_lazy`, so
-  `makemessages` picks them up, but they aren't translated now: the catalogs have no
-  translations yet, and translating only these would mix languages in the meta. **Revisit when**
-  translators or funding for translation are available (the es/hmn/tl translation work).
+- **Translations and language switching.** _Deferred 2026-09-24; narrowed 2026-12-14 to the dashboard's
+  part._ The app ships in English but is ready for translation (`ARCHITECTURE.md` →
+  "Internationalization"). Left to do here: message files for Spanish, Filipino (tl) and Hmong (hmn); a
+  language picker that saves to `User.language` when signed in; keeping cached metadata per language;
+  and a formatting fallback for `hmn`, which browsers barely support. Health guidance and alert text
+  need a person to translate or review them. **Why deferred:** no translations exist yet, and the
+  server's text needs them too. **Revisit when** translators or funding are available.
+
 - **Right-to-left map labels.** _Deferred 2026-11-11 (step 5 spec 1, the user: "we will deal
   with RTL if we end up needing it")._
   - **Meanwhile:** a map tile with right-to-left labels makes MapTiler try to load its text
@@ -3254,15 +2791,6 @@ county`, then the other types the dashboard reads), each with `--dry-run` first.
   for now: menus, dialogs, toasts, the taskbar, and the theme switch use the two motion tokens.
   Numbers counting up and widgets sliding into place were left out to start simple; the tokens
   make them easy to add. **Revisit after** preview testers have used the app.
-- **Restyle monitor-map, mobile, and map-sdk's defaults to the family palette.** _Deferred
-  2026-11-03 (design pass spec)._ The design pass's palette is meant for every SJVAir app, but
-  restyling the others now would change live apps before the dashboard has proven the look.
-  Token names stay shadcn's (plus `--link`, `--highlight*`, `--card-border`, `--shadow-card`,
-  `--shadow-lifted`, `--radius-control`, `--chart-1…5`, `--overlay`), so each app can copy the
-  token blocks.
-  `map-sdk`'s legends and tooltips should use the same names and inherit the dashboard's theme
-  (the token list goes to the map-sdk session after the design pass's first PR).
-  **Revisit when** the dashboard launches. Each repo needs its own approved plan.
 - **The page background can flash for a saved theme override.** _Deferred 2026-11-03 (design pass
   spec)._ System mode is CSS only and never flashes. A saved Light or Dark that differs from the
   system is applied by `app.js`, which sjvair.com's template loads as a deferred module, so the

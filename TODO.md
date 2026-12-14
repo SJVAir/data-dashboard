@@ -4,33 +4,31 @@ Last updated: 2026-12-14
 
 ## Start here
 
-**The coordinator has moved (2026-12-14).** Coordination across the SJVAir projects no longer runs from
-this repo. A session started here works on the dashboard; find the coordinator with `ListAgents`, and
-ask the user if none is running. Where the older notes below say "the data-dashboard coordinator" or
-"the coordinator's" docs work, they describe the setup before this date. `DEFERRED.md` is still the
-place to record deferrals until other projects' entries have moved out.
+**Now (2026-12-14):** the dashboard is live at sjvair.com `/workspace/` (since 2026-11-25), at
+**v1.1.0**. No dashboard code work is in progress.
 
-**Now (2026-12-09):** the dashboard is live at sjvair.com `/workspace/` (since 2026-11-25), now at
-**v1.1.0**. The **welcome tour** (the user, 2026-12-08) is done: PR #82 merged 2026-12-09 (f11812a) and
-released as v1.1.0 (tag only; no workflow runs on releases here). It adds the welcome tour ("Getting
-around", "Adding a widget" through the Data Portal) offered by a card that stops after 3 ignored
-visits, a Data Portal tour, a viewer tour on live share links, Help → "How do I…" (14 questions), Add
-widget → Map through the Data Portal (Show as Map), and "Clear browser data". Its deferrals are in
-`DEFERRED.md`. **Still open (the user):** hand checks with a screen reader (NVDA + Firefox, VoiceOver +
-Safari) and on a real phone. No dashboard code work is in progress. The coordinator's production
-post-deploy data steps (sjvair.com summaries) are not dashboard code work. The sections below are
-older history.
+- **v1.1.0** (2026-12-09, PR #82, tag only) added the welcome tour, a Data Portal tour, a viewer tour on
+  live share links, Help → "How do I…", Add widget → Map through the Data Portal, and "Clear browser
+  data".
+- **Still open (the user):** hand checks of the tour with a screen reader (NVDA with Firefox, VoiceOver
+  with Safari) and on a real phone.
+- **Next:** `DEFERRED.md` → "Due a decision" lists what's overdue.
 
-**One session per repo; tracks in different repos run in parallel** (decided 2026-11-03,
-replacing the 2026-10-29 "one session at a time" rule). Tracks in the same repo still go in one
-session, in order. From 2026-11-03, three sessions run at once. **Exception (the user,
-2026-11-04):** step 4 is built in its own data-dashboard session, while a second data-dashboard
-session coordinates (the server sessions, the cross-track docs, decisions for the user) so step
-4 keeps its context for building. Step 4 edits its own sections from its branches; the
-coordinator edits the table below, other tracks' sections, and the `DEFERRED.md` deploy entry
-from a worktree off `origin/main`. Server sessions message the coordinator. During step 4, `step-4` holds step 4's own
-spec docs until it merges into `main` (the user, 2026-11-04); **each step 4 spec starts by merging
-`origin/main` into `step-4`**, so cross-track docs on `main` don't pile up into one conflict.
+**Working here:**
+
+- `main` is what sjvair.com deploys. Feature work goes on a branch and merges through a PR with the
+  user's yes. Docs-only changes go straight to `main` (the user, 2026-11-24).
+- One session at a time in this repo. Coordination across the SJVAir projects runs from its own repo:
+  find the coordinator with `ListAgents`, and ask the user if none is running.
+- Specs and plans live in the repo the work is in, even when the dashboard asked for it.
+- The local sjvair.com stack runs only during work hours, so local data has gaps. Rule that out before
+  calling a gap, spike or odd row a bug.
+- When something doesn't feel right, ask the user.
+
+### History: building Release 1 (to 2026-11-25)
+
+A record of how it was built. The branches, session names and prompt files it mentions are gone, and
+its rules about sessions and branches are over.
 
 **`where-empty` (2026-11-25, branch from `main` bf60f91; spec
 `docs/superpowers/specs/2026-11-25-where-empty-design.md`):** an empty Where means nothing from
@@ -105,40 +103,7 @@ the CSP walk against the local stack passed on 7e103e9 on all three engines (202
 | **sjvair.com: `main` merged into `develop`** — ✅ done 2026-11-24 (`prompt-sjvaircom-merge-main-into-develop.txt`, session `sjvair-com-c0`): #352 (9b23c43d) brings `main`'s 20 commits since a7350da7 (#324, #325 BAM status, #340 production errors, calibration and API fixes) into `develop`. For the dashboard: `entries/` without a stage or processor returns the published series; `current/` and `closest/` show the published reading and `is_active` for the requested entry type (`current/` `cache_key_version` 2). Shared stack fast-forwarded, images rebuilt (`django-enum`), `bam` 0003–0004 migrated, web and workers restarted                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | `../sjvair.com`                                  | `develop`                             | this row                                                                             |
 | **monitor-map 5.0 EV station popup on phones** — the user, 2026-11-25, from mobile #120's emulator QA (mobile-d5): on touch a tap elsewhere closes the station popup (desktop unchanged, decided per tap), a bigger close button set in from the edge, no hover card over the popup's title after a tap, and the popup kept on screen. ✅ `@sjvair/map-sdk` `0.1.0-beta.24` published 2026-11-25 (map-sdk #41, 4430029, session `map-sdk-20`, the user's yes): `featureclick`'s `touch`, `tooltipOnTouch: false` on `pointsPlugin`/`monitorsPlugin`/`MapPlugin` (the user: monitors and EV stations opt out; smoke, fire and collocation sites keep their tap cards), tapped list rows and iPhone taps add in `multiple` mode; ✅ `@sjvair/monitor-map` `5.0.0-beta.5` published 2026-11-25 with all four fixes (monitor-map #141 → `release/5.0.0` 9343659, session `monitor-map-c5`, the user's yes); ✅ `@sjvair/map-sdk` `0.1.0-beta.25` published 2026-11-25 (map-sdk #42, 4d9149d: the toolbar stops at the measured zoom controls and its triggers are 4 px narrower, so monitor-map's search stays on the row at 1024 px with a panel open; no ResizeObserver loop errors with engine controls); ✅ `@sjvair/monitor-map` `5.0.0-beta.6` published 2026-11-25 (monitor-map #142 → `release/5.0.0` 7318f9a: no empty county badge, the search button stays on the toolbar row at 1024 px; map-sdk `0.1.0-beta.25`); ✅ mobile `release/5.0.0` pins `5.0.0-beta.6` (PR #121 merged 2026-11-25, c7817c3, session `mobile-d5`, the user's yes; emulator-checked); next the user's iOS test of mobile 5.0 on this build; ✅ `@sjvair/monitor-map` `5.0.0-beta.7` published 2026-11-25 (monitor-map #143 → `release/5.0.0` 2aa2e24, session `monitor-map-cf`: the monitor chart no longer calls `moveBefore` on mount and falls back to `insertBefore`, so it draws at once on iOS/Safari instead of after the ~60 s poll, and its fullscreen toggle works there; checked on the iOS simulator through `mac-mobile`); ✅ mobile `release/5.0.0` pins `5.0.0-beta.7` (PR #122 merged 2026-11-25, 1baa1b5, the user's yes; emulator-checked, session `mobile-68`); ✅ `@sjvair/map-sdk` `0.1.0-beta.26` published 2026-11-25 (map-sdk #43, c24c047, session `map-sdk-11`: runtime `setCooperativeGestures` / `cooperativeGestures`, for the dashboard Map's fullscreen scroll zoom; the dashboard re-pins it in session `data-dashboard-d4`); ✅ mobile `release/5.0.0` pins `5.0.0-beta.5` (PR #120 merged 2026-11-25, 30fd149, session `mobile-d5`, the user's yes; emulator-checked) and the user's iOS test runs on that build. DEFERRED: "monitor-map 5.0 on phones: the EV station popup."                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `../map-sdk`, `../monitor-map`, then `../mobile` | `main`, `release/5.0.0` (both)        | this row                                                                             |
 
-**Docs rules for the other sessions** (only the data-dashboard session edits this checkout):
-
-- **Docs-only changes need no PR** (the user, 2026-11-03), **and don't go straight to `main`**
-  (the user, 2026-11-11): commit them locally on the current working branch (while step 5 runs,
-  `step-5`, or the spec branch you're on) and push in batches; they reach `main` when that branch
-  merges, so nothing has to be merged back down. Other sessions still use their own worktree,
-  never this checkout: `git -C /home/alex/workspace/sjvair/data-dashboard fetch origin`, then
-  `git -C /home/alex/workspace/sjvair/data-dashboard worktree add .worktrees/docs-<track> origin/step-5`
-  (detached), commit, `git pull --rebase origin step-5`, and `git push origin HEAD:step-5`.
-  Code changes still go through PRs, and merging them still needs the user's yes.
-- Edit only your own track's row above, your own "Work breakdown" section, and the matching
-  `ROADMAP.md` item and `ARCHITECTURE.md` section. Add every deferral to `DEFERRED.md` (append
-  under the right heading; don't reword others' entries).
-- Re-read a file right before editing it. Another session may have changed it.
-- **All of this work (sdk-js, sjvair.com, map-sdk) is for the data-dashboard project** (the
-  user, 2026-11-04). Keep the data-dashboard coordinator informed, unprompted, of anything
-  relevant to these docs or to other sessions: the user's decisions and corrections, status
-  changes, PRs opened or merged, and signature or response-shape changes.
-- **Local data is incomplete** (the user, 2026-11-04): the local sjvair.com stack only runs during
-  work hours, about 8 hours a day, and missed scheduled jobs aren't run later. Ingests, health
-  checks and summary rollups have gaps, and catch-ups or rebuilds can compute rows before the data
-  they depend on exists. Before calling a local gap, spike or odd row a bug, rule that out; only
-  the code or production evidence proves a server bug.
-- **When something doesn't feel right, ask the user** (the user, 2026-11-04: "We have
-  communication issues sometimes, and that's fine when it happens, as long as we keep
-  communicating. It's ok to ask questions."). Don't guess silently, and don't write rules into
-  the docs that the user didn't give.
-- Specs and plans live in the repo the work is in (`docs/superpowers/specs/` and `plans/`), even
-  when the work is for the dashboard: **SDK specs in sdk-js, server specs in sjvair.com** (the
-  user, 2026-11-04). Specs 1–3 of step 3 spanned both and live in sjvair.com. When SDK work needs
-  a small server change, a section in the SDK spec is enough; if the server side has a place
-  where server sessions would see the change, add a note there too (the user, 2026-11-04).
-
-Earlier tracks, in order (new dashboard work branches from `main`):
+Earlier tracks, in order:
 
 1. ~~Layout spec 2b (windowing)~~ **done and merged into `layout`** (#15, 2026-10-29), with
    follow-ups #16, #17, and #18: see "Step 2" below.
@@ -378,7 +343,7 @@ sign-in side, merged the same day as data-dashboard
 
 - sjvair.com `develop` reaching `main` (a production deploy, so your call). **Held until the
   data dashboard is done** (the user, 2026-11-04); the day-of checklist (deploy window, summary
-  catch-up) is in `DEFERRED.md` → "Production deploy of sjvair.com `develop` → `main`". It carries #292
+  catch-up) was in `DEFERRED.md` (deployed 2026-11-25; the record is with the coordinator). It carries #292
   (unblocks the resticus CSRF merge), #293 (metadata enablers, needed before @sjvair/sdk
   4.8.0), #295 (hosting; the route stays behind `beta_tools`), #296 (5b's sign-in side), and
   #297 (sync spec 1's documents API; its cookie-authenticated writes need resticus #25 in
@@ -1123,7 +1088,7 @@ research in `docs/reference/pesticides-explorer-research.md`).
   - Period starts are stamped at Pacific midnight, through one period module.
   - The hourly region job no longer skips hours.
   - New: `repair_summaries` (scoped, dry run) and the daily `check_summary_integrity`.
-  - The production repair steps are in `DEFERRED.md` → the sjvair.com deploy entry.
+  - The production repair finished on 2026-12-12.
   - Spec, plan and report are in sjvair.com `docs/superpowers/`.
 - ✅ (spec 3, merged: sjvair.com [#302](https://github.com/SJVAir/sjvair.com/pull/302)
   into `develop`, sdk-js [#39](https://github.com/SJVAir/sdk-js/pull/39) into `release/4.8.0`;
@@ -1157,7 +1122,7 @@ research in `docs/reference/pesticides-explorer-research.md`).
   `release/5.0.0` (#51–#54), **published in @sjvair/sdk 5.0.0-beta.5** (the user's yes). Local
   data run done: all 23 CIMIS stations re-stamped (start-of-hour PST) and their summaries
   rebuilt, checked against the raw readings. Production steps (re-stamp, then rebuild, per
-  station) are in `DEFERRED.md`'s deploy entry. Open: sdk-js #55 drops two temporary live-test
+  station) were done on 2026-12-12. Open: sdk-js #55 drops two temporary live-test
   skips (test-only).
 - **Remaining SDK work, in the order sdk-js-6a suggested** (handoff, 2026-11-04; each needs a new
   sdk-js session, and every beta the user's yes):
@@ -1710,7 +1675,7 @@ django-resticus plans first)
   The dashboard's re-pin is next (session `data-dashboard-90`).
 - ✅ The user's parity review of `@sjvair/monitor-map` 5.0 against 4.3: done 2026-11-25 (on
   `5.0.0-beta.6`; "the parity review is done"). Everything leaves beta before launch
-  (`@sjvair/map-sdk` `1.0.0`, monitor-map `5.0.0`, the SDK and mobile finals; DEFERRED deploy entry).
+  (`@sjvair/map-sdk` `1.0.0`, monitor-map `5.0.0`, the SDK and mobile finals).
   ✅ The user's iOS test of mobile 5.0: passed overall 2026-11-25 (`mac-mobile`, iPhone 17 Pro
   simulator, iOS 26.5, `release/5.0.0` c7817c3 on monitor-map `5.0.0-beta.6`, against the local stack;
   no real iPhone available). Found: the monitor chart's `moveBefore` error (DEFERRED).
@@ -1775,6 +1740,20 @@ Release 1's Foundations step (a fresh start). Its deferred follow-ups are in `DE
 → "Legacy Monitors-tab follow-ups".
 
 ## Done
+
+- [x] **22 finished entries closed in the 2026-12-14 clean-up,** each checked against the code, its PR or
+      the deploy record. Removed from `DEFERRED.md`:
+  - The production deploy of sjvair.com (2026-11-25; all post-deploy steps done 2026-12-12), and what
+    waited on it: period starts stamped an hour early, missing region summaries, misaligned seasonal
+    rows, closest-monitor latency, "needs sjvair.com #351 deployed first", and static files served from
+    another origin.
+  - resticus (#26 and #27, merged 2026-11-26): credential lookups on safe methods, a non-UTF-8 token,
+    the CSRF skip, the PATCH test, and malformed ids on Smoke and Fire.
+  - The SDK and server: the 4.8.0 pre-release pin (now 5.0.0), `exact: true`, the old `levels` format,
+    region display names, the flaky `restamp_cimis` test, slow sjvair.com CI (#348), and a typo in its
+    `CLAUDE.md`.
+  - Other projects: map-sdk's plugin effects (map-sdk #13), and mobile's moves to monitor-map 5.0 and SDK
+    5.0.0.
 
 - [x] **To-date summary rows for the current month, quarter, season and year** (step 5 spec 6a,
       2026-11-19): sjvair.com #342 writes each coarse resolution's current period nightly through yesterday
