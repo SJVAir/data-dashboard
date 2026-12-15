@@ -1,6 +1,6 @@
 # California Healthy Places Index (HPI) in the dashboard — design
 
-Brainstormed with the user on 2026-12-15. Status: decisions taken (2026-12-15); document awaiting the user's approval. Covers the whole
+Brainstormed with the user on 2026-12-15. Status: approved by the user, 2026-12-15. Covers the whole
 feature across three repos. The server part's details move to sjvair.com's
 `docs/superpowers/specs/` and the SDK part's to sdk-js's once this is approved (specs live in the
 repo they change); this document stays the overall design and links to them.
@@ -290,12 +290,12 @@ The user took my recommendation on each ("let's go with your recommendations").
 4. **Attribution is text only:** the credit line and the full copyright and trademark notice, no
    logo (a logo would need PHASoCal's permission and a served image). The user may ask PHASoCal
    (AskHPI@thepublichealthalliance.org) to confirm; that's theirs to send.
-   **Held open for the user's answer (raised by the coordinator, 2026-12-15):** HPI's copyright
-   notice (#365's `datafiles/hpi/README.md`, 2020 workbook) says use "should include proper
-   attribution to the Public Health Alliance of Southern California, including copyright and
-   trademark logos". Text only may fall short of that wording. If logos are needed, meta gains a
-   logo image field, the server serves the file (with PHASoCal's permission), and the credit line
-   on each widget, the Map legend and the Data Portal shows it.
+   **Logo, answered by the user (2026-12-15): text only for now.** The coordinator pointed out that
+   HPI's copyright notice (#365's `datafiles/hpi/README.md`, 2020 workbook) says use "should
+   include proper attribution to the Public Health Alliance of Southern California, including
+   copyright and trademark logos", so text only may fall short of that wording. Meta's
+   attribution gets an optional logo field now (empty); showing a logo is recorded in
+   `DEFERRED.md` ("HPI's logo in its attribution").
 5. **Tract names in HPI views only:** HPI responses carry "Census Tract 1, Fresno County"; the
    server's general tract name ("Census Tract 06019000100") stays.
 

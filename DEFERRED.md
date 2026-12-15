@@ -1272,6 +1272,12 @@ parentheses; search for its title.
   rank, or air quality across the least healthy 25%) is analysis, not a Data Portal display; the
   HPI work only shows HPI, with air data beside it on the Map. **Revisit with** the Release 3
   Analysis view (Collections and starter analyses).
+- **HPI's logo in its attribution.** _Deferred 2026-12-15 (HPI design, the user: "text only for
+  now")._ HPI's copyright notice asks for "proper attribution to the Public Health Alliance of
+  Southern California, including copyright and trademark logos". The dashboard credits HPI in
+  text (credit line and full notice); meta's attribution has an optional logo field, left empty.
+  Showing a logo needs PHASoCal's permission and the file served by sjvair.com. **Revisit when**
+  PHASoCal answers (the user may ask AskHPI@thepublichealthalliance.org), or if they ask for it.
 - **HPI on 2010 tracts, and HPI for areas other than tracts.** _Deferred 2026-12-15 (HPI design)._
   The dashboard offers only HPI's 2020-tract file: the 2010 file is the same 2022 data on older
   tract outlines, and the dashboard draws only 2020 tracts. HPI also publishes city, county and
