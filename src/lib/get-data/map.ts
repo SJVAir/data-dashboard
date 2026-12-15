@@ -173,6 +173,11 @@ export function setHPI(draft: Draft, on: boolean): void {
 	if (on) {
 		if (hasHPI(data)) return;
 		data.layers.push({ dataset: HPI });
+		const stale = { ...mapOptions(draft) };
+		if (stale.hpiField) {
+			delete stale.hpiField;
+			writeOptions(draft, stale);
+		}
 		return;
 	}
 	const options = { ...mapOptions(draft) };
@@ -186,6 +191,7 @@ export function setHPI(draft: Draft, on: boolean): void {
  * turns HPI off.
  */
 export function setHPIField(draft: Draft, field: string): void {
+	if (!hasHPI(draft.data)) return;
 	const options = { ...mapOptions(draft) };
 	if (field === "none" && !options.hpiOutline) {
 		setHPI(draft, false);
@@ -198,6 +204,7 @@ export function setHPIField(draft: Draft, field: string): void {
 
 /** Outlines the tracts; turning it off with no field shaded turns HPI off. */
 export function setHPIOutline(draft: Draft, on: boolean): void {
+	if (!hasHPI(draft.data)) return;
 	const options = { ...mapOptions(draft) };
 	if (on) options.hpiOutline = true;
 	else {
@@ -299,8 +306,8 @@ export function setMapPesticideFilters(
  * selection and no date range the Map's span rules out at its resolution (`mapLevelOf`, with
  * `catalog`; none is Now); zero or one air-quality layer first, and at most `maxPlaces` places in
  * its Where; then only smoke and fire layers, then at most one spray notices layer, at most one
- * locations layer and, last, at most one use layer and, after it, at most one HPI layer (each with no entry type, and optional
- * filters).
+ * locations layer, at most one use layer and, last, at most one HPI layer (each with no entry
+ * type, and optional filters).
  */
 export function isMapShaped(
 	draft: Draft,

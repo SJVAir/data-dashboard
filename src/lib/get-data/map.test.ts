@@ -248,6 +248,16 @@ describe("the locations layer", () => {
 		expect(d.options).toBeUndefined();
 	});
 
+	it("setHPI on clears a stale field; the setters ignore a Map with no HPI layer", () => {
+		const d = mapWith(tile("pm25"));
+		setHPIField(d, "hpi-pm25");
+		setHPIOutline(d, true);
+		expect(d.options).toBeUndefined();
+		d.options = { hpiField: "hpi-pm25" };
+		setHPI(d, true);
+		expect(d.options).toBeUndefined();
+	});
+
 	it("setHPIField and setHPIOutline turn HPI off when nothing would be drawn", () => {
 		const d = mapWith(tile("pm25"));
 		setHPI(d, true);
