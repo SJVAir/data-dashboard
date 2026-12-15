@@ -1,6 +1,6 @@
 # HPI spec 2: the Data Portal's HPI section and the Map shading — design
 
-Status: draft, 2026-12-15, for the user's approval (builder check done; my calls marked). Part of the HPI design
+Status: approved by the user, 2026-12-15 (builder check done; my calls marked). Part of the HPI design
 (`docs/superpowers/specs/2026-12-15-hpi-design.md`, approved 2026-12-15), which this follows and
 narrows. Branch `feature/hpi` (data-dashboard); specs 3 (Neighborhood profile) and 4 (Ranked
 tracts) follow on the same branch, which merges into `main` once, at the end.
