@@ -897,6 +897,10 @@ parentheses; search for its title.
   `namelsad` and `countyfp`). **Revisit when** tracts show up in resident-facing views (picker
   results, starter dashboards) or users ask what a tract code means: the server would then
   send a computed name for each tract.
+  **Partly answered 2026-12-15 (HPI design, the user):** HPI's views are the first resident-facing
+  tract views, so the trigger fired. The user chose a friendly name ("Census Tract 1, Fresno
+  County") in HPI's responses only; the general `name_template` stays. **Revisit when** tracts
+  appear in other resident-facing views (picker results, starter dashboards).
 
 - **Region GeoJSON lookups beyond about 10 requests.** _Deferred 2026-11-04 (step 3 spec 4,
   the user)._ `getRegionsGeoJSON` (and the by-code lookups) send one request per 100 codes,
@@ -1261,6 +1265,19 @@ parentheses; search for its title.
     right types). **Revisit when** the user next signs in as a beta tester on the local stack.
 
 ## Analysis & data
+
+- **HPI next to SJVAir's own measurements.** _Deferred 2026-12-15 (HPI design,
+  `docs/superpowers/specs/2026-12-15-hpi-design.md`, the user)._ Joining the California Healthy
+  Places Index to SJVAir data (for example a tract's measured PM2.5 against HPI's modelled PM2.5
+  rank, or air quality across the least healthy 25%) is analysis, not a Data Portal display; the
+  HPI work only shows HPI, with air data beside it on the Map. **Revisit with** the Release 3
+  Analysis view (Collections and starter analyses).
+- **HPI on 2010 tracts, and HPI for areas other than tracts.** _Deferred 2026-12-15 (HPI design)._
+  The dashboard offers only HPI's 2020-tract file: the 2010 file is the same 2022 data on older
+  tract outlines, and the dashboard draws only 2020 tracts. HPI also publishes city, county and
+  other roll-ups that sjvair.com doesn't hold. **Revisit if** someone needs CalEnviroScreen-4-era
+  tract joins, or asks for HPI by city, county or district (needs PHASoCal's roll-up files on the
+  server, not averages of tract ranks).
 
 - **The Data Portal preview not updating after Clear → Fresno County (not reproduced).**
   _Set aside 2026-11-25 by the user (`where-empty`)._ The user saw the preview not update after
@@ -2948,6 +2965,10 @@ point.
   guessed. Meanwhile the dashboard handles an empty `license` gracefully (shows the `source`
   alone, never a placeholder). **Decide before** dashboard go-live (and before exports,
   CSV downloads, or shared pages show attribution; the step 4 CSV carries none until then).
+  **HPI (2026-12-15):** the Healthy Places Index's licence and attribution come from its publisher
+  (#365's `datafiles/hpi/README.md`), not guessed; the HPI work shows them (Data Portal, widgets,
+  Map legend, CSVs) through a general dataset-attribution field in meta, ready for the others
+  once the user gives their text. The other datasets above still need the user.
 - **Optional `sjvair` Python helper package** — own published package (PyPI) or a small
   file embedded in notebook bundles? Notebook bundles work without it. **Decide in** the
   Release 3 export-bundle spec.
