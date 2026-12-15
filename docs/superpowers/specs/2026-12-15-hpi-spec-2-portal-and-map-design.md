@@ -1,6 +1,6 @@
 # HPI spec 2: the Data Portal's HPI section and the Map shading — design
 
-Status: draft, 2026-12-15, for the user's approval. Part of the HPI design
+Status: draft, 2026-12-15, for the user's approval (builder check done; my calls marked). Part of the HPI design
 (`docs/superpowers/specs/2026-12-15-hpi-design.md`, approved 2026-12-15), which this follows and
 narrows. Branch `feature/hpi` (data-dashboard); specs 3 (Neighborhood profile) and 4 (Ranked
 tracts) follow on the same branch, which merges into `main` once, at the end.
@@ -15,6 +15,9 @@ tracts) follow on the same branch, which merges into `main` once, at the end.
    inside the widget's places"; the user chose consistency with the fill.)
 3. **The field is chosen in both places:** a grouped picker in the Data Portal and a select in the
    Map toolbar, editing the same saved value.
+5. **map-sdk changes are in scope** (the user, 2026-12-15): one map-sdk branch `feature/hpi` from
+   `main` (now 1.1.2) and one PR into `main`, released with the user's yes; the dashboard moves its
+   map-sdk pin from `1.0.0` to that release on this branch. See "map-sdk additions".
 4. Earlier, in the approved design: HPI is a **context layer** that the "Datasets line up" rule
    doesn't cover; attribution is text only.
 
@@ -63,25 +66,36 @@ Healthy Places Index                                         [ off | on ]
 
 ## What is stored
 
-- The layer: `{ dataset: "hpi", entryType?: <hpi-* id> }`. `entryType` absent = no shading (outline
-  only). Changing the field in the Portal or the toolbar edits this `entryType` through
-  `applyChange` (undoable).
-- Map options (`MapOptionsSchema`, a strict object): `hpiOutline: true` (only `true` stored;
-  missing = no outline) and `hpiShown: false` (only `false` stored; missing = shown). Both join
-  `MAP_TOOLBAR_KEYS`. Removing the HPI layer deletes both, as removing pesticide use deletes its
-  keys.
-- Older documents have none of these and open unchanged. A saved `entryType` that the catalog no
-  longer lists (retired) shows the "no longer offered" handling the Map uses for other datasets.
+- The layer: `{ dataset: "hpi" }` (no `entryType`), present while the section is on.
+- Map options (`MapOptionsSchema`, a strict object), all in `MAP_TOOLBAR_KEYS`, as pesticide use
+  keeps its figure in `useFigure` (my call after the builder check: the toolbar writes only options,
+  and a viewer's toolbar changes are held per option for the visit and cleared by Reset; a field in
+  the layer couldn't be):
+  - `hpiField`: the shaded entry type, or `"none"` (outline only). Missing = `hpi-score`.
+  - `hpiOutline: true` (only `true` stored; missing = no outline).
+  - `hpiShown: false` (only `false` stored; missing = shown).
+- The Portal and the toolbar edit the same options (through `applyChange`, undoable, for editors).
+  Turning the section off in the Portal removes the layer and the three keys. A viewer can set the
+  field to "None" and the outline off for the visit; that draws nothing, and Reset restores it.
+- **Defaults when the section is turned on** (my call): field `hpi-score`, outline off.
+- Older documents have none of these and open unchanged. A saved `hpiField` that the catalog no
+  longer lists falls back to `hpi-score`, as `useFigureOf` does.
 
 ## How it works
 
 - **Catalog and offer.** An `hpi` adapter joins `ADAPTERS` (`data/index.ts`) so the offer
-  machinery knows the dataset; `offered` returns no levels for it (it has none). HPI is added to
+  machinery knows the dataset. The offer treats a timeless dataset's entry types as offered (not
+  dropped for having no levels), so specs 3 and 4 can list them. HPI is added to
   the Map's own sections (`MAP_OWN`, `what-sections.ts`) like pesticide use, not to the Map's
   `accepts.datasets`. `isMapShaped`, `toMapDraft` and `mapShowingOnly` (`get-data/map.ts`) learn
   the HPI step, after pesticide use.
-- **No dates.** `dataset-rules.ts` treats a layer whose catalog entry types all have
-  `resolutions: []` as **timeless**: it is left out of `layerOffers`, `datasetOffers`, `misfitsAt`
+- **Which layer leads the Map.** The Map frames and takes its main input from the pollutant layer
+  (`pollutantLayer`), never the HPI layer: with pollutant None and HPI on, the Map is not "no
+  monitors chosen". `mainLayer` itself is unchanged (the HPI layer will lead the Profile and Ranked
+  tracts types).
+- **No dates.** `dataset-rules.ts` treats a layer whose dataset's catalog entry types all have
+  `resolutions: []`, or whose dataset the catalog doesn't list yet but is known timeless (`hpi`), as
+  **timeless**: it is left out of `layerOffers`, `datasetOffers`, `misfitsAt`
   and the resolution choices (`resolution-offer.ts`), and `not-shown.ts` never hides it. The rule
   is written once there, not as an `hpi` special case, and `ARCHITECTURE.md` → "Datasets line up"
   records the exception (context layers: no time, so nothing to line up).
@@ -91,15 +105,39 @@ Healthy Places Index                                         [ off | on ]
   scale refs from it, and the outline's scale.
 - **Data.** An HPI block (`widgets/map/data/hpi-block.svelte.ts`) fetches `getHPIValues(field)`
   (memoized per field for the page), joins it by tract code onto `regionTypeShapes("tract")`, and
-  exposes a map-sdk `DataSource` (shading) and one for the outline (from `hpi-score`'s
-  `least_healthy`; the outline needs `hpi-score` values even when another field is shaded). States
+  exposes a map-sdk `DataSource` (shading) and one for the outline. It fetches the shaded field, and
+  `hpi-score` and `hpi-life-expectancy` too (the outline's `least_healthy`, and the card's rank,
+  quartile and life expectancy). States
   `loading / ready / error` as the use block's. No polling (static data).
-- **Drawing.** `layers/HPILayers.svelte`: two `regionsPlugin`s (ids `hpi`, `hpi-outline`):
-  shading with `noFigure: "outline"`, `noFigureLabel`, `detail`, `legendUnits`, `legendNote`;
-  outline not selectable, no fill. `layers/order.ts` places `hpi` below `fill` and `hpi-outline`
-  above it.
+- **Drawing.** `layers/HPILayers.svelte`: two `shapesPlugin`s (ids `hpi`, `hpi-outline`):
+  shading with `noFigure: "outline"`, `noFigureLabel`, `detail`, `legendUnits`, `legendNote` and
+  each tract's `valueText` (the percentile in `texts.percentile` words); the outline in map-sdk's new
+  outline style, not pickable, on its own scale ref `{ dataset: "hpi", entryType: "outline" }` (so
+  its legend section and attribution are its own). `layers/order.ts` places `hpi` below `fill` and
+  `hpi-outline` above it. **Where the air-quality fill is drawn over a tract, a click picks the
+  fill's region** (the topmost), as today; the tract's card is reached with the fill hidden or in
+  the map's list (my call).
 - **Card.** `HPITractCard.svelte` through a tooltip helper like `use-tooltip.ts`; text from meta
   (labels, `texts.percentile`, `texts.quartile`), numbers through the `format` module.
+
+## map-sdk additions (map-sdk `feature/hpi`, additive; minor release)
+
+1. **An outline style for shapes:** `shapesPlugin` `style: "outline"` draws no fill and the edge in
+   the level's colour at full line opacity (whatever the level's fill opacity), with a legend swatch
+   drawn as that coloured outline.
+2. **Not pickable:** `shapesPlugin` `pickable: false`: its features never take hover or clicks, which
+   pass to the layer below.
+3. **Value text:** an optional `valueText(props)` on `shapesPlugin`: already-translated text used in
+   place of value + units in the list row, the view summary and accessible names.
+4. **Grouped selects:** an option `select`'s choices may carry `group` (already-translated); the
+   control renders `<optgroup>`s in choice order.
+5. `regionsPlugin` passes `tooltip`, `hoverable`, `listed`, `style`, `pickable` and `valueText` through
+   (or the dashboard uses `shapesPlugin` directly; the map-sdk spec decides).
+
+Its spec goes in map-sdk's `docs/superpowers/specs/` (specs live in the repo they change); its
+deferrals in map-sdk's `DEFERRED.md`. The peer range must accept the dashboard's SDK pin
+(`5.2.0-beta.1`, a prerelease that `^5.1.0` doesn't match): the map-sdk spec settles how (e.g.
+`^5.1.0 || ^5.2.0-0`).
 
 ## Server additions (sjvair.com#370, same branch)
 
@@ -107,6 +145,9 @@ Healthy Places Index                                         [ off | on ]
 - `outline`: a one-level category scale for the least-healthy outline (key `least-healthy`, label
   `texts.quartile["1"]`'s words, a dark colour with `opacity: 0` so only the edge shows), served at
   meta's top level (not in `scales`, which is keyed by entry type).
+- The SDK keys `fields` and `scales` by an exhaustive enum of the 43 ids, so a field the server adds
+  later would break `getHPIMeta`: loosen both to string-keyed records (ids typed, not enforced), so
+  the catalog can grow. A missing id still fails the tests.
 - The SDK schema follows, pushed straight to `release/5.2.0` (no separate PR; the user, 2026-12-15),
   then `5.2.0-beta.2` with the user's yes.
 
