@@ -453,6 +453,13 @@ parentheses; search for its title.
   1)._ The Playwright container image's Firefox can't create a WebGL context, so `e2e/map.spec.ts`
   skips on Firefox, saying why. Chromium and WebKit run it. **Revisit when** the image's Firefox
   gains WebGL, or a Firefox-only map bug appears.
+- **Prewarm the weather `current/` URLs (sjvair.com).** _Deferred 2026-12-14 (weather stations layer,
+  sjvair.com PR #368)._ `cache_refresh_qs` is one query string for all of `CurrentData`'s
+  `cache_refresh_kwargs`, so warming `?dataset=weather` too needs `CachedEndpointMixin` to take a list
+  of query-string sets, a change to every cached endpoint (the explorers included), for a cold compute
+  of about 40 stations at most once per reading per 90 s. **Why deferred:** the cost of the change
+  outweighs an occasional cold miss. **Revisit when** weather `current/` misses show up as slow in the
+  logs, or more opt-in datasets get map layers.
 
 ## Documents & saving
 
