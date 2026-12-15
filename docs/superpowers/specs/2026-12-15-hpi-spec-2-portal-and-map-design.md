@@ -132,8 +132,10 @@ Healthy Places Index                                         [ off | on ]
    place of value + units in the list row, the view summary and accessible names.
 4. **Grouped selects:** an option `select`'s choices may carry `group` (already-translated); the
    control renders `<optgroup>`s in choice order.
-5. `regionsPlugin` passes `tooltip`, `hoverable`, `listed`, `style`, `pickable` and `valueText` through
-   (or the dashboard uses `shapesPlugin` directly; the map-sdk spec decides).
+5. `regionsPlugin` is unchanged: the dashboard uses `shapesPlugin` directly, as its pesticide layers
+   do (map-sdk spec, 2026-12-15). `valueText` applies to features with a level (the list row, its
+   accessible name, the tooltip; the view summary shows no values). The outline layer passes
+   `listed: false`, or every least-healthy tract would be listed twice.
 
 Its spec goes in map-sdk's `docs/superpowers/specs/` (specs live in the repo they change); its
 deferrals in map-sdk's `DEFERRED.md`. Released from `feature/hpi` with the bump in that PR (the

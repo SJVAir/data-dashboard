@@ -186,7 +186,7 @@ field, `hpi-score` and `hpi-life-expectancy` (memoized per field per page) and j
 `regionTypeShapes("tract")` features with refs `region:tract:<code>`. Shading features carry
 `value` = percentile (or value for context fields), `noFigure` detail from `texts.not_scored` /
 `not_covered` / `no_value`, `valueText` from `texts.percentile`. `HPILayers` draws the two
-`shapesPlugin`s per the spec's "Drawing" (outline `style: "outline"`, `pickable: false`, scale ref
+`shapesPlugin`s per the spec's "Drawing" (outline `style: "outline"`, `pickable: false`, `listed: false`, scale ref
 `{dataset: "hpi", entryType: "outline"}`); `order.ts`: `hpi` before `fill`, `hpi-outline` after.
 `MapWidget` frames on `pollutantLayer`, not `mainLayer`, and draws nothing for HPI when `hpiShown`
 is false.
