@@ -1675,6 +1675,12 @@ analyze data that doesn't line up."
 
 It covers the dashboard only, not monitor-map or mobile.
 
+**Exception: context layers with no time** (decided 2026-12-15, the user). A dataset whose
+catalog entry types all have `resolutions: []` (HPI) has no dates, so the rule doesn't cover it.
+`isTimeless` (`TIMELESS_DATASETS` is the fallback for a catalog that doesn't list it yet) marks
+such layers; `datasetOffers`, `misfitsAt` and `effectiveResolution` skip them, they never add
+levels, and the Data resolution choices and the Map's "not shown" notes never name them.
+
 - **One stored resolution per dataset.** `WidgetDataConfig.resolution` (missing means
   **Automatic**, which is never stored) is used for every layer. There is no per-layer
   resolution: an earlier document's `Layer.resolution` is dropped by the schema and opens as

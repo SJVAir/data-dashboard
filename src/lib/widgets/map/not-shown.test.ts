@@ -44,3 +44,11 @@ describe("notShownNotes", () => {
 		]);
 	});
 });
+
+describe("mapNotShown with HPI", () => {
+	it("never lists an HPI layer", () => {
+		const hpi: Layer = { dataset: "hpi" };
+		expect(mapNotShown(data(pm25, hpi), null)).toEqual([]);
+		expect(mapNotShown(data(pm25, hpi), at([]))).toEqual([]);
+	});
+});

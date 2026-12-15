@@ -1,5 +1,6 @@
 import {
 	LEVELS,
+	isTimeless,
 	layerOffers,
 	rawCause,
 	type Level,
@@ -55,10 +56,12 @@ export function resolutionChoices(args: {
 	const { data, catalog, place, range, places, pin, now, within = LEVELS } = args;
 	if (pin) return null;
 	const days = calendarSpanDays(range, resolveRange(range, now));
-	const offers = data.layers.map((layer) => ({
-		layer,
-		levels: layerOffers(layer, catalog, place)
-	}));
+	const offers = data.layers
+		.filter((layer) => !isTimeless(layer, catalog))
+		.map((layer) => ({
+			layer,
+			levels: layerOffers(layer, catalog, place)
+		}));
 	const choices: ResolutionChoice[] = [{ level: "auto", blocked: null }];
 	for (const level of LEVELS) {
 		if (!within.includes(level)) continue;

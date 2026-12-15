@@ -163,3 +163,10 @@ describe("raw greyed by the place", () => {
 		expect(got?.find((c) => c.level === "raw")?.blocked).toEqual({ notOffered: temperature });
 	});
 });
+
+describe("resolutionChoices with a timeless layer", () => {
+	test("an HPI layer changes nothing and is never the layer a level isn't offered for", () => {
+		const hpi: Layer = { dataset: "hpi" };
+		expect(choices([pm25, hpi], days(30))).toEqual(choices([pm25], days(30)));
+	});
+});

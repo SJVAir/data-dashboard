@@ -17,6 +17,24 @@ export type PlaceKind = "monitors" | "regions" | "monitor-types" | "none";
 /** Whether air quality at `place` has no raw entries (regions and the bulk monitor summaries). */
 const noRaw = (place: PlaceKind) => place === "regions" || place === "monitor-types";
 
+/**
+ * Datasets with no dates (HPI), used when the catalog doesn't list the dataset yet. They are
+ * context layers: the dataset rules ignore them (decided 2026-12-15; see "Datasets line up").
+ */
+export const TIMELESS_DATASETS: ReadonlySet<string> = new Set(["hpi"]);
+
+/**
+ * Whether `layer`'s dataset has no dates: every entry type the catalog lists for it has no
+ * resolutions, or the catalog lacks it and it is in `TIMELESS_DATASETS`.
+ */
+export function isTimeless(layer: Pick<Layer, "dataset">, catalog: CatalogEntry[]): boolean {
+	const dataset = catalog.find((d) => d.id === layer.dataset);
+	if (!dataset) return TIMELESS_DATASETS.has(layer.dataset);
+	return (
+		dataset.entryTypes.length > 0 && dataset.entryTypes.every((e) => e.resolutions.length === 0)
+	);
+}
+
 /** Whether `value` is one of the dataset rules' levels. */
 export const isLevel = (value: unknown): value is Level => LEVELS.includes(value as Level);
 const rank = (level: Level): number => LEVELS.indexOf(level);
@@ -74,7 +92,9 @@ export function datasetOffers(
 	place: PlaceKind,
 	within: readonly Level[] = LEVELS
 ): Level[] {
-	const each = layers.map((l) => layerOffers(l, catalog, place));
+	const each = layers
+		.filter((l) => !isTimeless(l, catalog))
+		.map((l) => layerOffers(l, catalog, place));
 	return LEVELS.filter((level) => within.includes(level) && each.every((o) => o.includes(level)));
 }
 
@@ -122,7 +142,9 @@ export function effectiveResolution(args: {
 	const { data, catalog, place, spanDays, pin, within = LEVELS, floor } = args;
 	const layers = data.layers;
 	const misfitsAt = (level: Level) =>
-		layers.filter((l) => !layerOffers(l, catalog, place).includes(level));
+		layers.filter(
+			(l) => !isTimeless(l, catalog) && !layerOffers(l, catalog, place).includes(level)
+		);
 
 	if (pin) return { resolution: pin, automatic: false, misfits: misfitsAt(pin) };
 	const stored = data.resolution;
@@ -148,6 +170,7 @@ export function effectiveResolution(args: {
 		if (rank(resolution) > rank(ideal)) {
 			effective.movedBy = layers.find(
 				(l) =>
+					!isTimeless(l, catalog) &&
 					layerOffers(l, catalog, place).find(
 						(level) => within.includes(level) && rank(level) >= rank(ideal)
 					) === resolution
@@ -157,7 +180,7 @@ export function effectiveResolution(args: {
 	}
 
 	// No shared level at or above the ideal: the main layer decides.
-	const main = mainLayer(data, catalog) ?? layers[0];
+	const main = mainLayer(data, catalog) ?? layers.find((l) => !isTimeless(l, catalog));
 	const own = main ? layerOffers(main, catalog, place).filter((l) => within.includes(l)) : [];
 	const resolution =
 		own.find((level) => rank(level) >= rank(ideal)) ?? own[own.length - 1] ?? ideal;

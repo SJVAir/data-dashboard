@@ -3,8 +3,10 @@ import type { Layer } from "./schema";
 import { mapDatasetCatalog, type CatalogEntry } from "./metadata";
 import {
 	MAP_LEVELS,
+	TIMELESS_DATASETS,
 	datasetOffers,
 	effectiveResolution,
+	isTimeless,
 	layerOffers,
 	offeredFrom,
 	rawCause,
@@ -252,5 +254,54 @@ describe("rawCause", () => {
 	it("is null where raw is offered, or where the dataset itself has none", () => {
 		expect(rawCause(pm25, catalog, "monitors")).toBeNull();
 		expect(rawCause(temperature, catalog, "regions")).toBeNull();
+	});
+});
+
+describe("timeless datasets (HPI)", () => {
+	const hpi: Layer = { dataset: "hpi" };
+	const hpiCatalog: CatalogEntry[] = [
+		...catalog,
+		{
+			id: "hpi",
+			label: "HPI",
+			geographies: [],
+			entryTypes: [
+				{
+					id: "hpi-score",
+					label: "HPI",
+					units: "",
+					kind: "number",
+					resolutions: [],
+					precision: null,
+					yMin: null,
+					chart: null,
+					aggregate: null
+				}
+			]
+		} as unknown as CatalogEntry
+	];
+	const base = { place: "monitors" as const, spanDays: 30 };
+	it("is timeless by an empty catalog resolutions, or by the fallback set when unlisted", () => {
+		expect(TIMELESS_DATASETS.has("hpi")).toBe(true);
+		expect(isTimeless(hpi, hpiCatalog)).toBe(true);
+		expect(isTimeless(hpi, catalog)).toBe(true);
+		expect(isTimeless(use, catalog)).toBe(false);
+		expect(isTimeless(pm25, catalog)).toBe(false);
+	});
+	it("doesn't change the effective resolution or add misfits", () => {
+		const without = effectiveResolution({ ...base, catalog: hpiCatalog, data: { layers: [pm25] } });
+		const withHpi = effectiveResolution({
+			...base,
+			catalog: hpiCatalog,
+			data: { layers: [pm25, hpi] }
+		});
+		expect(withHpi).toEqual(without);
+		const explicit = effectiveResolution({
+			...base,
+			catalog: hpiCatalog,
+			data: { layers: [pm25, hpi], resolution: "day" }
+		});
+		expect(explicit.misfits).toEqual([]);
+		expect(datasetOffers([pm25, hpi], hpiCatalog, "monitors")).toEqual(ALL5);
 	});
 });
