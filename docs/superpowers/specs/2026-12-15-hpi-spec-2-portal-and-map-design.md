@@ -7,9 +7,10 @@ tracts) follow on the same branch, which merges into `main` once, at the end.
 
 ## Decided by the user (2026-12-15)
 
-1. **SDK:** the dashboard pins `@sjvair/sdk` `5.2.0-beta.1` (published 2026-12-15 from
-   `release/5.2.0`; it needs a server running sjvair.com#370). The final PR moves the pin to
-   `5.2.0`. This also brings 5.1.0 (additive).
+1. **SDK: no betas; release when done** (the user, 2026-12-15). The SDK additions below go on
+   `release/5.2.0`; then `@sjvair/sdk` `5.2.0` is released (with the user's yes), ahead of
+   sjvair.com#370's deploy, with the changelog saying so. The dashboard pins `5.2.0` (it also brings
+   5.1.0, additive). (`5.2.0-beta.1` was published earlier the same day; it isn't used.)
 2. **Every Valley tract is shaded,** as the Map's region fill draws every region of its type; the
    Map is framed on the widget's places as it is today. (The approved design said "the tracts
    inside the widget's places"; the user chose consistency with the fill.)
@@ -138,8 +139,7 @@ Its spec goes in map-sdk's `docs/superpowers/specs/` (specs live in the repo the
 deferrals in map-sdk's `DEFERRED.md`. Released from `feature/hpi` with the bump in that PR (the
 branch rule, 2026-12-15), after map-sdk `1.1.2` is published. The additions don't need the SDK's
 HPI module, so map-sdk's peer range stays on finals (`^5.1.0`) and map-sdk releases on its own
-schedule (the coordinator's advice, which I agree with). The dashboard bridges its prerelease SDK pin
-(`5.2.0-beta.1`, which `^5.1.0` doesn't match) with an npm `overrides` entry until `5.2.0` is final.
+schedule (the coordinator's advice, which I agree with). The dashboard's `5.2.0` pin meets it.
 
 **Moving the dashboard from map-sdk `1.0.0`** takes in 1.1.0's 26 new message keys: the dashboard's
 `MAP_MESSAGES` table (a `Record<MessageKey, …>`, with its test) and its Paraglide catalog add them,
@@ -155,7 +155,7 @@ and its copy is checked against 1.1's "Updated {when}" wording. This is part of 
   later would break `getHPIMeta`: loosen both to string-keyed records (ids typed, not enforced), so
   the catalog can grow. A missing id still fails the tests.
 - The SDK schema follows, pushed straight to `release/5.2.0` (no separate PR; the user, 2026-12-15),
-  then `5.2.0-beta.2` with the user's yes.
+  before `5.2.0` is released.
 
 ## Rules this keeps
 
