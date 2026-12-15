@@ -66,8 +66,7 @@ a card and toolbar controls.
 **Interfaces:** Produces meta `texts.no_score_label` = "No HPI score" (lazy) and meta top-level
 `outline` = `get_hpi_outline_scale().to_json()`: `Scale(id="hpi-outline", label=<"Least healthy 25%
 of California tracts">, units="", kind="category", source=SOURCE, levels=(ScaleLevel(key=
-"least-healthy", label=<same>, color="#7a0177", tier=None, value=1, opacity=0),))` (colour from
-ColorBrewer RdPu's darkest, distinct from the YlGnBu shades and the AQI colours).
+"least-healthy", label=<same>, color="#dd3497", tier=None, value=1, opacity=0),))` (RdPu; at least 3:1 on light and dark map backgrounds; changed 2026-12-15 after the final map-sdk review).
 
 - [ ] Write failing tests: meta has `texts.no_score_label == "No HPI score"`; meta `outline` has
   one level, key `least-healthy`, `opacity == 0`, `value == 1`; `outline` is not in `scales`.
