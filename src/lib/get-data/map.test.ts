@@ -291,6 +291,24 @@ describe("the locations layer", () => {
 		);
 	});
 
+	it("switching a Map with HPI to a Chart reports HPI left out", () => {
+		const d = mapWith(tile("pm25"));
+		setHPI(d, true);
+		const c = mapShowingOnly(d, CATALOG);
+		expect(c.dropped).toContain("overlays");
+		expect(c.draft.data.layers.some((l) => l.dataset === "hpi")).toBe(false);
+	});
+
+	it("toMapDraft keeps a Map's HPI layer and options", () => {
+		const d = mapWith(tile("pm25"));
+		setHPI(d, true);
+		d.options = { hpiField: "hpi-pm25", hpiOutline: true };
+		const c = toMapDraft(d, CATALOG, ["pm25"], NOW);
+		expect(hasHPI(c.draft.data)).toBe(true);
+		expect(c.draft.options).toEqual({ hpiField: "hpi-pm25", hpiOutline: true });
+		expect(c.dropped).not.toContain("overlays");
+	});
+
 	it("fromMapDraft to a Chart notes it", () => {
 		const d = mapWith(tile("pm25"));
 		setLocationTypes(d, ["public_school"]);
