@@ -18,6 +18,8 @@ export const PESTICIDE_NOTICES = "pesticide-notices";
 export const LOCATIONS = "locations";
 /** The Map's pesticide use layer: place-less, drawn over the whole map. */
 export const PESTICIDE_USE = "pesticide-use";
+/** The Map's Healthy Places Index layer: place-less, drawn over the whole map. */
+export const HPI = "hpi";
 /**
  * The most stops a Map's date range has at its resolution (366 days at Daily, 366 months at
  * Monthly, and so on), counted on the range widened to whole periods.
@@ -67,6 +69,12 @@ export const MapOptionsSchema = z.strictObject({
 	useFigure: SafeIdSchema.optional(),
 	/** Only `false` is stored (missing: the pesticide use is shown). */
 	useShown: z.literal(false).optional(),
+	/** The HPI field shaded (an `hpi-*` entry type) or `"none"` (missing: the HPI score). */
+	hpiField: SafeIdSchema.optional(),
+	/** Only `true` is stored (missing: no outline on the tracts). */
+	hpiOutline: z.literal(true).optional(),
+	/** Only `false` is stored (missing: the HPI is shown). */
+	hpiShown: z.literal(false).optional(),
 	clustered: z.boolean().optional(),
 	fireAndSmoke: z.boolean().optional(),
 	/** Show inactive monitors. */
@@ -98,6 +106,9 @@ export const MAP_TOOLBAR_KEYS = [
 	"noticesShown",
 	"useFigure",
 	"useShown",
+	"hpiField",
+	"hpiOutline",
+	"hpiShown",
 	"inactive",
 	"inside",
 	"hiddenTypes",
@@ -133,4 +144,16 @@ export function useFigureOf(
 		.map((t) => t.id)
 		.filter((id) => Object.hasOwn(USE_FIELDS, id));
 	return options.useFigure && mapped.includes(options.useFigure) ? options.useFigure : mapped[0];
+}
+
+/**
+ * The HPI field to shade: the saved one when the catalog's `hpi` lists it (or it is `"none"`),
+ * else `"hpi-score"`. With no catalog, the saved one or `"hpi-score"`. Never written.
+ */
+export function hpiFieldOf(options: MapOptions, catalog: CatalogEntry[] | undefined): string {
+	const saved = options.hpiField;
+	if (!saved) return "hpi-score";
+	if (saved === "none" || !catalog) return saved;
+	const listed = catalog.find((c) => c.id === HPI)?.entryTypes ?? [];
+	return listed.some((t) => t.id === saved) ? saved : "hpi-score";
 }

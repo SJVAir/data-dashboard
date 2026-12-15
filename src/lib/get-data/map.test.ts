@@ -20,6 +20,10 @@ import {
 	setLocationTypes,
 	hasNotices,
 	hasUse,
+	hasHPI,
+	setHPI,
+	setHPIField,
+	setHPIOutline,
 	mapLevelOf,
 	mapPesticideFilters,
 	mapShowingOnly,
@@ -220,6 +224,47 @@ describe("the locations layer", () => {
 		const twice = tile("pm25");
 		twice.layers.push({ dataset: LOCATIONS }, { dataset: LOCATIONS });
 		expect(isMapShaped(mapWith(twice), NOW)).toBe(false);
+	});
+
+	it("isMapShaped takes the HPI after the use, and only that", () => {
+		const ok = tile("pm25");
+		ok.layers.push({ dataset: HMS_SMOKE }, { dataset: PESTICIDE_USE }, { dataset: "hpi" });
+		expect(isMapShaped(mapWith(ok), NOW)).toBe(true);
+		const bad = tile("pm25");
+		bad.layers.push({ dataset: "hpi" }, { dataset: PESTICIDE_USE });
+		expect(isMapShaped(mapWith(bad), NOW)).toBe(false);
+		expect(isMapShaped(mapWith({ layers: [{ dataset: "hpi" }] }), NOW)).toBe(true);
+	});
+
+	it("setHPI on and off round trips and leaves no keys", () => {
+		const d = mapWith(tile("pm25"));
+		setHPI(d, true);
+		setHPI(d, true);
+		expect(hasHPI(d.data)).toBe(true);
+		expect(d.data.layers.filter((l) => l.dataset === "hpi")).toHaveLength(1);
+		d.options = { hpiField: "hpi-pm25", hpiOutline: true, hpiShown: false };
+		setHPI(d, false);
+		expect(hasHPI(d.data)).toBe(false);
+		expect(d.options).toBeUndefined();
+	});
+
+	it("setHPIField and setHPIOutline turn HPI off when nothing would be drawn", () => {
+		const d = mapWith(tile("pm25"));
+		setHPI(d, true);
+		setHPIField(d, "hpi-pm25");
+		expect(d.options).toEqual({ hpiField: "hpi-pm25" });
+		setHPIField(d, "hpi-score");
+		expect(d.options).toBeUndefined();
+		setHPIOutline(d, true);
+		setHPIField(d, "none");
+		expect(hasHPI(d.data)).toBe(true);
+		expect(d.options).toEqual({ hpiField: "none", hpiOutline: true });
+		setHPIOutline(d, false);
+		expect(hasHPI(d.data)).toBe(false);
+		expect(d.options).toBeUndefined();
+		setHPI(d, true);
+		setHPIField(d, "none");
+		expect(hasHPI(d.data)).toBe(false);
 	});
 
 	it("Map to Map keeps it", () => {

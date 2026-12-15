@@ -5,6 +5,7 @@ import { FORECAST_TYPE } from "$lib/widgets/forecast";
 import {
 	HMS_FIRE,
 	HMS_SMOKE,
+	HPI,
 	MAP_TYPE,
 	PESTICIDE_NOTICES,
 	PESTICIDE_USE
@@ -16,7 +17,7 @@ import type { OfferedDataset } from "./offer";
 export const PESTICIDES = "pesticides";
 
 /** The datasets the Map has sections of its own for (smoke takes fire with it). */
-const MAP_OWN = [HMS_SMOKE, PESTICIDE_USE, PESTICIDE_NOTICES];
+const MAP_OWN = [HMS_SMOKE, PESTICIDE_USE, PESTICIDE_NOTICES, HPI];
 
 /** One section of What: a dataset (its id), with its offer and catalog entry. */
 export type WhatSection = {
