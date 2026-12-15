@@ -135,9 +135,15 @@ Healthy Places Index                                         [ off | on ]
    (or the dashboard uses `shapesPlugin` directly; the map-sdk spec decides).
 
 Its spec goes in map-sdk's `docs/superpowers/specs/` (specs live in the repo they change); its
-deferrals in map-sdk's `DEFERRED.md`. The peer range must accept the dashboard's SDK pin
-(`5.2.0-beta.1`, a prerelease that `^5.1.0` doesn't match): the map-sdk spec settles how (e.g.
-`^5.1.0 || ^5.2.0-0`).
+deferrals in map-sdk's `DEFERRED.md`. Released from `feature/hpi` with the bump in that PR (the
+branch rule, 2026-12-15), after map-sdk `1.1.2` is published. The additions don't need the SDK's
+HPI module, so map-sdk's peer range stays on finals (`^5.1.0`) and map-sdk releases on its own
+schedule (the coordinator's advice, which I agree with). The dashboard bridges its prerelease SDK pin
+(`5.2.0-beta.1`, which `^5.1.0` doesn't match) with an npm `overrides` entry until `5.2.0` is final.
+
+**Moving the dashboard from map-sdk `1.0.0`** takes in 1.1.0's 26 new message keys: the dashboard's
+`MAP_MESSAGES` table (a `Record<MessageKey, …>`, with its test) and its Paraglide catalog add them,
+and its copy is checked against 1.1's "Updated {when}" wording. This is part of spec 2's work.
 
 ## Server additions (sjvair.com#370, same branch)
 
