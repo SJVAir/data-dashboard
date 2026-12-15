@@ -107,7 +107,8 @@ Healthy Places Index                                         [ off | on ]
 - `outline`: a one-level category scale for the least-healthy outline (key `least-healthy`, label
   `texts.quartile["1"]`'s words, a dark colour with `opacity: 0` so only the edge shows), served at
   meta's top level (not in `scales`, which is keyed by entry type).
-- The SDK schema follows (a `release/5.2.0` PR and `5.2.0-beta.2`, each with the user's yes).
+- The SDK schema follows, pushed straight to `release/5.2.0` (no separate PR; the user, 2026-12-15),
+  then `5.2.0-beta.2` with the user's yes.
 
 ## Rules this keeps
 
