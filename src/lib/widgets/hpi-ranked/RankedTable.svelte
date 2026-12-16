@@ -2,37 +2,36 @@
 	import ArrowDownIcon from "@lucide/svelte/icons/arrow-down";
 	import ArrowUpIcon from "@lucide/svelte/icons/arrow-up";
 	import type { HPIMeta } from "@sjvair/sdk";
-	import { untrack } from "svelte";
 	import { percentileText, valueText } from "$lib/hpi/format";
-	import {
-		defaultSort,
-		sortRows,
-		type RankedColumn,
-		type RankedRow,
-		type RankedSort
-	} from "$lib/hpi/ranked";
+	import { sortRows, type RankedColumn, type RankedRow, type RankedSort } from "$lib/hpi/ranked";
 	import { m } from "$lib/paraglide/messages.js";
 
 	// The ranked tracts as a real table: a caption, column headers as sort buttons (aria-sort on
-	// the sorted one), one row per tract with its name as a row header. Sorting is view state,
-	// never saved; it starts at the columns' default sort (the parent keys the table on its
-	// columns, so new columns start over). Every row is shown: about a thousand at most.
+	// the sorted one), one row per tract with its name as a row header. The sort is the parent's
+	// view state (never saved; kept across reloads, reset when the columns change). Every row is
+	// shown: about a thousand at most.
 	let {
 		meta,
 		columns,
 		rows,
 		caption,
+		leastHealthyText,
+		sort,
+		onsort,
 		onopen
 	}: {
 		meta: HPIMeta;
 		columns: RankedColumn[];
 		rows: RankedRow[];
 		caption: string;
+		/** The ⚑'s words, for screen readers (meta's wording for the least healthy quarter). */
+		leastHealthyText: string;
+		sort: RankedSort;
+		onsort: (sort: RankedSort) => void;
 		/** Opens a tract's profile; none where hand-offs are hidden (names are plain text). */
 		onopen?: (code: string) => void;
 	} = $props();
 
-	let sort = $state<RankedSort>(defaultSort(untrack(() => columns)));
 	const sorted = $derived(sortRows(rows, columns, sort));
 
 	function same(a: RankedSort["key"], b: RankedSort["key"]): boolean {
@@ -41,9 +40,9 @@
 
 	/** A header's sort: the sorted one turns around; another starts ascending (least healthy first). */
 	function sortBy(key: RankedSort["key"]): void {
-		sort = same(sort.key, key)
-			? { key, dir: sort.dir === "asc" ? "desc" : "asc" }
-			: { key, dir: "asc" };
+		onsort(
+			same(sort.key, key) ? { key, dir: sort.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }
+		);
 	}
 
 	function ariaSort(key: RankedSort["key"]): "ascending" | "descending" | undefined {
@@ -79,9 +78,7 @@
 
 {#snippet name(row: RankedRow)}
 	{#if row.leastHealthy}<span aria-hidden="true" class="mr-1">⚑</span
-		>{/if}{row.name}{#if row.leastHealthy}<span class="sr-only">
-			{m.hpi_ranked_least_healthy()}</span
-		>{/if}
+		>{/if}{row.name}{#if row.leastHealthy}<span class="sr-only"> {leastHealthyText}</span>{/if}
 {/snippet}
 
 <table class="w-full border-separate border-spacing-0 text-xs">

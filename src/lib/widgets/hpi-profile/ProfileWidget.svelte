@@ -18,7 +18,7 @@
 	import { useApp } from "$lib/store/app.svelte";
 	import { openRanked } from "../shared/hpi-hand-off";
 	import HpiCredit from "../shared/HpiCredit.svelte";
-	import { useTileOptions } from "../shared/tile-options.svelte";
+	import { isPreview, useTileOptions } from "../shared/tile-options.svelte";
 	import { PLACE_VIEWER_KEY, type PlaceViewer } from "../shared/viewer";
 	import WidgetState from "../shared/WidgetState.svelte";
 	import { setGeneratedTitle } from "../titles.svelte";
@@ -30,12 +30,8 @@
 	const app = useApp();
 	const editable = $derived(!!app.current.session && !app.current.session.readOnly);
 	const viewer = getContext<PlaceViewer | undefined>(PLACE_VIEWER_KEY) ?? "owner";
-	/**
-	 * The Data Portal's preview (or no tile-options context at all): the tile is in no dashboard,
-	 * so it offers nothing that acts on one (Show as Ranked tracts; D23, as the Map's tract card).
-	 */
-	const tileOptionsContext = useTileOptions();
-	const preview = !tileOptionsContext || tileOptionsContext.mode === "draft";
+	/** The Data Portal's preview (or no context): no Show as Ranked tracts (D23). */
+	const preview = isPreview(useTileOptions());
 
 	/** What the tract shows: its profile, or the server's "no data" with the region's name. */
 	type Body =
@@ -151,7 +147,7 @@
 			await openRanked(app, widget.id, place);
 		} catch (error) {
 			report(error);
-			toast.error(m.map_show_in_failed());
+			toast.error(m.hpi_show_in_failed());
 		} finally {
 			openingRanked = false;
 		}

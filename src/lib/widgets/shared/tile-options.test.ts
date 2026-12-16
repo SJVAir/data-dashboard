@@ -7,6 +7,7 @@ import { DocumentSession } from "$lib/store/document-session.svelte";
 import { MAP_TYPE } from "$lib/widgets/map/options";
 import {
 	changeTileOptions,
+	isPreview,
 	tileOptions,
 	ViewerChanges,
 	viewerReset,
@@ -55,6 +56,15 @@ async function session(doc: Dashboard): Promise<DocumentSession> {
 }
 
 const view = (changes = new ViewerChanges()): TileOptionsContext => ({ mode: "view", changes });
+
+describe("isPreview", () => {
+	it("is the Data Portal's preview (draft) or no context; never edit or view", () => {
+		expect(isPreview(undefined)).toBe(true);
+		expect(isPreview({ mode: "draft", write: () => {} })).toBe(true);
+		expect(isPreview({ mode: "edit", session: () => null })).toBe(false);
+		expect(isPreview({ mode: "view", changes: new ViewerChanges() })).toBe(false);
+	});
+});
 
 describe("widgetOptionsValid", () => {
 	it("runs the document's Note and Map checks", () => {

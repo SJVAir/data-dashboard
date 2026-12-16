@@ -45,7 +45,7 @@
 		widgetEffective,
 		widgetPlaceKind
 	} from "../shared/input";
-	import { useTileOptions } from "../shared/tile-options.svelte";
+	import { isPreview, useTileOptions } from "../shared/tile-options.svelte";
 	import { PLACE_VIEWER_KEY, type PlaceViewer } from "../shared/viewer";
 	import WidgetSkeleton from "../shared/WidgetSkeleton.svelte";
 	import WidgetState from "../shared/WidgetState.svelte";
@@ -216,11 +216,8 @@
 	 * nothing.
 	 */
 	const tileOptionsContext = useTileOptions();
-	/**
-	 * The Data Portal's preview (or no context at all): the tile is in no dashboard, so it offers
-	 * nothing that acts on one (Show in a chart / table; D23).
-	 */
-	const preview = !tileOptionsContext || tileOptionsContext.mode === "draft";
+	/** The Data Portal's preview (or no context): nothing that acts on a dashboard (D23). */
+	const preview = isPreview(tileOptionsContext);
 	const wiring: MapToolbarWiring = new MapToolbarWiring({
 		get widget() {
 			return widget;

@@ -1656,6 +1656,11 @@
 	"hpi_profile_credit": "Data: {credit}",
 	"hpi_profile_credit_label": "Citation and license",
 	"hpi_profile_show_ranked": "Show as Ranked tracts",
+	"hpi_show_in_failed": "Couldn't open the Data Portal. Please try again.",
+	"hpi_ranked_not_area": "{place} isn't an area. Ranked tracts lists the census tracts in areas such as counties and cities.",
+	"hpi_ranked_point_mine": "Your location",
+	"hpi_ranked_point_shared": "A shared location",
+	"hpi_ranked_change_place": "Change place",
 	"hpi_ranked_valley": "San Joaquin Valley",
 	"hpi_ranked_counts": [
 		{
@@ -1673,7 +1678,7 @@
 		}
 	],
 	"hpi_ranked_least_healthy_only": "Least healthy 25% only",
-	"hpi_ranked_least_healthy": "In the least healthy 25%",
+	"hpi_ranked_least_healthy": "In California's least healthy 25%",
 	"hpi_ranked_caption": "Census tracts in {areas}",
 	"hpi_ranked_caption_valley": "Every San Joaquin Valley census tract",
 	"hpi_ranked_tract": "Tract",

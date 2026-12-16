@@ -1,7 +1,9 @@
 <script lang="ts">
 	import type { HPIMeta } from "@sjvair/sdk";
-	import { untrack } from "svelte";
+	import { getContext, untrack } from "svelte";
 	import { toast } from "svelte-sonner";
+	import { openPlacePicker } from "$lib/components/dialogs/lazy.svelte";
+	import { Button } from "$lib/components/ui/button";
 	import { getMetadata, getResolvers } from "$lib/data";
 	import { hpiMeta } from "$lib/data/hpi-meta";
 	import { hpiTractsIn, withinMode, type TractsIn } from "$lib/data/hpi-tracts";
@@ -9,7 +11,13 @@
 	import type { QueryState } from "$lib/data/types";
 	import type { WidgetInstance } from "$lib/documents/schema";
 	import { formatList, formatNumber } from "$lib/format";
-	import { rankedColumns, rankedCounts, rankedRows } from "$lib/hpi/ranked";
+	import {
+		defaultSort,
+		rankedColumns,
+		rankedCounts,
+		rankedRows,
+		type RankedSort
+	} from "$lib/hpi/ranked";
 	import { m } from "$lib/paraglide/messages.js";
 	import { fromWhere } from "$lib/places/selection";
 	import { report } from "$lib/safety/report";
@@ -17,7 +25,13 @@
 	import { HPI } from "../hpi-types";
 	import { openProfile } from "../shared/hpi-hand-off";
 	import HpiCredit from "../shared/HpiCredit.svelte";
-	import { changeTileOptions, tileOptions, useTileOptions } from "../shared/tile-options.svelte";
+	import {
+		changeTileOptions,
+		isPreview,
+		tileOptions,
+		useTileOptions
+	} from "../shared/tile-options.svelte";
+	import { PLACE_VIEWER_KEY, type PlaceViewer } from "../shared/viewer";
 	import WidgetSkeleton from "../shared/WidgetSkeleton.svelte";
 	import WidgetState from "../shared/WidgetState.svelte";
 	import { setGeneratedTitle } from "../titles.svelte";
@@ -30,11 +44,10 @@
 	const app = useApp();
 	/** Where the switch's changes go: saved (edit), held for the visit (view) or the draft. */
 	const tileOptionsContext = useTileOptions();
-	/**
-	 * The Data Portal's preview (or no context at all): the tile is in no dashboard, so it offers
-	 * nothing that acts on one (a tract's profile; D23, as the Map's tract card).
-	 */
-	const preview = !tileOptionsContext || tileOptionsContext.mode === "draft";
+	/** The Data Portal's preview (or no context): tract names don't open profiles (D23). */
+	const preview = isPreview(tileOptionsContext);
+	const editable = $derived(!!app.current.session && !app.current.session.readOnly);
+	const viewer = getContext<PlaceViewer | undefined>(PLACE_VIEWER_KEY) ?? "owner";
 
 	type Area = { type: string; code: string };
 
@@ -45,6 +58,17 @@
 		)
 	);
 	const areasKey = $derived(JSON.stringify(areas));
+	/**
+	 * A school or point (which the Data Portal turns into its area): not an area, so it lists
+	 * nothing and says so, never every Valley tract.
+	 */
+	const notArea = $derived.by(() => {
+		const place = widget.data.place;
+		return place?.kind === "location" || place?.kind === "point" ? place : null;
+	});
+	const notAreaKey = $derived(JSON.stringify(notArea));
+	/** The school's or point's name; `undefined` while resolving. */
+	let notAreaName = $state.raw<string | undefined>();
 	/** The chosen HPI fields, in column order. */
 	const fields = $derived(
 		widget.data.layers.flatMap((l) => (l.dataset === HPI && l.entryType ? [l.entryType] : []))
@@ -91,12 +115,14 @@
 		void areasKey;
 		void leastHealthyOnly;
 		void tries;
+		void notAreaKey;
 		const list = untrack(() => areas);
 		const only = untrack(() => leastHealthyOnly);
 		const abort = new AbortController();
 		const { signal } = abort;
 		listed = undefined;
 		listFailure = null;
+		if (untrack(() => notArea)) return;
 		hpiTractsIn(list, only, signal)
 			.then((found) => {
 				if (!signal.aborted) listed = found;
@@ -126,6 +152,28 @@
 		return () => abort.abort();
 	});
 
+	$effect(() => {
+		void notAreaKey;
+		const place = untrack(() => notArea);
+		const abort = new AbortController();
+		const { signal } = abort;
+		notAreaName = undefined;
+		if (!place) return;
+		if (place.kind === "point") {
+			notAreaName =
+				place.label ??
+				(viewer === "shared" ? m.hpi_ranked_point_shared() : m.hpi_ranked_point_mine());
+			return;
+		}
+		getResolvers()
+			.locations.resolve(place.source, place.code, signal)
+			.catch(() => null)
+			.then((found) => {
+				if (!signal.aborted) notAreaName = found?.name ?? place.code;
+			});
+		return () => abort.abort();
+	});
+
 	/** The areas in words ("Fresno and Clovis"), or the Valley wording with none. */
 	const areasText = $derived.by(() => {
 		if (areas.length === 0) return m.hpi_ranked_valley();
@@ -134,7 +182,8 @@
 	});
 
 	$effect(() => {
-		if (areasText) setGeneratedTitle(widget.id, areasText);
+		if (notArea) setGeneratedTitle(widget.id, m.widget_hpi_ranked_title());
+		else if (areasText) setGeneratedTitle(widget.id, areasText);
 	});
 
 	/** The fields both meta and the catalog know, as columns. */
@@ -145,6 +194,21 @@
 		return rankedColumns(base.meta, base.catalog, usable);
 	});
 	const columnsKey = $derived(columns.map((c) => c.id).join(","));
+	/**
+	 * The reader's sort: view state, never saved. Kept across reloads (the switch, the areas, Retry);
+	 * back to the columns' default sort when the columns change.
+	 */
+	let chosenSort = $state.raw<{ columns: string; sort: RankedSort } | null>(null);
+	const sort = $derived(
+		chosenSort && chosenSort.columns === columnsKey ? chosenSort.sort : defaultSort(columns)
+	);
+	/** The ⚑'s words: meta's for the least healthy quarter, else the dashboard's. */
+	const leastHealthyText = $derived.by(() => {
+		const words: Record<string, string> | undefined = base?.meta.texts.quartile;
+		return words && Object.hasOwn(words, "1") && words["1"]
+			? words["1"]
+			: m.hpi_ranked_least_healthy();
+	});
 	const rows = $derived(listed ? rankedRows(listed.tracts, columns) : []);
 	const counts = $derived(rankedCounts(rows));
 	const edge = $derived(areas.some((area) => withinMode(area.type) === "overlaps"));
@@ -183,7 +247,7 @@
 			await openProfile(app, widget.id, code);
 		} catch (error) {
 			report(error);
-			toast.error(m.map_show_in_failed());
+			toast.error(m.hpi_show_in_failed());
 		} finally {
 			opening = false;
 		}
@@ -198,7 +262,26 @@
 	</p>
 {/snippet}
 
-{#if shared}
+{#if notArea && !baseFailure}
+	<div class="flex h-full flex-col items-center justify-center gap-2 px-2 text-center">
+		{#if notAreaName !== undefined}
+			<p class="text-muted-foreground text-sm" data-ranked-not-area>
+				{m.hpi_ranked_not_area({ place: notAreaName })}
+			</p>
+			{#if editable}
+				<Button
+					size="sm"
+					variant="outline"
+					onclick={() => openPlacePicker({ widgetId: widget.id })}
+				>
+					{m.hpi_ranked_change_place()}
+				</Button>
+			{/if}
+		{:else}
+			<WidgetSkeleton />
+		{/if}
+	</div>
+{:else if shared}
 	<WidgetState
 		state={shared}
 		{widget}
@@ -209,7 +292,7 @@
 {:else if base}
 	<div class="flex h-full flex-col gap-2 p-1 text-sm" data-ranked>
 		<header class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-			<h3 class="font-semibold">{areasText ?? ""}</h3>
+			{#if areasText}<h3 class="font-semibold">{areasText}</h3>{/if}
 			{#if listed}
 				<p class="text-muted-foreground text-xs">
 					{m.hpi_ranked_counts({
@@ -226,24 +309,25 @@
 			onchange={setLeastHealthyOnly}
 		/>
 		<div class="min-h-0 flex-1 overflow-auto">
-			{#if !listed}
+			{#if !listed || !areasText}
 				<WidgetSkeleton />
 			{:else if rows.length === 0}
 				{@render message(
 					leastHealthyOnly ? m.hpi_ranked_none_least_healthy() : m.hpi_ranked_none()
 				)}
 			{:else}
-				{#key columnsKey}
-					<RankedTable
-						meta={base.meta}
-						{columns}
-						{rows}
-						caption={areas.length === 0
-							? m.hpi_ranked_caption_valley()
-							: m.hpi_ranked_caption({ areas: areasText ?? "" })}
-						onopen={preview ? undefined : (code) => void open(code)}
-					/>
-				{/key}
+				<RankedTable
+					meta={base.meta}
+					{columns}
+					{rows}
+					caption={areas.length === 0
+						? m.hpi_ranked_caption_valley()
+						: m.hpi_ranked_caption({ areas: areasText })}
+					{leastHealthyText}
+					{sort}
+					onsort={(next) => (chosenSort = { columns: columnsKey, sort: next })}
+					onopen={preview ? undefined : (code) => void open(code)}
+				/>
 			{/if}
 		</div>
 		{#if edge || missingText}

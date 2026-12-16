@@ -33,6 +33,7 @@ type Fakes = {
 	hpiMeta: () => Promise<HPIMeta>;
 	catalog: () => Promise<CatalogEntry[] | "unavailable">;
 	region: (type: string, code: string) => Promise<unknown>;
+	locate: (source: string, code: string) => Promise<unknown>;
 	tracts: (areas: Area[], leastHealthyOnly: boolean, signal?: AbortSignal) => Promise<TractsIn>;
 	calls: { areas: Area[]; leastHealthyOnly: boolean }[];
 	opened: { widgetId: string; code: string }[];
@@ -54,7 +55,8 @@ vi.mock("$lib/data/hpi-tracts", () => ({
 vi.mock("$lib/data", () => ({
 	getMetadata: () => ({ catalog: () => fake.catalog() }),
 	getResolvers: () => ({
-		regions: { resolve: (type: string, code: string) => fake.region(type, code) }
+		regions: { resolve: (type: string, code: string) => fake.region(type, code) },
+		locations: { resolve: (source: string, code: string) => fake.locate(source, code) }
 	})
 }));
 vi.mock("../shared/hpi-hand-off", () => ({
@@ -101,6 +103,7 @@ beforeEach(() => {
 		tracts: leastHealthyOnly ? [LOW] : [MID, UNSCORED, LOW],
 		missing: []
 	});
+	fake.locate = async () => ({ name: "Roosevelt High School", keys: [] });
 	fake.calls = [];
 	fake.opened = [];
 });
@@ -270,7 +273,7 @@ test("unscored tract shows no_score_label but its life expectancy", async () => 
 test("a least-healthy tract has the flag, hidden, with words in its name", async () => {
 	const { screen } = await show(ranked(COUNTY));
 	const button = screen.getByRole("button", {
-		name: `Census Tract 6.02, Fresno County ${m.hpi_ranked_least_healthy()}`
+		name: `Census Tract 6.02, Fresno County ${META.texts.quartile["1"]}`
 	});
 	await expect.element(button).toBeVisible();
 	const flag = screen.container.querySelector("tr[data-ranked-tract='06019000602'] [aria-hidden]");
@@ -313,6 +316,71 @@ test("view mode holds the switch for the visit", async () => {
 	await expect.poll(() => rowCodes(screen)).toEqual(["06019000602"]);
 	expect(changes.get("r1")).toEqual({ leastHealthyOnly: true });
 	expect(session.doc.body.widgets[0].options).toBeUndefined();
+	// A read-only view keeps the hand-off: tract names still open profiles (D23).
+	await screen
+		.getByRole("button", { name: `Census Tract 6.02, Fresno County ${META.texts.quartile["1"]}` })
+		.click();
+	await expect.poll(() => fake.opened).toEqual([{ widgetId: "r1", code: "06019000602" }]);
+});
+
+test("the sort holds when the switch reloads the list", async () => {
+	const { screen, session } = await show(ranked(COUNTY));
+	await expect.poll(() => rowCodes(screen).length).toBe(3);
+	await screen.getByRole("button", { name: "Life expectancy at birth" }).click();
+	await screen.getByRole("button", { name: "Life expectancy at birth" }).click();
+	await expect
+		.element(screen.getByRole("columnheader", { name: "Life expectancy at birth" }))
+		.toHaveAttribute("aria-sort", "descending");
+	await screen.getByRole("switch").click();
+	await expect.poll(() => session.doc.body.widgets[0].options).toEqual({ leastHealthyOnly: true });
+	await screen.rerender({ widget: session.doc.body.widgets[0] });
+	await expect.poll(() => rowCodes(screen)).toEqual(["06019000602"]);
+	await expect
+		.element(screen.getByRole("columnheader", { name: "Life expectancy at birth" }))
+		.toHaveAttribute("aria-sort", "descending");
+	// New columns start over at their default sort.
+	await screen.rerender({
+		widget: { ...ranked(COUNTY, { leastHealthyOnly: true }, ["hpi-pm25"]) }
+	});
+	await expect.poll(() => rowCodes(screen)).toEqual(["06019000602"]);
+	await expect
+		.element(screen.getByRole("columnheader", { name: "Fine particles (PM2.5)" }))
+		.toHaveAttribute("aria-sort", "ascending");
+});
+
+test("no heading or table until the area's name is known", async () => {
+	let named!: (value: unknown) => void;
+	fake.region = () => new Promise((resolve) => (named = resolve));
+	const { screen } = await show(ranked(COUNTY));
+	await expect.poll(() => fake.calls.length).toBe(1);
+	await expect.poll(() => named).toBeDefined();
+	for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve));
+	expect(screen.container.querySelector("h3")).toBeNull();
+	expect(screen.container.querySelector("table")).toBeNull();
+	named({ id: "r", name: "Fresno" });
+	await expect.element(screen.getByRole("heading", { name: "Fresno" })).toBeVisible();
+	await expect
+		.poll(() => screen.container.querySelector("caption")?.textContent)
+		.toBe(m.hpi_ranked_caption({ areas: "Fresno" }));
+});
+
+test("a school or point isn't an area: named, and never every Valley tract", async () => {
+	const school = { kind: "location", source: "schools", code: "roosevelt" } as const;
+	const { screen } = await show(ranked(school));
+	await expect
+		.element(screen.getByText(m.hpi_ranked_not_area({ place: "Roosevelt High School" })))
+		.toBeVisible();
+	await expect
+		.element(screen.getByRole("button", { name: m.hpi_ranked_change_place() }))
+		.toBeVisible();
+	expect(screen.container.querySelector("table")).toBeNull();
+	await expect.poll(() => generatedTitle("r1")).toBe(m.widget_hpi_ranked_title());
+	await screen.rerender({ widget: ranked({ kind: "point", lat: 36.7, lon: -119.8 }) });
+	await expect
+		.element(screen.getByText(m.hpi_ranked_not_area({ place: m.hpi_ranked_point_mine() })))
+		.toBeVisible();
+	for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve));
+	expect(fake.calls).toEqual([]);
 });
 
 test("draft mode writes the draft", async () => {

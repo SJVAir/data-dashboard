@@ -92,6 +92,15 @@ export function useTileOptions(): TileOptionsContext | undefined {
 }
 
 /**
+ * Whether the tile is in the Data Portal's preview, or outside any dashboard (no context): it
+ * then offers nothing that acts on a dashboard (Show in, a tract's profile, Show as Ranked
+ * tracts; D23). Read-only views and share links have a context, so they keep those.
+ */
+export function isPreview(ctx: TileOptionsContext | undefined): boolean {
+	return !ctx || ctx.mode === "draft";
+}
+
+/**
  * The options the tile shows: the saved ones (in draft mode, the draft's, which the preview
  * widget holds), with a viewer's held keys over in view mode.
  */

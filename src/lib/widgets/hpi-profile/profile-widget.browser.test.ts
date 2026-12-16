@@ -18,7 +18,11 @@ import { createMemoryPlatform } from "$lib/platform/memory";
 import { APP_CONTEXT_KEY, initApp } from "$lib/store/app.svelte";
 import { DocumentSession } from "$lib/store/document-session.svelte";
 import { createMemoryTabHub } from "$lib/store/tab-channel";
-import { TILE_OPTIONS_KEY, type TileOptionsContext } from "../shared/tile-options.svelte";
+import {
+	TILE_OPTIONS_KEY,
+	ViewerChanges,
+	type TileOptionsContext
+} from "../shared/tile-options.svelte";
 import { generatedTitle } from "../titles.svelte";
 import ProfileWidget from "./ProfileWidget.svelte";
 
@@ -123,7 +127,7 @@ function profile(place?: PlaceRef): WidgetInstance {
 	};
 }
 
-async function show(widget: WidgetInstance, mode?: "edit" | "draft") {
+async function show(widget: WidgetInstance, mode?: "edit" | "draft" | "view") {
 	const platform = createMemoryPlatform();
 	const app = await initApp(platform, { channel: createMemoryTabHub().channel(), tabId: "t1" });
 	const id = await app.index.createBlank();
@@ -139,6 +143,10 @@ async function show(widget: WidgetInstance, mode?: "edit" | "draft") {
 	const context = new Map<unknown, unknown>([[APP_CONTEXT_KEY, app]]);
 	if (mode === "edit") {
 		const ctx: TileOptionsContext = { mode: "edit", session: () => app.current.session };
+		context.set(TILE_OPTIONS_KEY, ctx);
+	} else if (mode === "view") {
+		Object.defineProperty(session, "readOnly", { get: () => true });
+		const ctx: TileOptionsContext = { mode: "view", changes: new ViewerChanges() };
 		context.set(TILE_OPTIONS_KEY, ctx);
 	} else if (mode === "draft") {
 		const ctx: TileOptionsContext = { mode: "draft", write: () => {} };
@@ -173,6 +181,16 @@ test("the area note offers Show as Ranked tracts", async () => {
 	const screen = await show(profile(place), "edit");
 	await screen.getByRole("button", { name: m.hpi_profile_show_ranked() }).click();
 	await expect.poll(() => fake.ranked).toEqual([{ widgetId: "p1", place }]);
+});
+
+test("a read-only view keeps Show as Ranked tracts", async () => {
+	fake.profileTract = async () => ({ kind: "area" });
+	const place = { kind: "region", type: "county", code: "06019" } as const;
+	const screen = await show(profile(place), "view");
+	await screen.getByRole("button", { name: m.hpi_profile_show_ranked() }).click();
+	await expect.poll(() => fake.ranked).toEqual([{ widgetId: "p1", place }]);
+	// Read-only: no Change place.
+	expect(screen.getByRole("button", { name: m.hpi_profile_change_place() }).query()).toBeNull();
 });
 
 test("not in the preview", async () => {
