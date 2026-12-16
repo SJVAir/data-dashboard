@@ -13,6 +13,15 @@ import { watchSpace } from "./space-switch";
 import { HIDDEN_KEY, spaceLock, tidySpaces } from "./spaces";
 import { createMemoryTabHub } from "./tab-channel";
 
+// The starter's monitor types answer at once, as the real loader answers here (no catalog: tests
+// have no network). The real one imports the whole data layer first, most of the starter's
+// first-edit hand-off: on a loaded machine it outlasted the tests' waits. The starter's own tests
+// (`starter/exits.test.ts`) cover waiting for the types.
+vi.mock("$lib/widgets/map/start", async (importOriginal) => ({
+	...(await importOriginal<typeof import("$lib/widgets/map/start")>()),
+	loadMonitorTypesResult: vi.fn(async () => ({ types: [], failed: true }))
+}));
+
 // The real loader would load the SDK remote; this one gives a worker on the fake server.
 const server = vi.hoisted(() => ({ fake: null as FakeRemote | null }));
 vi.mock("$lib/sync/load", async () => {
