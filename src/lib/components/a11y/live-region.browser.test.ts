@@ -1,4 +1,5 @@
 import "../../../app.css";
+import { flushSync } from "svelte";
 import { toast } from "svelte-sonner";
 import { afterEach, expect, test } from "vitest";
 import { render } from "vitest-browser-svelte";
@@ -126,7 +127,14 @@ for (const reduce of [false, true]) {
 		await userEvent.click(page.getByRole("button", { name: "Open outer" }));
 		await expect.element(page.getByRole("dialog", { name: "Outer" })).toBeVisible();
 		toast("Restored the earlier version.");
-		await userEvent.keyboard("{Escape}");
+		flushSync(); // the toaster hands the toast to the announcer
+		// Escape in the same moment, well inside the gap: a real key's round trip can take longer
+		// than the gap on a loaded machine, and then the dialog's region reads it (and drops it on
+		// closing, as it should), which isn't this case.
+		expect(regionsWith("Restored the earlier version.")).toHaveLength(0);
+		document.activeElement!.dispatchEvent(
+			new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })
+		);
 		await readFromPage("Restored the earlier version.");
 		await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
 	});
