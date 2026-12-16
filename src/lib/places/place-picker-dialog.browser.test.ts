@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { toast } from "svelte-sonner";
 import { render } from "vitest-browser-svelte";
 import { page, userEvent } from "vitest/browser";
-import { getRegionsMeta } from "@sjvair/sdk";
+import { getHPIMeta, getRegionsMeta } from "@sjvair/sdk";
 import { announce, announcer } from "$lib/a11y/announcer.svelte";
 import { placePicker, requested } from "$lib/components/dialogs/lazy.svelte";
 import type { AdapterContext, RegionResolver } from "$lib/data/adapters/registry";
@@ -90,6 +90,8 @@ let placeRegion: ReturnType<
 beforeEach(async () => {
 	await page.viewport(1280, 800);
 	vi.mocked(getRegionsMeta).mockResolvedValue(META as never);
+	// HPI tiles (Ranked tracts) stay loading here: only their place matters.
+	vi.mocked(getHPIMeta).mockReturnValue(new Promise(() => {}));
 	fake.metadata = fixtureMetadata();
 	const regions: RegionResolver = {
 		resolve: async (type, code) => {
