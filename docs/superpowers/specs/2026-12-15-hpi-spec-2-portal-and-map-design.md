@@ -1,6 +1,7 @@
 # HPI spec 2: the Data Portal's HPI section and the Map shading — design
 
-Status: approved by the user, 2026-12-15 (builder check done; my calls marked). Part of the HPI design
+Status: approved by the user, 2026-12-15 (builder check done; my calls marked). Amended 2026-12-16
+(HPI follows Where, approved by the user; see the end). Part of the HPI design
 (`docs/superpowers/specs/2026-12-15-hpi-design.md`, approved 2026-12-15), which this follows and
 narrows. Branch `feature/hpi` (data-dashboard); specs 3 (Neighborhood profile) and 4 (Ranked
 tracts) follow on the same branch, which merges into `main` once, at the end.
@@ -11,9 +12,11 @@ tracts) follow on the same branch, which merges into `main` once, at the end.
    `release/5.2.0`; then `@sjvair/sdk` `5.2.0` is released (with the user's yes), ahead of
    sjvair.com#370's deploy, with the changelog saying so. The dashboard pins `5.2.0` (it also brings
    5.1.0, additive). (`5.2.0-beta.1` was published earlier the same day; it isn't used.)
-2. **Every Valley tract is shaded,** as the Map's region fill draws every region of its type; the
+2. ~~**Every Valley tract is shaded,** as the Map's region fill draws every region of its type; the
    Map is framed on the widget's places as it is today. (The approved design said "the tracts
-   inside the widget's places"; the user chose consistency with the fill.)
+   inside the widget's places"; the user chose consistency with the fill.)~~ **Replaced
+   2026-12-16:** the shading follows Where; see "Amendment (2026-12-16): HPI follows Where" at the
+   end. The user had agreed to match the places they select, not "Fill regions by".
 3. **The field is chosen in both places:** a grouped picker in the Data Portal and a select in the
    Map toolbar, editing the same saved value.
 5. **map-sdk changes are in scope** (the user, 2026-12-15): one map-sdk branch `feature/hpi` from
@@ -188,3 +191,69 @@ and its copy is checked against 1.1's "Updated {when}" wording. This is part of 
 - Layout of the section and the card within the design system.
 - Whether the picker's groups render the policy area's own field as the group's first option or as
   a selectable group heading.
+
+## Amendment (2026-12-16): HPI follows Where
+
+**Why.** Testing on the dev server, the user saw HPI shade every tract in the Valley whatever Where
+held. Decision 2 was written as "consistency with the fill", meaning "Fill regions by", which colours
+every region of a type across the Valley and is off by default. The user had meant the places chosen
+in Where. On the Map, the layers that belong to the person's places already follow Where, and HPI
+should too:
+- **Monitors:** "every monitor of `types` inside the regions `regionIds`", the Where's regions
+  (`src/lib/widgets/map/data/scope.ts`).
+- **Schools and child-care sites:** they draw only inside a Where (`sitesIdle` in `MapWidget.svelte`).
+- With no Where, both draw nothing and the Map says a place is needed (`needsPlace`).
+
+The Valley-wide layers stay as they are: smoke and fire, spray notices, pesticide use and the region
+fill.
+
+**What the person sees.** HPI shades, and outlines (the least healthy 25%), only the tracts of the
+places in Where:
+1. **Areas** (one area, or a selection of up to 25): the tracts in them, by the same rule as Ranked
+   tracts, so the two widgets agree. That means `hpiTractsIn` (`src/lib/data/hpi-tracts.ts`): whole
+   tracts inside a county or tract, tracts overlapping a city or other area, merged by code. An
+   area the server doesn't know adds no tracts; if none can be found, HPI shows its error note with
+   Retry, as a failed load does today.
+2. **A school or point** (a Where holds at most one): **the region the Map's other layers use**
+   (the user, 2026-12-16, choice (b) below). For a point, the region `placeRegion` gives, as the
+   frame, monitors and sites use. For a school, the first of its fallback keys (ZIP, city, county)
+   the server has, as the sites use. HPI then shades that region's tracts by rule 1.
+3. **No Where:** no tracts are shaded. HPI joins the layers that wait for a place: the Map's
+   "needs a place" state (`needsPlace`) counts HPI as idle, so a Map whose only drawn layer is HPI
+   shows that prompt instead of an empty map.
+
+The Map's frame, the tract card, "Open as Neighborhood profile", the legend, the toolbar and the Data
+Portal's HPI section don't change. Only fewer tracts are drawn.
+
+**How (for the plan).** `HPIBlock` (`src/lib/widgets/map/data/hpi-block.svelte.ts`) today loads every
+tract's shape and each field's values for every tract, and draws every shape. It gains the Where's
+tract codes as input, a set the widget resolves through the rules above, and filters `shadingFeatures`
+and `outlineFeatures` to them. The loads of shapes and values stay Valley-wide and memoized: a
+change of Where filters again without refetching them. The codes are looked up when the Where changes,
+with the request aborted on the next change, as the monitors' scope is.
+
+**A school or point: decided (b), the user, 2026-12-16.** What the Map's other place-bound parts do today (read in
+the code, 2026-12-16):
+- **A point:** the frame, the monitors and the sites all use `placeRegion`
+  (`src/lib/data/place-region.ts`). That's the first region in the point's air-quality fallback chain
+  that has data, such as its ZIP Code or city, looked up for the Map's pollutant, or PM2.5 without
+  one (`frame.svelte.ts:127`, `data/scope.ts`, `data/locations.ts`). The Map is framed on that
+  region, with the pin.
+- **A school:** the frame is the school's pin alone, with no region (`frame.svelte.ts`). The monitors
+  use `placeRegion`. The sites use the first of the school's fallback keys (ZIP, city, county) the
+  server has, without looking at air-quality data (`data/locations.ts`).
+
+The two choices that were offered:
+- **(a) The tract containing it** (`tractAt` in `src/lib/data/hpi-tract.ts`, the tract the
+  Neighborhood profile shows). One tract is shaded: the one the place is in. Simple and the same for
+  both, but small inside a point's frame.
+- **(b) The region the other layers use:** for a point, `placeRegion`'s region, matching the frame,
+  monitors and sites; for a school, its first fallback key the server has (usually its ZIP Code),
+  matching the sites. This fills more of the map around the place, but a point's region depends on
+  where air-quality data happens to exist.
+
+**Tests (for the plan).** The block filters to the codes it's given, and draws none with none. The
+widget resolves areas through `hpiTractsIn` and a point by the chosen rule. A Map with only HPI and
+no Where shows the place prompt. In E2E, a Map at the city of Fresno shades only its tracts (the
+fixture's tract list already serves `njyup`).
+
