@@ -254,7 +254,7 @@ describe("createWebMetadata().catalog", () => {
 							units: "",
 							resolutions: ["raw", "decade" as never, "day"],
 							aggregate: null,
-							display: { precision: 1, chart: "line", y_min: 0 },
+							display: { precision: 1, chart: "line", y_min: 0, format: null },
 							retired: { since: "2026-01-01T00:00:00Z", replaced_by: "pm25" }
 						},
 						{
@@ -264,7 +264,7 @@ describe("createWebMetadata().catalog", () => {
 							units: "",
 							resolutions: [],
 							aggregate: null,
-							display: { precision: null, chart: null, y_min: null },
+							display: { precision: null, chart: null, y_min: null, format: null },
 							retired: { since: "2026-02-01T00:00:00Z", replaced_by: null }
 						}
 					],
