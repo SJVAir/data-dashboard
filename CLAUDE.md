@@ -254,7 +254,16 @@ Decided 2026-09-28.
   `entry_types`; rank scales have no units; `outline` is a top-level meta scale. Check the built
   sjvair.com code (`camp/apps/hpi/fields.py`), not spec examples.
 - **E2E fakes for Map data live in `e2e/map-data-server.ts`** (`routeMapHPI` for HPI), next to the
-  other Map fakes; `e2e/fixtures/hpi-meta.json` copies the SDK's fixture.
+  other Map fakes; `e2e/fixtures/hpi-meta.json` copies the SDK's fixture. `routeMapHPI` also serves
+  one tract record (`e2e/fixtures/hpi-tract.json`, the local stack's reply for 06019000602; other
+  codes 404), the tract point lookup (a 2010 and a 2020 tract for any point) and tract regions.
+- **A new widget type has four place-handling spots** (HPI spec 3 added the fourth):
+  `sharing/points.ts` (what a point is shared as), `PlacePickerDialog`'s `regionOf`, the Data
+  Portal's Show as conversions (`get-data/show-as.ts`), and `places/replace.ts` (what the
+  change-place bar may move it to; `onlyTracts` keeps a profile off areas).
+- **`isHPIType`** (`src/lib/widgets/hpi-types.ts`) marks the timeless HPI widget types (the
+  Neighborhood profile; spec 4 adds Ranked tracts there, and to `onlyTracts` only if it shows one
+  tract). Their Data Portal conversions live in `src/lib/get-data/hpi-types.ts`.
 - **Subagent briefs** carry the shared-stack rule word for word: "NEVER start, stop, restart,
   recreate or rebuild any shared container or image (sjvair db, redis, sjvaircom_*); if the stack
   is down, stop and report." Ask reviewers whether each new test would fail on wrong behaviour.

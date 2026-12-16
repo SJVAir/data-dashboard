@@ -12,8 +12,11 @@ end, with the user's yes.
 - **HPI spec 2 is done** (2026-12-15): the Data Portal's HPI section and HPI on the Map (tract
   shading, the least-healthy outline, the tract card, the toolbar), on `@sjvair/sdk` `5.2.0` and
   `@sjvair/map-sdk` `1.2.0`.
-- **Next on the branch:** HPI spec 3 (the Neighborhood profile widget), then spec 4 (Ranked
-  tracts).
+- **HPI spec 3 is done** (2026-12-15): the Neighborhood profile widget (`hpi-profile`): Show as in
+  the Data Portal, a school's or point's 2020 tract, the policy areas and their indicators, the CSV
+  with HPI's attribution, "Open as Neighborhood profile" on the Map's tract card, and a shared
+  point swapped for its tract; on `@sjvair/sdk` `5.3.0`.
+- **Next on the branch:** HPI spec 4 (Ranked tracts).
 
 - **v1.1.0** (2026-12-09, PR #82, tag only) added the welcome tour, a Data Portal tour, a viewer tour on
   live share links, Help → "How do I…", Add widget → Map through the Data Portal, and "Clear browser

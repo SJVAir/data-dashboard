@@ -346,8 +346,10 @@ now inside the dataset sections.
   Chart and Data table), then, on the Map, the one shared filter set below both while either is
   on. Types that show neither grey the whole section. Closed, it names what's chosen in both.
 - **Healthy Places Index section** (HPI spec 2, 2026-12-15). One of the Map's own sections, in
-  catalog order (other types grey it out, "Only for Map"; the Neighborhood profile and Ranked tracts
-  types join in HPI specs 3 and 4): a switch, "Shade tracts by" (a grouped Select in meta's groups,
+  catalog order (other types grey it out, "Only for Neighborhood profile and Map"; Ranked tracts
+  joins in HPI spec 4). For the Neighborhood profile (HPI spec 3) it is the only section, with its
+  description and attribution and no switch, picker or outline (the profile shows every field).
+  On the Map: a switch, "Shade tracts by" (a grouped Select in meta's groups,
   with "None"; the chosen field's summary below it), the outline checkbox, and the credit and
   licence with the full notice in a toggletip. Turned on, it is the score with no outline; it
   can't stay on with both None and no outline. It edits the same Map options as the toolbar (see
@@ -1941,7 +1943,9 @@ kinds (not `default-place`, which only the built-in starter uses). Server suppor
     notice offers an explicit **"Share my exact location instead"** option, off by
     default and chosen per share, with a warning that anyone with the link will see it.
     The region is the one the point's widget shows now (`placeRegion`); a point with no region
-    is left out of the shared content (its widget shows the idle state). The exact option
+    is left out of the shared content (its widget shows the idle state). A Neighborhood profile's
+    point swaps for its 2020 census tract (HPI spec 3; see "Widget catalog" → "The Neighborhood
+    profile as built"). The exact option
     lives only in the Share dialog: the ⋯ menu's **Export** always exports the regions, with
     the same notice. If a region can't be looked up, nothing is offered until Retry succeeds
     (never a silent fallback to the point). Copies made from a share, including imported
@@ -3011,6 +3015,7 @@ Decided 2026-09-23 (IDEA.md Open Question #8). All charts use uPlot. "SDK+" = ne
 | Alerts feed               | Recently fired alerts from the user's alert inbox (pollutant, forecast, pesticide-notice rules)                     | Requires login               |
 | Data table                | Exact numbers for researchers; sortable, CSV export; the accessibility fallback for maps/charts                     |                              |
 | Notes                     | Markdown text for annotating shared dashboards (built in step 4 spec 6)                                             | No data source; see below    |
+| Neighborhood profile      | One census tract's California Healthy Places Index: overall rank, life expectancy, 8 policy areas, context          | HPI spec 3; see below        |
 
 **Notes as built (step 4 spec 6, 2026-11-10).** Spec:
 `docs/superpowers/specs/2026-11-10-step-4-spec-6-notes-and-starter-design.md`. A Note is a
@@ -3023,6 +3028,54 @@ widget menu, double-click on an empty Note, or at once after "Add widget" → No
 formatted as you type, a toolbar of Bold, Italic, Heading (one level), bulleted and numbered
 lists and Link. Saving stores the normalized Markdown as one undo step. Read-only views offer no
 editing. Viewing is described in "Security baseline for untrusted content".
+
+**The Neighborhood profile as built (HPI spec 3, 2026-12-15).** Spec:
+`docs/superpowers/specs/2026-12-15-hpi-spec-3-neighborhood-profile-design.md`.
+
+- **The type.** `hpi-profile` (`src/lib/widgets/hpi-profile/`): `time: "none"`, accepting the
+  `hpi` dataset and one place (`maxPlaces: 1`), `placePicker: true`, `downloadable: true`, not
+  analyzable, no thresholds or options, 4 × 10 by default, lazy. It stores one place and the place-less layer
+  `{ dataset: "hpi" }`; no HPI text is stored. **The timeless HPI types** live in
+  `src/lib/widgets/hpi-types.ts` (in the initial bundle, importing nothing): `isHPIType` (the
+  profile now; Ranked tracts joins in HPI spec 4) marks a type whose only data is HPI, and
+  `onlyTracts` a type that shows one tract and never an area. The Data Portal's conversions to and
+  from them are `src/lib/get-data/hpi-types.ts` (to: the first place and the HPI layer, with the
+  usual "left out" notes; from: a Chart at that place, so the existing conversions run from there;
+  to a Map turns its HPI section on at the overall score).
+- **Which tract.** `profileTract` (`src/lib/data/hpi-tract.ts`): a `tract` region is the tract;
+  a school or point is looked up with `lookupRegionPlace({ lat, lon, type: ["tract"] })` (a POST
+  body, rounded) and the tract whose `boundary.version` is meta's `vintage.tract_year` (2020) is
+  taken (the server also returns the retired 2010 tract); any other region is an area (a note with
+  Change place); a point in no tract says HPI has no tract there. The record is `hpiTract`
+  (`src/lib/data/hpi-meta.ts`, `hpi/3.0/<code>/`, memoised for the page; a 404 is `null`, shown
+  as meta's `not_covered` with the region's name). Every field is read through meta's `column`
+  (`@sjvair/sdk` 5.3.0), so the dashboard holds no list of columns.
+- **The widget.** The tract's name (and "The tract containing {place}" for a school or point),
+  the overall rank as a bar with meta's percentile and quartile words, life expectancy, the 8
+  policy areas in meta's order (disclosure buttons opening each area's indicators; open state is
+  never saved), context as a plain list labelled as Census figures, meta's `estimates` line, and
+  the credit with a toggletip (the citation's `{date}` filled with today, Pacific).
+- **Sharing a profile's point** (`src/lib/sharing/points.ts`): its point swaps for its 2020 tract
+  (`tractAt`), not the ZIP, city or county other types swap to, and the notice names the tract as
+  the regions name it ("Your location is shared as Census Tract 06019000602, not your exact
+  position.": the server names tracts by their code). The bar's point takes a non-profile
+  widget's region at that point when there is one, so the shared dashboard's place stays an area;
+  only when the profile is the only widget there does the bar take the tract.
+- **The change-place bar** (`src/lib/places/replace.ts`): never moves an `onlyTracts` widget to
+  an area (it keeps its own place, as a Chart keeps its areas when the bar picks a school); a
+  school, point or tract moves it like any one-place widget. The place picker's `regionOf`
+  resolves a point picked for a profile to its tract.
+- **The Map's tract card** has "Open as Neighborhood profile" (`src/lib/widgets/map/open-profile.ts`):
+  like "Show in a chart", the Data Portal opens with a profile draft for `region:tract:<code>` in
+  history state, targeting the Map's dashboard unless it is read-only.
+- **The HPI CSV layout** (`src/lib/hpi/profile-csv.ts`; HPI spec 4's Ranked tracts CSV reuses
+  it): leading lines, each one quoted cell (meta's credit, the citation with `{date}` filled with
+  the download date, Pacific, each paragraph of the copyright, the licence, the url; then, only
+  when it applies, `not_scored` or `not_covered`), one blank line, then the header
+  `tract,tract_name,group,entry_type,field,value,unit,percentile` and one row per field in meta
+  order (blank values as empty cells; context fields have no percentile). The number of leading
+  lines varies with the copyright's paragraphs: a reader skips to the header row. The file is
+  named by the tract (`profileFileName`), with no dates. The other data CSVs have no leading lines.
 
 **The hour × weekday heatmap widget was dropped** (the user, 2026-11-09, step 4 spec 5: "just do
 the two calendars"; an average of every Tuesday at 3 pm didn't seem useful). Starter analysis #2

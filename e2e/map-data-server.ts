@@ -1230,6 +1230,54 @@ export async function routeMapLocations(context: BrowserContext): Promise<URLSea
 
 const HPI_META = /\/api\/2\.0\/hpi\/3\.0\/meta\/$/;
 const HPI_VALUES = /\/api\/2\.0\/hpi\/3\.0\/values\/$/;
+const HPI_TRACT = /\/api\/2\.0\/hpi\/3\.0\/(\d{11})\/$/;
+const LOOKUP = /\/api\/2\.0\/regions\/places\/lookup\/$/;
+
+/**
+ * The tract with a full HPI record (`fixtures/hpi-tract.json`, the local stack's reply for
+ * `hpi/3.0/06019000602/`), where the tract lookup puts any point.
+ */
+export const HPI_RECORD_TRACT = "06019000602";
+
+/**
+ * The tracts a point lookup (`regions/places/lookup/`, POST, `type=tract`) answers for any point,
+ * as the local stack answers for downtown Fresno: the retired 2010 tract first, then the current
+ * 2020 one. Tracts are named by their bare code, as the server has them.
+ */
+const LOOKUP_TRACTS = [
+	{ id: "xnuk8", code: "06019000600", version: "2010" },
+	{ id: "xnu2f", code: HPI_RECORD_TRACT, version: "2020" }
+].map(({ id, code, version }) => ({
+	id,
+	name: code,
+	slug: code,
+	type: "tract",
+	external_id: code,
+	retired: null,
+	boundary: { id: `b${id}`, version, bbox: [-119.808, 36.728, -119.778, 36.75] }
+}));
+
+/** A tract region as `regions/?type=tract&external_id=` lists it (named by its code). */
+function tractRegion(code: string) {
+	const known = LOOKUP_TRACTS.find((r) => r.external_id === code);
+	if (known) return known;
+	const fixture = HPI_TRACTS.find((t) => t.code === code);
+	return fixture
+		? {
+				id: fixture.id,
+				name: code,
+				slug: code,
+				type: "tract",
+				external_id: code,
+				retired: null,
+				boundary: {
+					id: `b${fixture.id}`,
+					version: "2020",
+					bbox: [fixture.lon, 36.55, fixture.lon + 0.15, 36.68]
+				}
+			}
+		: null;
+}
 
 /**
  * The HPI fixture tracts (made-up squares inside Fresno County's fixture outline, real-looking
@@ -1270,8 +1318,11 @@ function hpiValuesOf(field: string) {
  * `routeMapMeta`'s dataset catalog plus the catalog's `hpi` entry (`fixtures/hpi-catalog.json`,
  * the server's 43 fields; route `routeMapMeta` first, for the monitors meta; this catalog wins);
  * `hpi/3.0/meta/` (`fixtures/hpi-meta.json`, the SDK's `5.2.0` fixture, the real response);
- * `hpi/3.0/values/?field=` for `HPI_TRACTS`; and the tracts' shapes
- * (`regions/geojson/?type=tract`, no `external_id`). Returns the fields whose values were asked.
+ * `hpi/3.0/values/?field=` for `HPI_TRACTS`; the tracts' shapes (`regions/geojson/?type=tract`,
+ * no `external_id`); one tract's record (`hpi/3.0/<code>/`: `HPI_RECORD_TRACT`'s from
+ * `fixtures/hpi-tract.json`, a 404 for any other code); the tract point lookup (`LOOKUP_TRACTS`
+ * for any point; other lookups go on to the fixture file); and the tract regions
+ * (`regions/?type=tract&external_id=`). Returns the fields whose values were asked.
  */
 export async function routeMapHPI(context: BrowserContext): Promise<string[]> {
 	const entry = (await json<Catalog["data"]["datasets"][number]>(FIXTURES + "hpi-catalog.json"))!;
@@ -1287,6 +1338,36 @@ export async function routeMapHPI(context: BrowserContext): Promise<string[]> {
 	await context.route(
 		(url) => HPI_META.test(url.pathname),
 		(route) => route.fulfill({ contentType: "application/json", body: meta })
+	);
+	const record = await readFile(FIXTURES + "hpi-tract.json", "utf8");
+	await context.route(
+		(url) => HPI_TRACT.test(url.pathname),
+		(route) => {
+			const [, code] = HPI_TRACT.exec(new URL(route.request().url()).pathname)!;
+			if (code === HPI_RECORD_TRACT) {
+				return route.fulfill({ contentType: "application/json", body: record });
+			}
+			return route.fulfill({ status: 404, json: { error: "Not found" } });
+		}
+	);
+	await context.route(
+		(url) => LOOKUP.test(url.pathname),
+		(route) => {
+			const request = route.request();
+			const body = request.method() === "POST" ? request.postDataJSON() : null;
+			const types = String(body?.type ?? "").split(",");
+			if (!types.includes("tract")) return route.fallback();
+			return route.fulfill({ json: { data: LOOKUP_TRACTS } });
+		}
+	);
+	await context.route(
+		(url) => REGIONS_LIST.test(url.pathname) && url.searchParams.get("type") === "tract",
+		(route) => {
+			const url = new URL(route.request().url());
+			const codes = url.searchParams.get("external_id")?.split(",") ?? [];
+			const data = codes.flatMap((code) => tractRegion(code) ?? []);
+			return route.fulfill({ json: { data } });
+		}
 	);
 	const fields: string[] = [];
 	await context.route(
