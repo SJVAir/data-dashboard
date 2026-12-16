@@ -1519,6 +1519,8 @@
 	"map_layer_not_lined_up_view": "{dataset} isn't shown at this data resolution.",
 	"map_use_legend_filters": "Filtered by {filters}",
 	"map_use_failed": "Pesticide use couldn't be loaded.",
+	"map_hpi_failed": "{layer} couldn't be loaded.",
+	"map_hpi_data_years": "Data years: {years}",
 	"map_use_filter_gone": "Pesticide use can't be shown: a filter it uses is no longer available.",
 	"map_use_sections_failed": "Pesticide use by section couldn't be loaded.",
 	"map_use_card_figures": "Use in {period}",

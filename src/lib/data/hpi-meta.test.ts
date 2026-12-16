@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@sjvair/sdk", () => ({ getHPIMeta: vi.fn() }));
+vi.mock("@sjvair/sdk", () => ({ getHPIMeta: vi.fn(), getHPIValues: vi.fn() }));
 
-import { getHPIMeta, type HPIMeta } from "@sjvair/sdk";
-import { hpiMeta, hpiScale, resetHpiMeta } from "./hpi-meta";
+import { getHPIMeta, getHPIValues, type HPIMeta, type HPIValues } from "@sjvair/sdk";
+import { hpiMeta, hpiScale, hpiValues, resetHpiMeta } from "./hpi-meta";
 
 const fake = {
 	scales: { "hpi-pm25": { levels: [{ key: "a" }] } },
@@ -13,6 +13,7 @@ const fake = {
 beforeEach(() => {
 	resetHpiMeta();
 	vi.mocked(getHPIMeta).mockReset();
+	vi.mocked(getHPIValues).mockReset();
 });
 
 describe("hpiMeta", () => {
@@ -35,5 +36,34 @@ describe("hpiScale", () => {
 		expect(hpiScale(fake, "hpi-pm25")).toBe(fake.scales["hpi-pm25" as never]);
 		expect(hpiScale(fake, "outline")).toBe(fake.outline);
 		expect(hpiScale(fake, "hpi-nope")).toBeNull();
+	});
+});
+
+describe("hpiValues", () => {
+	const score = { field: "hpi-score", tracts: {} } as HPIValues;
+
+	it("fetches each field once for the page", async () => {
+		vi.mocked(getHPIValues).mockResolvedValue(score);
+		await Promise.all([hpiValues("hpi-score"), hpiValues("hpi-score"), hpiValues("hpi-pm25")]);
+		expect(getHPIValues).toHaveBeenCalledTimes(2);
+		expect(getHPIValues).toHaveBeenCalledWith("hpi-score");
+		expect(getHPIValues).toHaveBeenCalledWith("hpi-pm25");
+	});
+
+	it("retries a field after a failure", async () => {
+		vi.mocked(getHPIValues).mockRejectedValueOnce(new Error("down")).mockResolvedValue(score);
+		await expect(hpiValues("hpi-score")).rejects.toThrow("down");
+		await expect(hpiValues("hpi-score")).resolves.toBe(score);
+		expect(getHPIValues).toHaveBeenCalledTimes(2);
+	});
+
+	it("rejects only the caller whose signal aborts", async () => {
+		vi.mocked(getHPIValues).mockResolvedValue(score);
+		const controller = new AbortController();
+		const aborted = hpiValues("hpi-score", controller.signal);
+		const other = hpiValues("hpi-score");
+		controller.abort();
+		await expect(aborted).rejects.toThrow();
+		await expect(other).resolves.toBe(score);
 	});
 });

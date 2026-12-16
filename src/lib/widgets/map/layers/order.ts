@@ -9,10 +9,11 @@ export function underMonitors(current: MapContext): { before?: string } {
 }
 
 /**
- * The layers under the focus area, bottom first: the fill, then pesticide use above it (so its
- * classes match the legend, and its shapes take the pointer for the lens).
+ * The layers under the focus area, bottom first: the HPI tract shading under the fill, the fill,
+ * the least-healthy outline over it, then pesticide use above them (so its classes match the
+ * legend, and its shapes take the pointer for the lens).
  */
-export const UNDER_FOCUS = ["fill", "townships", "lens", "sections"] as const;
+export const UNDER_FOCUS = ["hpi", "fill", "hpi-outline", "townships", "lens", "sections"] as const;
 
 /**
  * Where `id` goes among `UNDER_FOCUS`: just below the first plugin listed after it that is on the

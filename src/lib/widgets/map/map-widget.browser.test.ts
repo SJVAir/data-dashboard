@@ -8,6 +8,8 @@ import {
 	getCommodityDetails,
 	getHMSFire,
 	getHMSSmoke,
+	getHPIMeta,
+	getHPIValues,
 	getPesticideLocations,
 	getPesticidesMeta,
 	getPesticideSections,
@@ -39,6 +41,7 @@ import type { QueryClient } from "$lib/data/query/client";
 import type { PlaceInfo, QueryInput, QueryLayer } from "$lib/data/types";
 import { FIXTURE_CATALOG, fixtureMetadata } from "$lib/data/testing/fixtures";
 import type { Dashboard, WidgetInstance } from "$lib/documents/schema";
+import { resetHpiMeta } from "$lib/data/hpi-meta";
 import { resetPesticideMeta } from "$lib/data/pesticide-meta";
 import { formatNumber, pacificDay, todayPacific } from "$lib/format";
 import { m } from "$lib/paraglide/messages.js";
@@ -147,6 +150,8 @@ vi.mock("@sjvair/sdk", async (original) => ({
 	getMonitorSummariesBulkYearly: vi.fn(),
 	getHMSSmoke: vi.fn(),
 	getHMSFire: vi.fn(),
+	getHPIMeta: vi.fn(),
+	getHPIValues: vi.fn(),
 	getActivePesticideNotices: vi.fn(),
 	getChemicalDetails: vi.fn(),
 	getCommodityDetails: vi.fn(),
@@ -411,6 +416,7 @@ beforeEach(async () => {
 	vi.mocked(getRegionSummariesBulkMonthly).mockResolvedValue([] as never);
 	vi.mocked(getRegionSummariesBulkYearly).mockResolvedValue([] as never);
 	resetPesticideMeta();
+	resetHpiMeta();
 	resetUseCaches();
 	resetUseLegendNote();
 	vi.mocked(getPesticideTownships).mockResolvedValue(useTownships() as never);
@@ -5496,5 +5502,135 @@ describe("schools and child care on the Map", () => {
 			.poll(() => focusOf(map)?.geometry)
 			.toEqual({ type: "Point", coordinates: [lon, lat] });
 		expect(focusOf(map)!.label).toBe("Site s1");
+	});
+});
+
+describe("Healthy Places Index", () => {
+	const HPI_CATALOG: CatalogEntry[] = [
+		...CATALOG,
+		{
+			id: "hpi",
+			label: "Healthy Places Index",
+			entryTypes: [
+				{ id: "hpi-score", label: "HPI score", units: "" },
+				{ id: "hpi-pm25", label: "Fine particles", units: "µg/m³" }
+			] as CatalogEntry["entryTypes"],
+			geographies: ["region"]
+		}
+	];
+	const HPI_META = {
+		fields: { "hpi-score": { percentile: true }, "hpi-pm25": { percentile: true } },
+		texts: {
+			percentile: "Healthier than {percent}",
+			quartile: { "1": "Least healthy 25%", "2": "2", "3": "3", "4": "4" },
+			not_scored: "Not scored.",
+			not_covered: "Not covered.",
+			no_value: "No value.",
+			estimates: "Estimates.",
+			no_score_label: "No HPI score"
+		},
+		vintage: { data_years: "2015–2019", published: 2022, tract_year: 2020 },
+		attribution: { credit: "HPI credit" },
+		scales: {},
+		outline: { levels: [] }
+	};
+	const tract = (code: string, x: number) => ({
+		...square(x, 0),
+		properties: { id: `t${code}`, name: code, type: "tract", external_id: code }
+	});
+	const values = (field: string) => ({
+		field,
+		tracts: {
+			"001": { name: "001", value: 1, percentile: 0.5, scored: true, least_healthy: true },
+			"002": { name: "002", value: null, percentile: null, scored: false, least_healthy: null }
+		}
+	});
+
+	beforeEach(async () => {
+		const { getMetadata } = await import("$lib/data");
+		vi.mocked(getMetadata).mockReturnValue(fixtureMetadata({ catalog: async () => HPI_CATALOG }));
+		vi.mocked(getRegionsMeta).mockResolvedValue(ZIP_META as never);
+		vi.mocked(getHPIMeta).mockResolvedValue(HPI_META as never);
+		vi.mocked(getHPIValues).mockImplementation((async (field: string) => values(field)) as never);
+		vi.mocked(regionTypeShapes).mockResolvedValue([tract("001", 0), tract("002", 1)] as never);
+	});
+
+	type HPIPlugin = {
+		options: {
+			layerLabel: string;
+			style?: string;
+			pickable?: boolean;
+			listed?: boolean;
+			noFigureLabel?: string;
+			source: { features: { features: { properties: Record<string, unknown> }[] } | null };
+		};
+	};
+	const pluginOf = (map: FakeMap, id: string) =>
+		map.plugins.find((p) => p.id === id) as unknown as HPIPlugin | undefined;
+
+	test("pollutant None with HPI on: the Map draws, never saying no monitors are chosen", async () => {
+		const widget = noPollutant({ ...region("019"), monitorTypes: [] }, [{ dataset: "hpi" }]);
+		const screen = await show(widget);
+		const map = await madeMap();
+		map.ready = true;
+		await expect.poll(() => pluginIds(map)).toContain("hpi");
+		expect(screen.getByText(m.map_no_monitors_chosen()).query()).toBeNull();
+		expect(screen.getByText(m.map_empty_add_layers()).query()).toBeNull();
+		// Framed on the Where, as a Map with no pollutant is.
+		expect(placeRegion).not.toHaveBeenCalled();
+		expect(regionShapes).toHaveBeenCalledWith([{ type: "county", code: "019" }], expect.anything());
+	});
+
+	test("shades every tract under the fill and outlines the least healthy over it", async () => {
+		rated({ catalog: async () => HPI_CATALOG });
+		const widget = mapWidget(region("019"));
+		widget.data.layers.push({ dataset: "hpi" });
+		widget.options = { hpiField: "hpi-pm25", hpiOutline: true, fill: "county" };
+		await show(widget);
+		const map = await madeMap();
+		map.ready = true;
+		await expect.poll(() => pluginIds(map)).toContain("hpi-outline");
+		await expect.poll(() => pluginIds(map)).toContain("fill");
+		expect(pluginIds(map).slice(0, 4)).toEqual(["hpi", "fill", "hpi-outline", "focus"]);
+		const shading = pluginOf(map, "hpi")!;
+		expect(shading.options.layerLabel).toBe("Fine particles");
+		expect(shading.options.noFigureLabel).toBe("No HPI score");
+		await expect
+			.poll(() => shading.options.source.features?.features.map((f) => f.properties.value))
+			.toEqual([0.5, null]);
+		const outline = pluginOf(map, "hpi-outline")!;
+		expect(outline.options).toMatchObject({
+			layerLabel: "Least healthy 25%",
+			style: "outline",
+			pickable: false,
+			listed: false
+		});
+		expect(outline.options.source.features?.features.map((f) => f.properties.code)).toEqual([
+			"001"
+		]);
+	});
+
+	test("hidden, the HPI draws nothing and loads nothing", async () => {
+		const widget = mapWidget(region("019"));
+		widget.data.layers.push({ dataset: "hpi" });
+		widget.options = { hpiShown: false, hpiOutline: true };
+		await show(widget);
+		const map = await madeMap();
+		map.ready = true;
+		await new Promise((r) => setTimeout(r, 100));
+		expect(pluginIds(map)).not.toContain("hpi");
+		expect(pluginIds(map)).not.toContain("hpi-outline");
+		expect(getHPIValues).not.toHaveBeenCalled();
+	});
+
+	test("field None draws only the outline", async () => {
+		const widget = mapWidget(region("019"));
+		widget.data.layers.push({ dataset: "hpi" });
+		widget.options = { hpiField: "none", hpiOutline: true };
+		await show(widget);
+		const map = await madeMap();
+		map.ready = true;
+		await expect.poll(() => pluginIds(map)).toContain("hpi-outline");
+		expect(pluginIds(map)).not.toContain("hpi");
 	});
 });

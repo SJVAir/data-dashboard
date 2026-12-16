@@ -26,6 +26,7 @@
 	import {
 		HMS_FIRE,
 		HMS_SMOKE,
+		hasHPI,
 		hasNotices,
 		hasSmokeAndFire,
 		locationsLayer
@@ -37,7 +38,6 @@
 		entryMeta,
 		hasWhere,
 		idleTypes,
-		mainLayer,
 		wherePurpose,
 		widgetEffective,
 		widgetPlaceKind
@@ -70,6 +70,7 @@
 	import { setMapSend } from "./send-registry";
 	import { runShowIn } from "./show-in-items";
 	import FillLayer from "./layers/FillLayer.svelte";
+	import HPILayers from "./layers/HPILayers.svelte";
 	import HmsLayers from "./layers/HmsLayers.svelte";
 	import LocationsLayer from "./layers/LocationsLayer.svelte";
 	import NoticesLayer from "./layers/NoticesLayer.svelte";
@@ -83,6 +84,8 @@
 	import { periodLegendUnits, thinDetail } from "./thin-detail";
 	import { canMark, marksChange, sameIds } from "./marks";
 	import {
+		HPI,
+		hpiFieldOf,
 		MAP_MARKS_MAX,
 		mapOptions,
 		PESTICIDE_NOTICES,
@@ -162,7 +165,14 @@
 	const drawsLocations = $derived(
 		Array.isArray(locationGroups) ? tickedGroups.length > 0 : locationTypes.length > 0
 	);
-	const layer = $derived(mainLayer(widget.data, known));
+	/**
+	 * The layer the Map frames and takes its main input from: its pollutant, when it has one (never
+	 * the HPI layer, which leads the Profile and Ranked tracts types).
+	 */
+	const layer = $derived.by(() => {
+		const pollutant = pollutantLayer(widget.data, known);
+		return pollutant?.entryType ? pollutant : undefined;
+	});
 	/** A dataset's name from the catalog (smoke and fire's layer labels). */
 	const datasetLabel = (id: string) => known?.find((d) => d.id === id)?.label;
 
@@ -344,6 +354,7 @@
 			hasNotices(widget.data) ||
 			(drawsLocations && whereSet) ||
 			!!useLayer ||
+			hasHPI(widget.data) ||
 			!!savedFill
 	);
 	/** A place would make something draw: ticked types or sites idle for want of a Where. */
@@ -507,8 +518,23 @@
 		},
 		get lensCenter() {
 			return lensCenter;
+		},
+		get hpiField() {
+			return hpiField;
+		},
+		get hpiOutline() {
+			return shown.hpiOutline === true;
+		},
+		get hpiShown() {
+			return shown.hpiShown !== false;
 		}
 	};
+	// The Healthy Places Index: the field shaded (never written back) and its labels.
+	const hpiField = $derived(hpiFieldOf(shown, known));
+	/** The shaded field's label, from the catalog; none with no field shaded or no catalog entry. */
+	const hpiFieldLabel = $derived(
+		known?.find((d) => d.id === HPI)?.entryTypes.find((t) => t.id === hpiField)?.label
+	);
 	// Pesticide use: the figure and period drawn (never written back), its query, and the zoom
 	// that switches townships to sections.
 	const useFigureId = $derived(wiring.useFigure);
@@ -570,6 +596,10 @@
 
 	const data: MapData = new MapData(() => dataInput, { now: getNowClient(), rating: metadata });
 	onDestroy(() => data.destroy());
+	/** The HPI is on the map: the tile has it, shows it, and the catalog names it. */
+	const hpiDrawn = $derived(data.hpiDrawn && !!datasetLabel(HPI));
+	const hpiMeta = $derived(data.hpiBlock.meta);
+	const hpiFailed = $derived(hpiDrawn && data.hpiBlock.state === "error");
 	const {
 		monitorsSource,
 		smokeSource,
@@ -888,6 +918,7 @@
 			hasNotices(widget.data) ? noticesLabel : undefined,
 			...tickedGroups.map((g) => g.label),
 			useLayer ? datasetLabel(PESTICIDE_USE) : undefined,
+			hasHPI(widget.data) ? datasetLabel(HPI) : undefined,
 			savedFill ? fillInfo?.plural : undefined
 		])
 	);
@@ -1088,6 +1119,13 @@
 				action: { label: m.widget_state_retry(), onclick: retryUse }
 			});
 		}
+		if (hpiFailed) {
+			notes.push({
+				message: m.map_hpi_failed({ layer: datasetLabel(HPI) ?? "" }),
+				hook: "map-hpi-failed",
+				action: { label: m.widget_state_retry(), onclick: () => data.retryHPI() }
+			});
+		}
 		// A Map with a pollutant but no ticked types and no searched monitors (a new Map whose
 		// catalog couldn't be read, say) draws no monitors: say so, and how to choose some.
 		if (layer?.entryType && !layer.monitorTypes?.length && !layer.monitors?.length) {
@@ -1162,6 +1200,16 @@
 	<UseLegendNote filters={useLayer?.filters} />
 {/snippet}
 
+{#snippet hpiNote()}
+	{#if hpiMeta}
+		<div class="flex flex-col gap-1" data-hpi-legend-note>
+			<p>{hpiMeta.texts.estimates}</p>
+			<p>{m.map_hpi_data_years({ years: hpiMeta.vintage.data_years })}</p>
+			<p class="text-muted-foreground">{hpiMeta.attribution.credit}</p>
+		</div>
+	{/if}
+{/snippet}
+
 {#snippet cardActions(ctx: CardContext)}
 	{#if ctx.selectable}
 		<Button size="sm" variant="outline" onclick={() => ctx.toggle()}>
@@ -1232,6 +1280,17 @@
 		onlens={(center) => (lensCenter = center)}
 		noticesDay={noticesPastDay}
 		bind:lens={useLens}
+	/>
+	<HPILayers
+		{map}
+		shading={data.hpiBlock.shading}
+		outline={data.hpiBlock.outline}
+		label={hpiFieldLabel}
+		outlineLabel={hpiMeta?.texts.quartile["1"]}
+		noFigureLabel={hpiMeta?.texts.no_score_label}
+		drawn={hpiDrawn}
+		{loads}
+		note={hpiNote}
 	/>
 	<FillLayer
 		{map}
