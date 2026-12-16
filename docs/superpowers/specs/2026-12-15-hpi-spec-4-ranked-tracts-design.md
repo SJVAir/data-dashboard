@@ -1,6 +1,6 @@
 # HPI spec 4: the Ranked tracts widget — design
 
-Status: draft, for the user's approval. Part of the HPI design
+Status: draft, for the user's approval (builder check done; my calls marked). Part of the HPI design
 (`docs/superpowers/specs/2026-12-15-hpi-design.md`, approved 2026-12-15; "3. Ranked tracts", "Shared
 rules"), after spec 3 (`2026-12-15-hpi-spec-3-neighborhood-profile-design.md`, built on the same
 branch). Branch `feature/hpi` (data-dashboard), which merges into `main` once, after this spec.
@@ -79,12 +79,16 @@ columns, sorts by either, opens any tract's Neighborhood profile, and downloads 
      words (`texts.percentile`), and the value in the field's format and units beside or below it
      (`valueText`). A context field (no percentile) shows its value only. A blank field shows
      `texts.no_value`.
-   - An unscored tract (`hpi_quartile` null) shows `texts.no_score_label` in its rank cells (never
-     "no data", never a low rank); context cells still show values.
+   - An unscored tract (`hpi_quartile` null) shows `texts.no_score_label` in each cell whose field
+     it has no value for (never "no data", never a low rank). **My call (builder check), as spec 3
+     ruled for the profile:** a field it does have a value for (16 of the 26 unscored Valley tracts
+     have life expectancy, 4 have census response) shows that value and percentile like any other
+     row; context cells show values.
    - Default sort: the first field's percentile (the overall score when present), least healthy
-     first, as grant lists read; unscored tracts always last whatever the direction; ties by tract
-     code. Sorting by the tract column sorts by name (numeric-aware).
-4. **The edge note** (Paraglide) when any chosen area isn't a county.
+     first, as grant lists read; rows with no value for the sorted field always last whatever the
+     direction (so unscored tracts sort last by the overall score); ties by tract code. Sorting by
+     the tract column sorts by name (numeric-aware).
+4. **The edge note** (Paraglide) when any chosen area is neither a county nor a tract.
 5. **The vintage line** (`texts.estimates`) and the **credit** ("Data: {credit}", with spec 3's
    toggletip holding the citation with today's Pacific date, copyright and licence).
 
@@ -103,9 +107,13 @@ Fullscreen gives it more room.
 ### The Data Portal
 
 - **Show as** lists "Ranked tracts" (`accepts.datasets: ["hpi"]`).
-- **What:** only the HPI section, with spec 2's grouped field picker, here choosing several fields
-  (one layer per field, up to 8; order is column order; the first field is the default sort).
-  The section shows its description and attribution as in spec 2.
+- **What:** only the HPI section, with its description and attribution as in spec 2, and the
+  fields as a list (one layer per field, up to 8; order is column order; the first field is the
+  default sort). **My call (builder check):** each chosen field is a row with its label, "Move up" /
+  "Move down" buttons (the keyboard alternative to dragging, and the only way to reorder) and
+  "Remove" (disabled on the last field: at least one stays; the overall score can be removed); below
+  them an "Add a field" control built on spec 2's grouped picker (meta's groups), leaving out fields
+  already chosen and hidden at 8.
 - **When** and **Data resolution** hidden (`time: "none"`, as spec 3).
 - **Where:** areas only, any number (`areasOnly`), or none for every Valley tract. A school or
   point converted from another type becomes its area, as a Chart's does today (`areaToLookUp`).
@@ -162,8 +170,12 @@ learn it). Older documents are unaffected.
   8×8).
 - **Data:** a memo `hpiTractsIn(areas, leastHealthyOnly, signal)` beside `hpiTract`: for each area,
   its region id through the regions resolver (`ResolvedRegion.id`), `getHPITracts({ region_id,
-  within_mode, least_healthy_25pct })` with `within_mode` `contained` for a county and `overlaps`
-  otherwise; merged by tract code; with no areas, `getHPITracts({ least_healthy_25pct })`. Memoised
+  within_mode, least_healthy_25pct })` with `within_mode` `contained` for a county **or a tract**
+  (my call, builder check: a tract area, reachable from the place picker or the change-place bar,
+  lists that tract alone, with no edge note) and `overlaps` otherwise; merged by tract code; an
+  area the resolver can't find (`null`, `"unsupported"`) is left out with a note naming it, as the
+  Chart leaves out a place it can't show (my call, builder check), and the widget errors only when
+  every area fails or a request fails; with no areas, `getHPITracts({ least_healthy_25pct })`. Memoised
   per (area set, switch) for the page; one caller's abort rejects only that caller. Rows read
   fields through spec 3's `fieldValue` (meta `column`).
 - **The four place-handling spots:**
