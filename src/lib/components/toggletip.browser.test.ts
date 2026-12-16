@@ -82,6 +82,41 @@ test("long text stays on a small screen and scrolls inside the popover", async (
 	const box = el.getBoundingClientRect();
 	expect(box.top).toBeGreaterThanOrEqual(0);
 	expect(box.bottom).toBeLessThanOrEqual(window.innerHeight);
-	expect(getComputedStyle(el).overflowY).toBe("auto");
-	expect(el.scrollHeight).toBeGreaterThan(el.clientHeight);
+	const scroller = el.querySelector<HTMLElement>("[data-toggletip-text]")!;
+	expect(getComputedStyle(scroller).overflowY).toBe("auto");
+	expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight);
+});
+
+test("an overflowing text is a region the keyboard reaches and scrolls; Escape returns focus", async () => {
+	await page.viewport(320, 480);
+	render(Toggletip, { label: "About the data", text: Array(80).fill(TEXT).join("\n\n") });
+	const button = page.getByRole("button", { name: "About the data" });
+	(button.element() as HTMLElement).focus();
+	await userEvent.keyboard("{Enter}");
+	await expect.poll(content).not.toBeNull();
+	await animationsSettled(content()!);
+	await userEvent.keyboard("{Tab}");
+	const region = page.getByRole("region", { name: "About the data" });
+	await expect.element(region).toHaveFocus();
+	const el = region.element() as HTMLElement;
+	expect(el.scrollTop).toBe(0);
+	await userEvent.keyboard("{PageDown}");
+	await expect.poll(() => el.scrollTop).toBeGreaterThan(0);
+	await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+	expect(document.activeElement).toBe(button.element());
+	await userEvent.keyboard("{Tab}");
+	await expect.element(region).toHaveFocus();
+	await userEvent.keyboard("{Escape}");
+	await expect.poll(content).toBeNull();
+	expect(document.activeElement).toBe(button.element());
+});
+
+test("a short text is not a focusable region", async () => {
+	show();
+	const button = page.getByRole("button", { name: "About smoke" });
+	(button.element() as HTMLElement).focus();
+	await userEvent.keyboard("{Enter}");
+	await expectOpen();
+	expect(content()!.querySelector("[tabindex='0']")).toBeNull();
+	expect(page.getByRole("region").query()).toBeNull();
 });
