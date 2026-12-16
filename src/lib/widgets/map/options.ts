@@ -3,7 +3,7 @@ import type { CatalogEntry } from "$lib/data/metadata";
 import { SafeIdSchema, type Layer, type WidgetDataConfig } from "$lib/data/schema";
 import type { WidgetInstance } from "$lib/documents/schema";
 import { z } from "$lib/zod";
-import { HPI } from "../hpi-types";
+import { HPI, HPI_SCORE } from "../hpi-types";
 import { USE_FIELDS } from "./data/use-fields";
 
 export const MAP_TYPE = "map";
@@ -24,7 +24,7 @@ export { HPI };
 /** The HPI field value that shades nothing (the outline alone). */
 export const HPI_NONE = "none";
 /** The HPI field of the overall score: the default, stored as missing. */
-export const HPI_SCORE = "hpi-score";
+export { HPI_SCORE };
 /**
  * The most stops a Map's date range has at its resolution (366 days at Daily, 366 months at
  * Monthly, and so on), counted on the range widened to whole periods.

@@ -3,6 +3,11 @@
 /** The Healthy Places Index dataset's id (the catalog's, and its layers'). */
 export const HPI = "hpi";
 
+/** The overall score's field (an HPI entry type). */
+export const HPI_SCORE = "hpi-score";
+/** Life expectancy's field. */
+export const HPI_LIFE_EXPECTANCY = "hpi-life-expectancy";
+
 /** The Neighborhood profile: one census tract's Healthy Places Index data. */
 export const HPI_PROFILE_TYPE = "hpi-profile";
 
