@@ -118,6 +118,19 @@ async function readFromPage(text: string): Promise<void> {
 	expect(regions[0].closest('[role="dialog"]')).toBeNull();
 }
 
+/** Resolves once `el` has left the document. */
+function removed(el: Element): Promise<void> {
+	return new Promise((resolve) => {
+		if (!el.isConnected) return resolve();
+		const observer = new MutationObserver(() => {
+			if (el.isConnected) return;
+			observer.disconnect();
+			resolve();
+		});
+		observer.observe(document.body, { childList: true, subtree: true });
+	});
+}
+
 for (const reduce of [false, true]) {
 	const motion = reduce ? " (reduced motion)" : "";
 
@@ -161,7 +174,9 @@ for (const reduce of [false, true]) {
 			// first) and an effect.
 			await tick();
 			if (reduce) {
-				await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+				// Not a Vitest poll: each check advances the fake clock, so a removal slower than one
+				// check (a loaded machine) would end the gap early.
+				await removed(dialog);
 			} else {
 				expect(paused.length).toBeGreaterThan(0);
 				expect(dialog.isConnected).toBe(true);
