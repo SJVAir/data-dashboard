@@ -228,9 +228,10 @@ export function filterMonitors<T extends FeatureCollection<Geometry, MonitorFeat
 export type HPIChoice = { id: string; label: string; group?: string; unit?: string };
 
 /**
- * The HPI select's choices after None: the overall score (ungrouped, first), then each meta
- * group's fields in the server's order, labelled by the catalog, under the group's label. A field
- * the catalog doesn't list is left out, and one named twice appears once.
+ * The HPI select's choices after None: each meta group's fields in the server's order, labelled
+ * by the catalog, under the group's label. The overall score is added first, ungrouped, only when
+ * no group lists it. A field the catalog doesn't list is left out, and one named twice appears
+ * once.
  */
 export function hpiChoicesOf(
 	meta: { groups: readonly { label: string; entry_types: readonly string[] }[] } | null,
@@ -248,7 +249,11 @@ export function hpiChoicesOf(
 			...(info.units && { unit: info.units })
 		});
 	};
-	add("hpi-score");
 	for (const group of meta.groups) for (const id of group.entry_types) add(id, group.label);
+	if (!choices.some((c) => c.id === "hpi-score")) {
+		const before = choices.length;
+		add("hpi-score");
+		if (choices.length > before) choices.unshift(choices.pop()!);
+	}
 	return choices;
 }

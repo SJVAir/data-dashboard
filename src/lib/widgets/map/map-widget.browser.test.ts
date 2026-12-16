@@ -5726,6 +5726,37 @@ describe("Healthy Places Index", () => {
 		await expect.poll(() => optionsOf()?.hpiShown).toBeUndefined();
 	});
 
+	test("an editor's field None with the outline off hides the HPI in the same change, either order", async () => {
+		const screen = await showLive(hpiMap({ hpiOutline: true }), editing());
+		const map = await madeMap();
+		map.ready = true;
+		await expect.poll(() => hpiSelect()).not.toBeNull();
+		// Field None first (outline still on): the outline alone draws.
+		await screen.getByRole("combobox", { name: m.map_hpi_field() }).selectOptions("none");
+		await expect.poll(() => optionsOf()).toEqual({ hpiField: "none", hpiOutline: true });
+		// Then the outline off: HPI is hidden, one undo step.
+		await screen.getByRole("checkbox", { name: m.map_hpi_outline() }).click();
+		await expect.poll(() => optionsOf()).toEqual({ hpiField: "none", hpiShown: false });
+		app().current.session!.undo();
+		await expect.poll(() => optionsOf()).toEqual({ hpiField: "none", hpiOutline: true });
+		// Ticking the hidden row back later brings the score back.
+		await screen.getByRole("checkbox", { name: m.map_hpi_outline() }).click();
+		await expect.poll(() => optionsOf()).toEqual({ hpiField: "none", hpiShown: false });
+		await screen.getByRole("checkbox", { name: "Healthy Places Index" }).click();
+		await expect.poll(() => optionsOf() ?? {}).toEqual({});
+	});
+
+	test("an editor choosing field None with no outline hides the HPI in one undo step", async () => {
+		const screen = await showLive(hpiMap(), editing());
+		const map = await madeMap();
+		map.ready = true;
+		await expect.poll(() => hpiSelect()).not.toBeNull();
+		await screen.getByRole("combobox", { name: m.map_hpi_field() }).selectOptions("none");
+		await expect.poll(() => optionsOf()).toEqual({ hpiField: "none", hpiShown: false });
+		app().current.session!.undo();
+		await expect.poll(() => optionsOf() ?? {}).toEqual({});
+	});
+
 	test("a viewer's HPI changes are held for the visit and Reset restores them", async () => {
 		const widget = hpiMap({ hpiField: "hpi-pm25" });
 		const changes = new ViewerChanges();

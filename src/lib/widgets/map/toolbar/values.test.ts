@@ -376,7 +376,21 @@ describe("HPI", () => {
 		});
 	});
 
-	it("hpiChoicesOf: the score first, then each group's listed fields under its label", () => {
+	it("hpiChoicesOf: the score stays in the meta group that lists it", () => {
+		const listed = [
+			{ id: "hpi-score", label: "HPI score", units: "" },
+			{ id: "hpi-life-expectancy", label: "Life expectancy", units: "years" }
+		];
+		const meta = {
+			groups: [{ label: "Overall", entry_types: ["hpi-score", "hpi-life-expectancy"] }]
+		};
+		expect(hpiChoicesOf(meta, listed)).toEqual([
+			{ id: "hpi-score", label: "HPI score", group: "Overall" },
+			{ id: "hpi-life-expectancy", label: "Life expectancy", group: "Overall", unit: "years" }
+		]);
+	});
+
+	it("hpiChoicesOf: no group lists the score, so it comes first, ungrouped", () => {
 		const listed = [
 			{ id: "hpi-score", label: "HPI score", units: "" },
 			{ id: "hpi-pm25", label: "Fine particles", units: "µg/m³" }

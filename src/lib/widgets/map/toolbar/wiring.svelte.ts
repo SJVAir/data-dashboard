@@ -306,6 +306,19 @@ export class MapToolbarWiring {
 		if (!MapOptionsSchema.safeParse(options).success) return;
 		const keys = optionKeys(changed);
 		if (ctx?.mode !== "view") {
+			// A saved HPI never draws nothing (field None, no outline): it is hidden in the same
+			// change, and showing it again brings the score back.
+			if (this.offer.hpi && (options.hpiField ?? "") === "none" && !options.hpiOutline) {
+				if (options.hpiShown === false) {
+					// already hidden
+				} else if (changed.includes(HPI_KEY)) {
+					delete options.hpiField;
+					keys.push("hpiField");
+				} else {
+					options.hpiShown = false;
+					keys.push("hpiShown");
+				}
+			}
 			changeTileOptions(ctx, widget, options, keys);
 			return;
 		}
