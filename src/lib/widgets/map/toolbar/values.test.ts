@@ -390,6 +390,25 @@ describe("HPI", () => {
 		]);
 	});
 
+	it("hpiChoicesOf: a policy area lists its own field, then its indicators, indented", () => {
+		const listed = [
+			{ id: "hpi-score", label: "HPI score", units: "" },
+			{ id: "hpi-economic", label: "Economic", units: "" },
+			{ id: "hpi-employed", label: "Employed", units: "%" }
+		];
+		const meta = {
+			groups: [
+				{ label: "Overall", entry_types: ["hpi-score"] },
+				{ label: "Economic", entry_type: "hpi-economic", entry_types: ["hpi-employed"] }
+			]
+		};
+		expect(hpiChoicesOf(meta, listed)).toEqual([
+			{ id: "hpi-score", label: "HPI score", group: "Overall" },
+			{ id: "hpi-economic", label: "Economic", group: "Economic" },
+			{ id: "hpi-employed", label: "Employed", group: "Economic", unit: "%", indent: true }
+		]);
+	});
+
 	it("hpiChoicesOf: no group lists the score, so it comes first, ungrouped", () => {
 		const listed = [
 			{ id: "hpi-score", label: "HPI score", units: "" },

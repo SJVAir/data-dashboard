@@ -39,7 +39,7 @@ text when it is set; the visible copy is aria-hidden so it isn't read twice. -->
 			onOpenAutoFocus={keepFocus}
 			onCloseAutoFocus={keepFocus}
 		>
-			<p aria-hidden="true">{text}</p>
+			<p aria-hidden="true" class="whitespace-pre-line">{text}</p>
 		</Popover.Content>
 	</Popover.Root>
 </span>

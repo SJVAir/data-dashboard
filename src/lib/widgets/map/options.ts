@@ -20,6 +20,8 @@ export const LOCATIONS = "locations";
 export const PESTICIDE_USE = "pesticide-use";
 /** The Map's Healthy Places Index layer: place-less, drawn over the whole map. */
 export const HPI = "hpi";
+/** The HPI field value that shades nothing (the outline alone). */
+export const HPI_NONE = "none";
 /**
  * The most stops a Map's date range has at its resolution (366 days at Daily, 366 months at
  * Monthly, and so on), counted on the range widened to whole periods.

@@ -42,6 +42,7 @@
 		MAP_MAX_STOPS,
 		PESTICIDE_NOTICES,
 		PESTICIDE_USE,
+		hpiFieldOf,
 		mapOptions
 	} from "$lib/widgets/map/options";
 	import { dataTypes, getWidgetType, placeLimit, type WidgetType } from "$lib/widgets/registry";
@@ -97,6 +98,9 @@
 		locationsLayer,
 		setMapPesticideFilters,
 		setNotices,
+		setHPI,
+		setHPIField,
+		setHPIOutline,
 		setSmokeAndFire,
 		setUse
 	} from "./map";
@@ -1293,7 +1297,12 @@
 								useYears = undefined;
 								useYearsTry++;
 							},
-							blocks: mapBlocks
+							blocks: mapBlocks,
+							hpiField: hpiFieldOf(mapOptions(plain), known),
+							hpiOutline: mapOptions(plain).hpiOutline === true,
+							onhpi: (on) => setHPI(draft, on),
+							onhpifield: (field) => setHPIField(draft, field),
+							onhpioutline: (on) => setHPIOutline(draft, on)
 						}}
 					/>
 				{/if}

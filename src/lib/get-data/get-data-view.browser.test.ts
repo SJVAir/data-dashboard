@@ -133,6 +133,23 @@ vi.mock("$lib/data", () => ({
 	placeRegion: async () => fake.area
 }));
 vi.mock("$lib/data/now", () => ({ getNowClient: () => fake.now }));
+const hpiFake = vi.hoisted(() => ({
+	/** The HPI meta's answer (set per test). */
+	meta: undefined as (() => Promise<unknown>) | undefined
+}));
+// The Data Portal reads only the meta; the rest are the Map's (never called here).
+vi.mock("$lib/data/hpi-meta", () => ({
+	HPI_OUTLINE: "outline",
+	resetHpiMeta: () => {},
+	hpiScale: () => null,
+	hpiValues: async () => {
+		throw new Error("no HPI values in the Data Portal");
+	},
+	hpiMeta: async () => {
+		if (!hpiFake.meta) throw new Error("no HPI meta in this test");
+		return hpiFake.meta();
+	}
+}));
 vi.mock("$lib/places/host", async (original) => {
 	const actual = await original<typeof import("$lib/places/host")>();
 	return {
@@ -3650,5 +3667,176 @@ describe("a type's own options", () => {
 	const nowDraft = (type: string): Draft => ({
 		type,
 		data: { layers: [{ dataset: "air-quality", entryType: "pm25", monitors: ["m1"] }] }
+	});
+});
+
+describe("the Healthy Places Index section (Show as Map)", () => {
+	const HPI_ENTRY = {
+		id: "hpi",
+		label: "Healthy Places Index",
+		description: "Community conditions linked to life expectancy.",
+		entryTypes: [
+			{ id: "hpi-score", label: "HPI score", units: "", resolutions: [] },
+			{ id: "hpi-life-expectancy", label: "Life expectancy", units: "years", resolutions: [] },
+			{ id: "hpi-economic", label: "Economic", units: "", resolutions: [] },
+			{ id: "hpi-employed", label: "Employed", units: "%", resolutions: [] },
+			{ id: "hpi-population", label: "Population", units: "", resolutions: [] }
+		],
+		geographies: ["tract"]
+	} as unknown as CatalogEntry;
+	const HPI_META = {
+		groups: [
+			{ key: "overall", label: "Overall", entry_types: ["hpi-score", "hpi-life-expectancy"] },
+			{
+				key: "economic",
+				label: "Economic",
+				entry_type: "hpi-economic",
+				entry_types: ["hpi-employed"]
+			},
+			{ key: "context", label: "About the people", entry_types: ["hpi-population"] }
+		],
+		fields: {
+			"hpi-score": { summary: "The overall score." },
+			"hpi-economic": { summary: "Jobs and income." }
+		},
+		attribution: {
+			credit: "California Healthy Places Index, the Alliance",
+			citation: "A citation.",
+			copyright: "(c) The Alliance. All rights reserved.",
+			license: "Noncommercial use only.",
+			url: "https://example.org/",
+			logo: null
+		}
+	};
+	const SECTION = /^Healthy Places Index/;
+	const SWITCH = m.getdata_hpi_switch({ dataset: "Healthy Places Index" });
+
+	beforeEach(() => {
+		fake.metadata = fixtureMetadata({
+			catalog: async () => [...CATALOG, HPI_ENTRY],
+			guidelinePollutants: async () => ["pm25"]
+		});
+		makeClient();
+		hpiFake.meta = async () => HPI_META;
+	});
+	afterEach(() => {
+		hpiFake.meta = undefined;
+	});
+
+	const picker = () =>
+		page.getByRole("button", { name: new RegExp(`^${m.getdata_hpi_shade_by()}`) });
+
+	test("switches on with the score, lists meta's groups in order, and shows the chosen field's summary", async () => {
+		const { current, host } = await show(monitorsDraft(["m1"], { type: "map" }));
+		await openSection(SECTION);
+		await expect.element(page.getByText(HPI_ENTRY.description!)).toBeVisible();
+		const on = page.getByRole("switch", { name: SWITCH });
+		await expect.element(on).not.toBeChecked();
+		// Off: no picker, but the credit and licence show.
+		expect(picker().query()).toBeNull();
+		await expect
+			.element(page.getByText(m.getdata_hpi_credit({ credit: HPI_META.attribution.credit })))
+			.toBeVisible();
+		await expect.element(page.getByText("Noncommercial use only.")).toBeVisible();
+
+		await on.click();
+		await expect.element(on).toBeChecked();
+		await expect.element(picker()).toHaveAccessibleName(`${m.getdata_hpi_shade_by()} HPI score`);
+		await expect.element(picker()).toHaveAccessibleDescription("The overall score.");
+		await expect
+			.element(page.getByRole("checkbox", { name: m.map_hpi_outline() }))
+			.not.toBeChecked();
+		expect((await current()).data.layers.slice(1)).toEqual([{ dataset: "hpi" }]);
+		expect((await current()).options ?? {}).toEqual({});
+		expect((await axe.run(host.querySelector("[aria-labelledby$=-what]")!)).violations).toEqual([]);
+
+		await picker().click();
+		const listbox = page.getByRole("listbox");
+		await expect.element(listbox).toBeVisible();
+		expect(
+			listbox
+				.getByRole("option")
+				.all()
+				.map((o) => o.element().textContent?.trim())
+		).toEqual([
+			m.map_hpi_none(),
+			"HPI score",
+			"Life expectancy",
+			"Economic",
+			"Employed",
+			"Population"
+		]);
+		// Each group has its screen-reader name.
+		for (const name of ["Overall", "Economic", "About the people"]) {
+			await expect.element(listbox.getByRole("group", { name })).toBeInTheDocument();
+		}
+		await expect
+			.element(
+				listbox.getByRole("group", { name: "Economic" }).getByRole("option", { name: "Employed" })
+			)
+			.toBeInTheDocument();
+		await listbox.getByRole("option", { name: "Economic", exact: true }).click();
+		await expect.element(picker()).toHaveAccessibleName(`${m.getdata_hpi_shade_by()} Economic`);
+		await expect.element(page.getByText("Jobs and income.")).toBeVisible();
+		expect((await current()).options).toEqual({ hpiField: "hpi-economic" });
+	});
+
+	test("None with the outline unticked turns the section off; with it ticked, the outline stays", async () => {
+		const { current, latest } = await show(monitorsDraft(["m1"], { type: "map" }));
+		await openSection(SECTION);
+		const on = page.getByRole("switch", { name: SWITCH });
+		await on.click();
+		const outline = page.getByRole("checkbox", { name: m.map_hpi_outline() });
+		await outline.click();
+		await picker().click();
+		await page.getByRole("option", { name: m.map_hpi_none() }).click();
+		await expect
+			.element(picker())
+			.toHaveAccessibleName(`${m.getdata_hpi_shade_by()} ${m.map_hpi_none()}`);
+		expect((await current()).options).toEqual({ hpiField: "none", hpiOutline: true });
+		// Unticking the outline with nothing shaded turns the HPI off.
+		await outline.click();
+		await expect.element(on).not.toBeChecked();
+		expect(latest().data.layers.some((l) => l.dataset === "hpi")).toBe(false);
+
+		// On again (the score), then None with no outline: off.
+		await on.click();
+		await picker().click();
+		await page.getByRole("option", { name: m.map_hpi_none() }).click();
+		await expect.element(on).not.toBeChecked();
+		expect(picker().query()).toBeNull();
+		expect((await current()).data.layers.some((l) => l.dataset === "hpi")).toBe(false);
+	});
+
+	test("the full notice is a keyboard-reachable toggletip", async () => {
+		await show(monitorsDraft(["m1"], { type: "map" }));
+		await openSection(SECTION);
+		const help = page.getByRole("button", {
+			name: m.getdata_hpi_notice_label({ dataset: "Healthy Places Index" })
+		});
+		await expect.element(help).toBeVisible();
+		help.element().focus();
+		await userEvent.keyboard("{Enter}");
+		await expect
+			.element(page.getByRole("status").filter({ hasText: "All rights reserved." }))
+			.toBeInTheDocument();
+	});
+
+	test("when the meta can't load, the section says so and Try again asks again", async () => {
+		let fail = true;
+		hpiFake.meta = async () => {
+			if (fail) throw new Error("offline");
+			return HPI_META;
+		};
+		await show(monitorsDraft(["m1"], { type: "map" }));
+		await openSection(SECTION);
+		await expect
+			.element(page.getByText(m.map_hpi_failed({ layer: "Healthy Places Index" })))
+			.toBeVisible();
+		fail = false;
+		await page.getByRole("button", { name: m.get_data_retry() }).click();
+		await expect
+			.element(page.getByText(m.getdata_hpi_credit({ credit: HPI_META.attribution.credit })))
+			.toBeVisible();
 	});
 });

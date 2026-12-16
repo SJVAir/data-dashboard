@@ -10,7 +10,7 @@ import {
 } from "@sjvair/map-sdk";
 import { m } from "$lib/paraglide/messages.js";
 import { mapMessages } from "../host/messages";
-import type { MapOptions } from "../options";
+import { HPI_NONE, type MapOptions } from "../options";
 import {
 	basemap,
 	clusters,
@@ -71,9 +71,6 @@ export type MapToolbarInput = {
 
 /** The id of the toolbar's Healthy Places Index group. */
 export const HPI_GROUP = "hpi";
-
-/** The field value that shades nothing (the outline alone). */
-const HPI_NONE = "none";
 
 /** A pesticide use figure as the toolbar names it (the catalog's label and units). */
 export type UseFigureInfo = { id: string; label: string; units: string };

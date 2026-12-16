@@ -224,36 +224,4 @@ export function filterMonitors<T extends FeatureCollection<Geometry, MonitorFeat
 	};
 }
 
-/** An HPI field as the toolbar's select names it: its catalog label, under its group's label. */
-export type HPIChoice = { id: string; label: string; group?: string; unit?: string };
-
-/**
- * The HPI select's choices after None: each meta group's fields in the server's order, labelled
- * by the catalog, under the group's label. The overall score is added first, ungrouped, only when
- * no group lists it. A field the catalog doesn't list is left out, and one named twice appears
- * once.
- */
-export function hpiChoicesOf(
-	meta: { groups: readonly { label: string; entry_types: readonly string[] }[] } | null,
-	listed: readonly { id: string; label: string; units: string }[]
-): HPIChoice[] {
-	if (!meta) return [];
-	const choices: HPIChoice[] = [];
-	const add = (id: string, group?: string) => {
-		const info = listed.find((t) => t.id === id);
-		if (!info || choices.some((c) => c.id === id)) return;
-		choices.push({
-			id,
-			label: info.label,
-			...(group && { group }),
-			...(info.units && { unit: info.units })
-		});
-	};
-	for (const group of meta.groups) for (const id of group.entry_types) add(id, group.label);
-	if (!choices.some((c) => c.id === "hpi-score")) {
-		const before = choices.length;
-		add("hpi-score");
-		if (choices.length > before) choices.unshift(choices.pop()!);
-	}
-	return choices;
-}
+export { hpiChoicesOf, type HPIChoice } from "../hpi-choices";
