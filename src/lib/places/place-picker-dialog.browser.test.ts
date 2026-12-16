@@ -47,6 +47,13 @@ vi.mock("$lib/data", () => ({
 	placeRegion: (input: unknown, signal?: AbortSignal) => fake.placeRegion!(input, signal)
 }));
 
+const tracts = vi.hoisted(() => ({
+	tractAt: undefined as undefined | ((lat: number, lon: number) => Promise<string | null>)
+}));
+vi.mock("$lib/data/hpi-tract", () => ({
+	tractAt: (lat: number, lon: number) => tracts.tractAt!(lat, lon)
+}));
+
 const META = {
 	types: {
 		county: { type: "county", label: "County", count: 8, parents: [], browsable: false },
@@ -322,6 +329,19 @@ test("on a live-shared dashboard, Use my location saves the region and says so (
 	expect(placeRegion.mock.calls[0][1]).toBeInstanceOf(AbortSignal);
 	session.undo();
 	expect(layerOf(session).place).toBeUndefined();
+});
+
+test("on a live-shared dashboard, a point picked for a profile becomes its tract", async () => {
+	tracts.tractAt = vi.fn(async () => "06019000100");
+	const { app, platform, session } = await show(widget({}, "hpi-profile"));
+	platform.geolocation.script({ ok: true, lat: 36.75, lon: -119.79 });
+	await openFromMenu();
+	shareByLink(app, session);
+	await page.getByRole("button", { name: m.place_picker_use_location() }).click();
+	await expect.element(dialog()).not.toBeInTheDocument();
+	expect(tracts.tractAt).toHaveBeenCalledWith(36.75, -119.79);
+	expect(layerOf(session).place).toEqual({ kind: "region", type: "tract", code: "06019000100" });
+	expect(placeRegion).not.toHaveBeenCalled();
 });
 
 test("on a live-shared dashboard, a now tile's location is looked up as the tile reads it", async () => {

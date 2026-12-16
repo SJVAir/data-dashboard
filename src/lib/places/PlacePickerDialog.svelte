@@ -10,6 +10,7 @@
 	import { placePicker } from "$lib/components/dialogs/lazy.svelte";
 	import { Button } from "$lib/components/ui/button";
 	import * as Dialog from "$lib/components/ui/dialog";
+	import { onlyTracts } from "$lib/widgets/hpi-types";
 	import { getMetadata, getResolvers, placeRegion } from "$lib/data";
 	import type { CatalogEntry } from "$lib/data/metadata";
 	import type { ChosenPlace, PlaceRef, WidgetDataConfig } from "$lib/data/schema";
@@ -351,6 +352,21 @@
 		point: PointPlace,
 		signal: AbortSignal
 	): Promise<{ type: string; code: string } | null> {
+		// A Neighborhood profile shows one tract: its point's region is that tract.
+		if (onlyTracts(widgetType)) {
+			const { tractAt } = await import("$lib/data/hpi-tract");
+			const timed = new AbortController();
+			const stop = () => timed.abort();
+			signal.addEventListener("abort", stop, { once: true });
+			const timer = setTimeout(stop, LOOKUP_TIMEOUT_MS);
+			try {
+				const code = await tractAt(point.lat, point.lon, timed.signal);
+				return code ? { type: "tract", code } : null;
+			} finally {
+				clearTimeout(timer);
+				signal.removeEventListener("abort", stop);
+			}
+		}
 		if (data.layers.length === 0) return null;
 		// A widget with no main layer (a Forecast strip's) is looked up as a PM2.5 one at the place.
 		const pointData = withPoint(data, point);
