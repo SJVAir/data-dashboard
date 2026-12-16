@@ -261,9 +261,10 @@ test("nothing animates across the phone breakpoint", async () => {
 	const frames = () => ["a", "b", "c"].map((id) => page.getByTestId(`widget-${id}`).element());
 	await focusBar("Readings");
 	await press("{Enter}");
-	// Past Smoke: the reading order becomes Map, Smoke, Readings.
+	// Past Smoke: the reading order becomes Map, Smoke, Readings, and on a desktop it slides.
+	const recorded = recordAnimations("a");
 	await press("{ArrowDown}");
-	await expect.poll(() => frames()[0].getAnimations().length).toBeGreaterThan(0);
+	await expect.poll(() => recorded.all().length).toBeGreaterThan(0);
 	for (const el of frames()) for (const a of el.getAnimations()) a.finish();
 	await page.viewport(400, 800);
 	await expect.poll(() => getComputedStyle(frames()[1]).gridColumnStart).toBe("1");
@@ -736,9 +737,13 @@ test("autoscroll asks for animation frames only while the pointer is in the edge
 		pointer(bar, "pointermove", start.x, start.y + 10);
 		await wait(50);
 		expect(await framesDuring(150)).toBe(0);
+		// Entering the zone asks for the first frame at once, and each frame asks for the next.
+		// Waited on, not counted in a fixed time: under load a frame can take longer than that.
+		const entered = raf.mock.calls.length;
 		pointer(bar, "pointermove", start.x, window.innerHeight - 10);
-		expect(await framesDuring(150)).toBeGreaterThan(0);
-		expect(window.scrollY).toBeGreaterThan(0);
+		expect(raf.mock.calls.length).toBe(entered + 1);
+		await expect.poll(() => window.scrollY).toBeGreaterThan(0);
+		await expect.poll(() => raf.mock.calls.length).toBeGreaterThan(entered + 1);
 		pointer(bar, "pointermove", start.x, window.innerHeight / 2);
 		await wait(50);
 		const y = window.scrollY;
