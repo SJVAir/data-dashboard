@@ -45,7 +45,7 @@ import type { Dashboard, WidgetInstance } from "$lib/documents/schema";
 import { resetHpiMeta } from "$lib/data/hpi-meta";
 import { resetHpiTracts } from "$lib/data/hpi-tracts";
 import { resetPesticideMeta } from "$lib/data/pesticide-meta";
-import { formatNumber, pacificDay, todayPacific } from "$lib/format";
+import { formatList, formatNumber, pacificDay, todayPacific } from "$lib/format";
 import { m } from "$lib/paraglide/messages.js";
 import { setPlatform } from "$lib/platform";
 import { createMemoryPlatform, type MemoryPlatform } from "$lib/platform/memory";
@@ -5758,6 +5758,40 @@ describe("Healthy Places Index", () => {
 		expect(fakeMaps.made).toHaveLength(0);
 		expect(getHPIValues).not.toHaveBeenCalled();
 		expect(getHPITracts).not.toHaveBeenCalled();
+	});
+
+	test("with no Where beside smoke, HPI says it needs a place and loads nothing", async () => {
+		const widget = noPollutant({ monitorTypes: [] }, [
+			{ dataset: "hpi" },
+			{ dataset: "hms-smoke" },
+			{ dataset: "hms-fire" }
+		]);
+		const screen = await show(widget);
+		const map = await madeMap();
+		map.ready = true;
+		await expect
+			.element(screen.getByText(m.map_sites_need_place({ layers: "Healthy Places Index" })))
+			.toBeVisible();
+		await answered(getHMSSmoke);
+		expect(pluginIds(map)).not.toContain("hpi");
+		// No values, shapes or tracts (the meta is the toolbar's field choices, loaded with the layer).
+		expect(getHPIValues).not.toHaveBeenCalled();
+		expect(regionTypeShapes).not.toHaveBeenCalled();
+		expect(getHPITracts).not.toHaveBeenCalled();
+	});
+
+	test("with no Where, ticked sites and HPI share one note naming both", async () => {
+		const widget = noPollutant({ monitorTypes: [] }, [
+			{ dataset: "hpi" },
+			{ dataset: "locations", locationTypes: ["child_care"] },
+			{ dataset: "hms-smoke" },
+			{ dataset: "hms-fire" }
+		]);
+		const screen = await show(widget);
+		await madeMap();
+		const layers = formatList(["Child care", "Healthy Places Index"]);
+		await expect.element(screen.getByText(m.map_sites_need_place({ layers }))).toBeVisible();
+		expect(frame.querySelectorAll("[data-map-sites-need-place]")).toHaveLength(1);
 	});
 
 	test("shades and outlines only the tracts in the Where", async () => {

@@ -1148,8 +1148,14 @@
 				hook: "map-types-need-place"
 			});
 		}
-		if (sitesIdle && tickedGroups.length) {
-			const layers = formatList(tickedGroups.map((g) => g.label));
+		// Ticked sites and the HPI, each drawing nothing for want of a Where: one note naming them.
+		const hpiIdleLabel = hpiIdle ? datasetLabel(HPI) : undefined;
+		const placeless = [
+			...(sitesIdle ? tickedGroups.map((g) => g.label) : []),
+			...(hpiIdleLabel ? [hpiIdleLabel] : [])
+		];
+		if (placeless.length) {
+			const layers = formatList(placeless);
 			notes.push({
 				message: markable
 					? m.map_sites_need_place({ layers })

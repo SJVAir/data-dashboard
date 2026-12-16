@@ -15,7 +15,7 @@ import type { UnavailableReason } from "$lib/data/types";
 import { atKey, atOfKey, type SnapshotAt } from "$lib/data/snapshot";
 import type { WidgetInstance } from "$lib/documents/schema";
 import { hasHPI, hasNotices, hasSmokeAndFire, locationsLayer } from "$lib/get-data/map";
-import { widgetWhere } from "$lib/widgets/shared/input";
+import { hasWhere, widgetWhere } from "$lib/widgets/shared/input";
 import { mapMessages } from "../host/messages";
 import { PESTICIDE_NOTICES, PESTICIDE_USE } from "../options";
 import type { MonitorFilters } from "../toolbar/values";
@@ -165,13 +165,15 @@ export class MapData {
 	/** Whether the tile has the HPI layer. */
 	readonly hpi = $derived.by(() => hasHPI(this.#getInput().widget.data));
 	/**
-	 * Whether the HPI draws anything: the tile has it, the catalog lists it, it's shown, and it
-	 * shades a field or outlines the least healthy tracts.
+	 * Whether the HPI draws anything: the tile has it, the catalog lists it, it's shown, it shades a
+	 * field or outlines the least healthy tracts, and there's a Where (it draws only the Where's
+	 * tracts; with none it loads nothing and the Map's note asks for a place).
 	 */
 	readonly hpiDrawn = $derived.by(() => {
 		const input = this.#getInput();
 		return (
 			this.hpi &&
+			hasWhere(input.widget.data) &&
 			input.hpiListed &&
 			input.hpiShown &&
 			(input.hpiField !== HPI_NONE || input.hpiOutline)

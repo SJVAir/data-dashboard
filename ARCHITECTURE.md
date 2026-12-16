@@ -2846,8 +2846,9 @@ for the data that tile holds.
   `hpiTractsIn`, the Ranked tracts rule, so the two widgets agree. The block looks the codes up
   again when the Where changes (the last request aborted) and filters the Valley-wide shapes and
   values without loading them again; a failed lookup is the HPI's error note with Retry. With no
-  Where it draws nothing and joins the Map's "needs a place" state (`needsPlace`), so a Map whose
-  only layer is HPI asks for a place. `HPILayers.svelte` draws those tracts shaded by the
+  Where it loads and draws nothing (`hpiDrawn` needs a Where) and joins the Map's "needs a place"
+  state (`needsPlace`): a Map whose only layer is HPI asks for a place, and beside other layers the
+  sites' note names it ("Add a place to show …", one note for the ticked sites and HPI). `HPILayers.svelte` draws those tracts shaded by the
   field's percentile on meta's scale (below the fill), and the least healthy 25% of them as an
   outline (above the fill, not pickable, on meta's `outline` scale), each with its own legend
   section; a tract with no figure is one "No HPI score" row, with the server's reason in its
