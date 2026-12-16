@@ -420,8 +420,10 @@ test("keyboard stepping moves the strips' cursors with the main one", async () =
 });
 
 test("a strip's cursor shows once the strip is laid out, after a key pressed before", async () => {
-	// A frame animation holds back the strips' first resize (their plots start with no height).
+	// A frame animation, paused until the key is in, holds back the strips' first resize (their
+	// plots start with no height).
 	const hold = frame.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 400 });
+	hold.pause();
 	const { chart } = await renderChart(oneplace(), { strips: [temperature()] });
 	await expect.poll(() => strips()[0]?.querySelector("canvas")).not.toBeNull();
 	const el = chart.element() as HTMLElement;
@@ -429,7 +431,8 @@ test("a strip's cursor shows once the strip is laid out, after a key pressed bef
 	await expect.poll(() => document.activeElement).toBe(el);
 	await userEvent.keyboard("{End}");
 	await expect.poll(() => readout().textContent).toContain("Oct 10, 2026");
-	expect(hold.playState).toBe("running");
+	expect(strips()[0].querySelector<HTMLElement>(".u-cursor-x")!.classList).toContain("u-off");
+	hold.finish();
 	await hold.finished;
 	const cursor = () => strips()[0].querySelector<HTMLElement>(".u-cursor-x")!;
 	await expect.poll(() => getComputedStyle(cursor()).display).not.toBe("none");
