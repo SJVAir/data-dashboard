@@ -30,6 +30,12 @@ describe("valueText", () => {
 });
 
 describe("citationText", () => {
+	it("fills every placeholder", () => {
+		const twice = { attribution: { citation: "{date} and {date}" } } as unknown as HPIMeta;
+		expect(citationText(twice, new Date("2026-12-15T20:00:00Z"))).toBe(
+			"Dec 15, 2026 and Dec 15, 2026"
+		);
+	});
 	it("fills the Pacific date", () => {
 		// 01:00 UTC on the 16th is still the 15th in Pacific time.
 		expect(citationText(META, new Date("2026-12-16T01:00:00Z"))).toBe(

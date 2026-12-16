@@ -1,9 +1,7 @@
-import type { HPIMeta, HPITract, Scale } from "@sjvair/sdk";
+import type { HPIFieldInfo, HPIMeta, HPITract, Scale } from "@sjvair/sdk";
 import type { CatalogEntry } from "$lib/data/metadata";
 import { hpiScale } from "$lib/data/hpi-meta";
 import { HPI, HPI_LIFE_EXPECTANCY, HPI_SCORE } from "$lib/widgets/hpi-types";
-
-type HPIFieldInfo = HPIMeta["fields"][string];
 
 const finite = (value: unknown): number | null =>
 	typeof value === "number" && Number.isFinite(value) ? value : null;

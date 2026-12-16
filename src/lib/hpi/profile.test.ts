@@ -43,7 +43,7 @@ const META = {
 		},
 		{ key: "context", label: "About the people", entry_types: ["hpi-population"] }
 	],
-	scales: {},
+	scales: { "hpi-score": { name: "score scale" } },
 	outline: null
 } as unknown as HPIMeta;
 
@@ -130,6 +130,25 @@ describe("profileOf", () => {
 		expect(profile.areas[0].row.label).toBe("hpi-housing");
 		expect(profile.areas[0].row.units).toBe("");
 		expect(profileOf(META, TRACT, undefined).overall?.label).toBe("hpi-score");
+	});
+
+	it("gives each row its meta scale, or null when meta has none", () => {
+		expect(profile.overall?.scale).toEqual({ name: "score scale" });
+		expect(profile.lifeExpectancy?.scale).toBeNull();
+	});
+
+	it("skips an id the meta's fields lack", () => {
+		const ghost = {
+			...META,
+			groups: [
+				...META.groups.slice(0, 2),
+				{ key: "ghost", label: "Ghost", entry_type: "hpi-ghost", entry_types: [] },
+				{ ...META.groups[3], entry_types: ["hpi-ghost", "hpi-population"] }
+			]
+		} as unknown as HPIMeta;
+		const p = profileOf(ghost, TRACT, CATALOG);
+		expect(p.areas.map((a) => a.key)).toEqual(["housing"]);
+		expect(p.context.rows.map((r) => r.id)).toEqual(["hpi-population"]);
 	});
 
 	it("is not scored without a quartile", () => {

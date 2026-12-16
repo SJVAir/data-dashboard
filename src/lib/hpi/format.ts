@@ -5,7 +5,7 @@ import { m } from "$lib/paraglide/messages.js";
 /** A 0–1 percentile in the server's words ("Healthier conditions than 35% of …"). */
 export function percentileText(meta: HPIMeta, percentile: number): string {
 	const percent = formatNumber(percentile, { style: "percent", maximumFractionDigits: 0 });
-	return meta.texts.percentile.replace("{percent}", percent);
+	return meta.texts.percentile.replaceAll("{percent}", percent);
 }
 
 /**
@@ -28,5 +28,5 @@ export function valueText(
 
 /** The server's citation, its `{date}` the Pacific date it was accessed. */
 export function citationText(meta: HPIMeta, date: Date): string {
-	return meta.attribution.citation.replace("{date}", formatDate(date));
+	return meta.attribution.citation.replaceAll("{date}", formatDate(date));
 }
