@@ -645,3 +645,18 @@ describe("a Neighborhood profile's point", () => {
 		expect("placeBar" in swapped.body).toBe(false);
 	});
 });
+
+describe("Ranked tracts and points", () => {
+	it("ranked tracts never holds a point, so nothing is swapped", async () => {
+		const ranked: WidgetInstance = {
+			id: "r",
+			type: "hpi-ranked",
+			title: null,
+			rect: { x: 0, y: 0, w: 8, h: 8 },
+			data: { place: { kind: "region", type: "county", code: "06019" }, layers: [] }
+		};
+		const doc = docWith(ranked);
+		expect(hasPoints(doc)).toBe(false);
+		expect(await pointSwaps(doc)).toEqual([]);
+	});
+});

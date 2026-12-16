@@ -217,3 +217,23 @@ describe("the Neighborhood profile type", () => {
 		expect(dataTypes().map((d) => d.type)).toContain("hpi-profile");
 	});
 });
+
+describe("the Ranked tracts type", () => {
+	test("ranked tracts is a timeless HPI data type taking any number of areas", async () => {
+		const { hpiRankedType } = await import("./hpi-ranked");
+		registerWidgetType(hpiRankedType);
+		const t = getWidgetType("hpi-ranked");
+		expect(t?.time).toBe("none");
+		expect(t?.accepts?.datasets).toEqual(["hpi"]);
+		expect(placeLimit(t)).toBe(Infinity);
+		expect(t?.optionsLabel?.()).toBe("Ranked tracts options");
+		expect(t?.label()).toBe("Ranked tracts");
+		expect(t?.downloadable).toBe(true);
+		expect(t?.analyzable).toBe(false);
+		expect(t?.placePicker).toBe(true);
+		expect(t?.thresholds).toBe(false);
+		expect(t!.defaultSize.w).toBeGreaterThanOrEqual(t!.minSize.w);
+		expect(t!.defaultSize.h).toBeGreaterThanOrEqual(t!.minSize.h);
+		expect(dataTypes().map((d) => d.type)).toContain("hpi-ranked");
+	});
+});

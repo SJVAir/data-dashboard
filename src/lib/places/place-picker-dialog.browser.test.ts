@@ -628,7 +628,7 @@ test("a minimized widget's taskbar menu has Change place too", async () => {
 	await expect.element(page.getByRole("combobox", { name: m.place_picker_label() })).toBeVisible();
 });
 
-for (const type of ["chart", "data-table"]) {
+for (const type of ["chart", "data-table", "hpi-ranked"]) {
 	test(`Change place on a ${type} offers areas only: no schools or "my location"`, async () => {
 		await show(widget({ place: COUNTY }, type));
 		await openFromMenu();

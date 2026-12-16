@@ -2,6 +2,8 @@ import { ChosenPlaceSchema, WidgetDataConfigSchema, hasDefaultPlace } from "$lib
 import { ThresholdsSchema } from "$lib/thresholds/schema";
 import { GRID_COLUMNS, MAX_HEIGHT, MAX_ROW } from "$lib/layout/config";
 import { NOTE_TYPE, NoteOptionsSchema } from "$lib/notes/options";
+import { HPI_RANKED_TYPE } from "$lib/widgets/hpi-types";
+import { RankedOptionsSchema } from "$lib/widgets/hpi-ranked/options";
 import { MAP_TYPE, MapOptionsSchema } from "$lib/widgets/map/options";
 import { z } from "$lib/zod";
 
@@ -40,6 +42,8 @@ export function widgetOptionsValid(type: string, options: unknown): boolean {
 	if (type === NOTE_TYPE) return NoteOptionsSchema.safeParse(options).success;
 	if (type === MAP_TYPE)
 		return options === undefined || MapOptionsSchema.safeParse(options).success;
+	if (type === HPI_RANKED_TYPE)
+		return options === undefined || RankedOptionsSchema.safeParse(options).success;
 	return true;
 }
 
@@ -61,7 +65,12 @@ export const DashboardBodySchema = z
 			if (!widgetOptionsValid(w.type, w.options))
 				ctx.addIssue({
 					code: "custom",
-					message: w.type === NOTE_TYPE ? "Invalid note options" : "Invalid map options",
+					message:
+						w.type === NOTE_TYPE
+							? "Invalid note options"
+							: w.type === HPI_RANKED_TYPE
+								? "Invalid ranked tracts options"
+								: "Invalid map options",
 					path: ["widgets", i, "options"]
 				});
 		});

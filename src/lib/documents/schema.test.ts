@@ -229,3 +229,26 @@ describe("map widgets", () => {
 			expect(r.error.issues.some((i) => i.path.join(".") === "body.widgets.0.options")).toBe(true);
 	});
 });
+
+describe("ranked tracts widgets", () => {
+	const ranked = (options: unknown) => ({
+		id: "r1",
+		type: "hpi-ranked",
+		title: null,
+		rect: { x: 0, y: 0, w: 8, h: 8 },
+		data: { layers: [{ dataset: "hpi", entryType: "hpi-score" }] },
+		...(options === undefined ? {} : { options })
+	});
+
+	it("ranked options accept leastHealthyOnly true only, reject unknown keys", () => {
+		const ok = (o: unknown) => DashboardSchema.safeParse(withWidgets([ranked(o)])).success;
+		expect(ok({ leastHealthyOnly: true })).toBe(true);
+		expect(ok({})).toBe(true);
+		expect(ok({ leastHealthyOnly: false })).toBe(false);
+		expect(ok({ leastHealthyOnly: true, extra: 1 })).toBe(false);
+	});
+
+	it("older documents open unchanged", () => {
+		expect(DashboardSchema.safeParse(withWidgets([ranked(undefined)])).success).toBe(true);
+	});
+});

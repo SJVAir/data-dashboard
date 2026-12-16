@@ -4,6 +4,7 @@ import type { Platform, SpaceId } from "$lib/platform/types";
 import { DEFAULT_LAYER, DEFAULT_PLACE, DEFAULT_RANGE } from "$lib/widgets/defaults";
 import { dataTypes } from "$lib/widgets/registry";
 import { getMetadata } from "$lib/data";
+import { RankedOptionsSchema } from "$lib/widgets/hpi-ranked/options";
 import { MAP_TYPE, MapOptionsSchema } from "$lib/widgets/map/options";
 import { tickEveryTypeIfNone } from "./map";
 import { ChartOptionsSchema } from "$lib/widgets/shared/overlays";
@@ -19,7 +20,7 @@ export const DraftSchema = z.object({
 	type: z.string().max(64),
 	data: WidgetDataConfigSchema,
 	/** A Map's options (marks, the pollutant showing), else a Chart's (the overlay's place). */
-	options: z.union([MapOptionsSchema, ChartOptionsSchema]).optional(),
+	options: z.union([MapOptionsSchema, ChartOptionsSchema, RankedOptionsSchema]).optional(),
 	/** The alert level (threshold types); none means Off. */
 	thresholds: ThresholdsSchema.optional()
 });

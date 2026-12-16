@@ -3,13 +3,13 @@ import type { ChosenPlace } from "$lib/data/schema";
 import type { Dashboard, WidgetInstance } from "$lib/documents/schema";
 import { readingOrder } from "$lib/layout/engine";
 import { CHART_TYPE } from "$lib/widgets/chart";
-import { onlyTracts } from "$lib/widgets/hpi-types";
+import { HPI_RANKED_TYPE, onlyTracts } from "$lib/widgets/hpi-types";
 import { DATA_TABLE_TYPE } from "$lib/widgets/table";
 import { sameRef } from "./types";
 
-/** Whether a widget of `type` holds areas only in its Where (a Chart or Table, decision 2). */
+/** Whether a widget of `type` holds areas only in its Where (a Chart, Table or Ranked tracts). */
 export function areasOnly(type: string): boolean {
-	return type === CHART_TYPE || type === DATA_TABLE_TYPE;
+	return type === CHART_TYPE || type === DATA_TABLE_TYPE || type === HPI_RANKED_TYPE;
 }
 
 /**
