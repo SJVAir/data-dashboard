@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { HPIMeta } from "@sjvair/sdk";
-	import { HPI_LIFE_EXPECTANCY, HPI_SCORE } from "./data/hpi-block.svelte";
+	import { HPI_LIFE_EXPECTANCY, HPI_NONE, HPI_SCORE } from "./data/hpi-block.svelte";
 	import type { HPITractInfo } from "./data/hpi-block.svelte";
 	import { percentileText, valueText } from "./data/hpi-block.svelte";
 
@@ -33,7 +33,7 @@
 	const fieldLabel = $derived(label(field));
 	const figure = $derived(info.field.value);
 	// The overall score's own row is the rank below, so it isn't shown twice.
-	const showField = $derived(field !== HPI_SCORE && field !== "none" && fieldLabel !== undefined);
+	const showField = $derived(field !== HPI_SCORE && field !== HPI_NONE && fieldLabel !== undefined);
 	// An unscored tract still shows a context field's value (a share or count has no score).
 	const fieldShown = $derived(info.scored || !byPercentile);
 
