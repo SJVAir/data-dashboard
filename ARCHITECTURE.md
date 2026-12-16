@@ -3076,11 +3076,12 @@ editing. Viewing is described in "Security baseline for untrusted content".
   `tract,tract_name,group,entry_type,field,value,unit,percentile` and one row per field in meta
   order (blank values as empty cells; context fields have no percentile). A field whose meta
   `format` is `"percent"` writes its 0–1 share ×100, so the catalog's "%" beside it is true
-  (rounded to 10 decimals against float noise); every other value, and every percentile (0–1),
-  as published (the user, 2026-12-15). With no dataset catalog the download fails, as the widget
-  does, rather than write ids for labels. The number of leading
-  lines varies with the copyright's paragraphs: a reader skips to the header row. The file is
-  named by the tract (`profileFileName`), with no dates. The other data CSVs have no leading lines.
+  (rounded to 15 significant digits, which drops float noise and keeps every digit HPI
+  publishes); every other value, and every percentile (0–1), as published (the user,
+  2026-12-15). With no dataset catalog the download fails, as the widget does, rather than write
+  ids for labels. The number of leading lines varies with the copyright's paragraphs: a reader
+  skips to the header row. The file is named by the tract (`profileFileName`), with no dates. The
+  other data CSVs have no leading lines.
 
 **The hour × weekday heatmap widget was dropped** (the user, 2026-11-09, step 4 spec 5: "just do
 the two calendars"; an average of every Tuesday at 3 pm didn't seem useful). Starter analysis #2

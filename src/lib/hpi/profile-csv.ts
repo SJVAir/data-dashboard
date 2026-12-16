@@ -49,12 +49,13 @@ const quote = (text: string) => `"${text.replaceAll('"', '""')}"`;
 
 /**
  * A value as the file writes it: a `percent` field's share (0–1) ×100, so the catalog's "%" beside
- * it is true, rounded to 10 decimals to drop float noise (0.555 → 55.5, never 55.50000000000001)
- * without cutting any digit HPI publishes; any other field as published.
+ * it is true, rounded to 15 significant digits: that drops the multiplication's float noise
+ * (0.555 → 55.5, never 55.50000000000001) and keeps every digit HPI publishes (it publishes up to
+ * 15 significant digits: 0.22883487007544 → 22.883487007544). Any other field as published.
  */
 function fileValue(row: ProfileRow): number | null {
 	if (row.value === null || row.info.format !== "percent") return row.value;
-	return Number((row.value * 100).toFixed(10));
+	return Number((row.value * 100).toPrecision(15));
 }
 
 function rowOf(code: string, profile: Profile, row: ProfileRow, group: string): string {

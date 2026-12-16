@@ -120,3 +120,61 @@ test("a short text is not a focusable region", async () => {
 	expect(content()!.querySelector("[tabindex='0']")).toBeNull();
 	expect(page.getByRole("region").query()).toBeNull();
 });
+
+const LONG = Array(80).fill(TEXT).join("\n\n");
+
+/** Opens a long toggletip by keyboard at a small viewport; returns its button. */
+async function openLong() {
+	await page.viewport(320, 480);
+	const screen = await render(Toggletip, { label: "About the data", text: LONG });
+	const button = page.getByRole("button", { name: "About the data" });
+	(button.element() as HTMLElement).focus();
+	await userEvent.keyboard("{Enter}");
+	await expect.poll(content).not.toBeNull();
+	await animationsSettled(content()!);
+	return { screen, button: button.element() as HTMLElement };
+}
+
+test("Tab out of the region skips inert controls and lands on the next one", async () => {
+	const { screen, button } = await openLong();
+	const after = document.createElement("div");
+	after.innerHTML = "<div inert><button>Inert</button></div><button>Next</button>";
+	screen.container.after(after);
+	await userEvent.keyboard("{Tab}");
+	await expect.element(page.getByRole("region", { name: "About the data" })).toHaveFocus();
+	await userEvent.keyboard("{Tab}");
+	await expect.poll(content).toBeNull();
+	expect(document.activeElement?.textContent).toBe("Next");
+	after.remove();
+	expect(document.activeElement).not.toBe(button);
+});
+
+test("Tab out of the region with only inert controls after it returns to the button", async () => {
+	const { screen, button } = await openLong();
+	const after = document.createElement("div");
+	after.innerHTML = "<div inert><button>Inert</button></div>";
+	screen.container.after(after);
+	await userEvent.keyboard("{Tab}");
+	await expect.element(page.getByRole("region", { name: "About the data" })).toHaveFocus();
+	await userEvent.keyboard("{Tab}");
+	await expect.poll(content).toBeNull();
+	expect(document.activeElement).toBe(button);
+	after.remove();
+});
+
+test("clicking into the region, then into a field elsewhere, leaves focus in the field", async () => {
+	const { screen } = await openLong();
+	const input = document.createElement("input");
+	input.setAttribute("aria-label", "Elsewhere");
+	// Clear of the popover, which fills most of the small screen.
+	input.style.cssText = "position: fixed; right: 0; bottom: 0; width: 3rem";
+	screen.container.after(input);
+	const region = page.getByRole("region", { name: "About the data" });
+	await region.click();
+	await expect.element(region).toHaveFocus();
+	await page.getByRole("textbox", { name: "Elsewhere" }).click();
+	await expect.poll(content).toBeNull();
+	await new Promise((r) => setTimeout(r, 100));
+	expect(document.activeElement).toBe(input);
+	input.remove();
+});

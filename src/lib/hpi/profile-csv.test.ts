@@ -191,6 +191,16 @@ describe("profileCsv", () => {
 			NOW
 		);
 		expect(lines(tiny).find((l) => l.includes(",hpi-homeownership,"))).toContain(",7,%,");
+		// Every published digit is kept (HPI publishes 15 significant digits).
+		const long = profileCsv(
+			META,
+			profileOf(META, tract({ homeownership: 0.22883487007544 }), CATALOG),
+			CODE,
+			NOW
+		);
+		expect(lines(long).find((l) => l.includes(",hpi-homeownership,"))).toContain(
+			",22.883487007544,%,"
+		);
 		// A number field is left as published.
 		expect(lines(csv).find((l) => l.includes(",hpi-housing,"))).toContain(",0.1,score,0.2");
 	});

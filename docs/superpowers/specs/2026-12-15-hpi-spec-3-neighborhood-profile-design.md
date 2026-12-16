@@ -173,8 +173,9 @@ tract,tract_name,group,entry_type,field,value,unit,percentile
 - Every field of the tract in meta order (overall, life expectancy, each policy area followed by
   its indicators, context), including blank ones (empty cells). Value as published, except a
   field whose meta `format` is `"percent"`: its 0–1 share is written ×100 (0.6 → 60), so the
-  catalog's unit "%" beside it is literally true, rounded to 10 decimals to drop float noise
-  (0.555 → 55.5) without cutting a published digit (decided 2026-12-15, after the final review).
+  catalog's unit "%" beside it is literally true, rounded to 15 significant digits, which drops
+  float noise (0.555 → 55.5) and keeps every published digit (decided 2026-12-15, after the final
+  review).
   Percentile 0–1 as published (higher is healthier), empty for context fields.
 - **The leading lines (my calls, builder check; spec 4's CSV uses the same layout):** each is one
   quoted cell on its own line, in this order: credit (the widget's "Data: {credit}" message),

@@ -46,11 +46,16 @@
 	const TABBABLE =
 		'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-	/** The tabbable element after the button in page order, outside the popover. */
+	/**
+	 * The tabbable element after the button in page order, outside the popover; inert ones (the
+	 * rest of a dashboard while a widget is fullscreen) are skipped, as the browser's Tab skips them.
+	 */
 	function nextAfterTrigger(): HTMLElement | null {
 		if (!trigger) return null;
 		const all = [...document.querySelectorAll<HTMLElement>(TABBABLE)].filter(
-			(el) => !scroller?.contains(el) && el.getClientRects().length > 0
+			(el) =>
+				el === trigger ||
+				(!scroller?.contains(el) && !el.closest("[inert]") && el.getClientRects().length > 0)
 		);
 		return all[all.indexOf(trigger) + 1] ?? null;
 	}
@@ -74,7 +79,9 @@
 		const next = nextAfterTrigger();
 		inside = false;
 		open = false;
-		(next ?? trigger)?.focus();
+		next?.focus();
+		// Nothing after the button, or it wouldn't take focus: back to the button, never <body>.
+		if (!next || document.activeElement !== next) trigger?.focus();
 	}
 </script>
 
@@ -116,6 +123,10 @@ text when it is set; the visible copy is aria-hidden so it isn't read twice. -->
 				tabindex={overflows ? 0 : undefined}
 				onkeydown={onScrollerKeydown}
 				onfocusin={() => (inside = true)}
+				onfocusout={(e) => {
+					// Focus left for somewhere else (a click on a field): closing mustn't take it back.
+					if (!scroller?.contains(e.relatedTarget as Node | null)) inside = false;
+				}}
 				class="focus-visible:ring-ring min-h-0 overflow-y-auto rounded-sm outline-hidden focus-visible:ring-2"
 			>
 				<p aria-hidden="true" class="whitespace-pre-line">{text}</p>
