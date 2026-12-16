@@ -1,5 +1,6 @@
 import type { HPIFieldInfo, HPIMeta, HPITract } from "@sjvair/sdk";
 import type { CatalogEntry } from "$lib/data/metadata";
+import { compareNames } from "$lib/format";
 import { fieldValue, typeText } from "./profile";
 
 export type RankedColumn = { id: string; label: string; units: string; info: HPIFieldInfo };
@@ -15,8 +16,6 @@ export type RankedSort = {
 	key: { by: "tract" } | { by: "field"; index: number };
 	dir: "asc" | "desc";
 };
-
-const collator = new Intl.Collator("en", { numeric: true });
 
 /** The chosen fields as columns, in order; ids the meta doesn't know are left out. */
 export function rankedColumns(
@@ -53,7 +52,7 @@ export function sortRows(
 	const key = sort.key;
 	if (key.by === "tract") {
 		return [...rows].sort(
-			(a, b) => sign * collator.compare(a.name, b.name) || collator.compare(a.code, b.code)
+			(a, b) => sign * compareNames(a.name, b.name) || compareNames(a.code, b.code)
 		);
 	}
 	const byPercentile = columns[key.index]?.info.percentile ?? false;
@@ -69,7 +68,7 @@ export function sortRows(
 		} else if (x !== y) {
 			return sign * (x - y);
 		}
-		return collator.compare(a.code, b.code);
+		return compareNames(a.code, b.code);
 	});
 }
 

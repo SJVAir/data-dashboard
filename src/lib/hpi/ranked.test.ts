@@ -120,6 +120,17 @@ describe("ranked rows", () => {
 			]);
 		}
 	});
+	it("tract sort ties by code", () => {
+		const rows = rankedRows([tract("2", "Same", 0, 0), tract("1", "Same", 0, 0)], cols);
+		for (const dir of ["asc", "desc"] as const) {
+			expect(codes(sortRows(rows, cols, { key: { by: "tract" }, dir }))).toEqual(["1", "2"]);
+		}
+	});
+	it("unknown least_healthy_25pct gives null", () => {
+		const t = { ...tract("1", "A", 0, 0) } as unknown as Record<string, unknown>;
+		delete t.least_healthy_25pct;
+		expect(rankedRows([t as unknown as HPITract], cols)[0].leastHealthy).toBeNull();
+	});
 	it("counts", () => {
 		const rows = rankedRows(
 			[tract("1", "A", 0, 0, 1, true), tract("2", "B", 0, 0, 1, false)],

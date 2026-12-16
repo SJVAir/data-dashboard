@@ -75,6 +75,18 @@ export function dateTimeFormat(
 	return format;
 }
 
+const collators = new Map<string, Intl.Collator>();
+
+/** Compares two names for sorting, reading digit runs as numbers ("Tract 2" before "Tract 10"). */
+export function compareNames(a: string, b: string, locale: string = LOCALE): number {
+	let collator = collators.get(locale);
+	if (!collator) {
+		collator = new Intl.Collator(locale, { numeric: true });
+		collators.set(locale, collator);
+	}
+	return collator.compare(a, b);
+}
+
 /** A shared `Intl.NumberFormat` for a locale and options. */
 export function numberFormat(
 	locale: string,
