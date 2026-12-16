@@ -107,3 +107,20 @@ describe("hpiBase", () => {
 		expect(base.data.place).not.toBe(draft.data.place);
 	});
 });
+
+describe("DraftSchema options", () => {
+	const draft = (options: unknown) => ({
+		type: "hpi-ranked",
+		data: { layers: [{ dataset: "hpi", entryType: "hpi-score" }] },
+		options
+	});
+	it("keeps ranked options, and still keeps a Chart's overlay place", () => {
+		expect(DraftSchema.parse(draft({ leastHealthyOnly: true })).options).toEqual({
+			leastHealthyOnly: true
+		});
+		const overlayFor = { kind: "region", type: "county", code: "06019" };
+		expect(DraftSchema.parse({ ...draft({ overlayFor }), type: "chart" }).options).toEqual({
+			overlayFor
+		});
+	});
+});

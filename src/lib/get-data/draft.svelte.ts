@@ -20,7 +20,8 @@ export const DraftSchema = z.object({
 	type: z.string().max(64),
 	data: WidgetDataConfigSchema,
 	/** A Map's options (marks, the pollutant showing), else a Chart's (the overlay's place). */
-	options: z.union([MapOptionsSchema, ChartOptionsSchema, RankedOptionsSchema]).optional(),
+	// The loose Chart schema goes last: it would otherwise strip the strict schemas' keys.
+	options: z.union([MapOptionsSchema, RankedOptionsSchema, ChartOptionsSchema]).optional(),
 	/** The alert level (threshold types); none means Off. */
 	thresholds: ThresholdsSchema.optional()
 });

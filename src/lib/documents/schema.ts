@@ -47,6 +47,12 @@ export function widgetOptionsValid(type: string, options: unknown): boolean {
 	return true;
 }
 
+/** The issue message for a type whose options are invalid (a Map's is the fallback). */
+const OPTIONS_ISSUE: Record<string, string> = {
+	[NOTE_TYPE]: "Invalid note options",
+	[HPI_RANKED_TYPE]: "Invalid ranked tracts options"
+};
+
 export const DashboardBodySchema = z
 	.object({
 		widgets: z.array(WidgetInstanceSchema),
@@ -65,12 +71,7 @@ export const DashboardBodySchema = z
 			if (!widgetOptionsValid(w.type, w.options))
 				ctx.addIssue({
 					code: "custom",
-					message:
-						w.type === NOTE_TYPE
-							? "Invalid note options"
-							: w.type === HPI_RANKED_TYPE
-								? "Invalid ranked tracts options"
-								: "Invalid map options",
+					message: OPTIONS_ISSUE[w.type] ?? "Invalid map options",
 					path: ["widgets", i, "options"]
 				});
 		});

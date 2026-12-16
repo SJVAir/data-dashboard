@@ -248,7 +248,20 @@ describe("ranked tracts widgets", () => {
 		expect(ok({ leastHealthyOnly: true, extra: 1 })).toBe(false);
 	});
 
-	it("older documents open unchanged", () => {
-		expect(DashboardSchema.safeParse(withWidgets([ranked(undefined)])).success).toBe(true);
+	it("older documents open unchanged: other types keep their options", () => {
+		const chart = {
+			...ranked(undefined),
+			id: "c1",
+			type: "chart",
+			options: { overlayFor: { kind: "region", type: "county", code: "06019" } }
+		};
+		const r = DashboardSchema.safeParse(withWidgets([chart, ranked(undefined)]));
+		expect(r.success).toBe(true);
+		if (r.success) expect(r.data.body.widgets[0].options).toEqual(chart.options);
+	});
+
+	it("an invalid ranked options message names ranked tracts", () => {
+		const r = DashboardSchema.safeParse(withWidgets([ranked({ leastHealthyOnly: false })]));
+		expect(!r.success && r.error.issues[0].message).toBe("Invalid ranked tracts options");
 	});
 });
