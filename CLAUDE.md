@@ -166,6 +166,9 @@ by being done or explicitly dropped by the user (recorded under "Dropped").
 forced pause, a paused animation, CPU throttling), fix the cause, and show the forced reproduction now
 passes. Raise a time limit only when the work is measured to need it; a limit that hides a hang is not a
 fix.
+Two traps found fixing them (2026-12-16): Vitest's `expect.poll`, `expect.element` and `vi.waitFor`
+advance fake timers on every check, so don't poll inside a fake-timer window; and an endless animation (a
+skeleton's pulse) never finishes, so never wait on every animation in a subtree without skipping those.
 
 ## Key Libraries
 
