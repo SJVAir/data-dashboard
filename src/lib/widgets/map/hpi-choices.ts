@@ -1,3 +1,5 @@
+import { HPI_SCORE } from "./options";
+
 /**
  * An HPI field as a field picker names it (the Map toolbar's select, the Data Portal's "Shade
  * tracts by"): its catalog label, under its group's label. `indent` marks a policy area's
@@ -46,9 +48,9 @@ export function hpiChoicesOf(
 		if (group.entry_type) add(group.entry_type, group.label);
 		for (const id of group.entry_types) add(id, group.label, !!group.entry_type);
 	}
-	if (!choices.some((c) => c.id === "hpi-score")) {
+	if (!choices.some((c) => c.id === HPI_SCORE)) {
 		const before = choices.length;
-		add("hpi-score");
+		add(HPI_SCORE);
 		if (choices.length > before) choices.unshift(choices.pop()!);
 	}
 	return choices;

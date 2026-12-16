@@ -5716,7 +5716,9 @@ describe("Healthy Places Index", () => {
 		const map = await madeMap();
 		map.ready = true;
 		await expect.poll(() => hpiSelect()).not.toBeNull();
-		await screen.getByRole("combobox", { name: m.map_hpi_field() }).selectOptions("hpi-pm25");
+		await screen
+			.getByRole("combobox", { name: m.getdata_hpi_shade_by() })
+			.selectOptions("hpi-pm25");
 		await expect.poll(() => optionsOf()).toEqual({ hpiField: "hpi-pm25" });
 		await screen.getByRole("checkbox", { name: m.map_hpi_outline() }).click();
 		await expect.poll(() => optionsOf()).toEqual({ hpiField: "hpi-pm25", hpiOutline: true });
@@ -5732,7 +5734,7 @@ describe("Healthy Places Index", () => {
 		map.ready = true;
 		await expect.poll(() => hpiSelect()).not.toBeNull();
 		// Field None first (outline still on): the outline alone draws.
-		await screen.getByRole("combobox", { name: m.map_hpi_field() }).selectOptions("none");
+		await screen.getByRole("combobox", { name: m.getdata_hpi_shade_by() }).selectOptions("none");
 		await expect.poll(() => optionsOf()).toEqual({ hpiField: "none", hpiOutline: true });
 		// Then the outline off: HPI is hidden, one undo step.
 		await screen.getByRole("checkbox", { name: m.map_hpi_outline() }).click();
@@ -5751,7 +5753,7 @@ describe("Healthy Places Index", () => {
 		const map = await madeMap();
 		map.ready = true;
 		await expect.poll(() => hpiSelect()).not.toBeNull();
-		await screen.getByRole("combobox", { name: m.map_hpi_field() }).selectOptions("none");
+		await screen.getByRole("combobox", { name: m.getdata_hpi_shade_by() }).selectOptions("none");
 		await expect.poll(() => optionsOf()).toEqual({ hpiField: "none", hpiShown: false });
 		app().current.session!.undo();
 		await expect.poll(() => optionsOf() ?? {}).toEqual({});
@@ -5767,7 +5769,9 @@ describe("Healthy Places Index", () => {
 		await expect.poll(() => pluginIds(map)).toContain("hpi-outline");
 		app().current.session!.undo();
 		await expect.poll(() => optionsOf()).toEqual({ hpiField: "none", hpiShown: false });
-		await screen.getByRole("combobox", { name: m.map_hpi_field() }).selectOptions("hpi-pm25");
+		await screen
+			.getByRole("combobox", { name: m.getdata_hpi_shade_by() })
+			.selectOptions("hpi-pm25");
 		await expect.poll(() => optionsOf()).toEqual({ hpiField: "hpi-pm25" });
 		await expect.poll(() => pluginIds(map)).toContain("hpi");
 		app().current.session!.undo();
@@ -5781,7 +5785,9 @@ describe("Healthy Places Index", () => {
 		const map = await madeMap();
 		map.ready = true;
 		await expect.poll(() => hpiSelect()).not.toBeNull();
-		await screen.getByRole("combobox", { name: m.map_hpi_field() }).selectOptions("hpi-pm25");
+		await screen
+			.getByRole("combobox", { name: m.getdata_hpi_shade_by() })
+			.selectOptions("hpi-pm25");
 		await expect.poll(() => pluginIds(map)).toContain("hpi");
 		await screen.getByRole("button", { name: mapMessages("mapsdk_options_reset") }).click();
 		await expect.poll(() => changes.get(widget.id)).toBeUndefined();
@@ -5796,7 +5802,7 @@ describe("Healthy Places Index", () => {
 		map.ready = true;
 		await expect.poll(() => hpiSelect()).not.toBeNull();
 		const apply = vi.spyOn(app().current.session!, "apply");
-		await screen.getByRole("combobox", { name: m.map_hpi_field() }).selectOptions("none");
+		await screen.getByRole("combobox", { name: m.getdata_hpi_shade_by() }).selectOptions("none");
 		await expect.poll(() => changes.get(widget.id)).toEqual({ hpiField: "none" });
 		// Nothing shaded and nothing outlined: the HPI draws nothing.
 		await expect.poll(() => pluginIds(map)).not.toContain("hpi");

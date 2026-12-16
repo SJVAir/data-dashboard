@@ -54,6 +54,16 @@ describe("HPITractCard", () => {
 		await expect.element(screen.getByText("78.5 years")).toBeVisible();
 	});
 
+	it("shows life expectancy once when it is the shaded field", async () => {
+		const screen = await show(
+			{ ...SCORED, field: { value: 78.5, percentile: null } },
+			"hpi-life-expectancy"
+		);
+		await expect.element(screen.getByText("78.5 years")).toBeVisible();
+		expect(screen.container.querySelector("[data-hpi-card-field]")).toBeNull();
+		expect(screen.container.querySelectorAll("[data-hpi-card-leb]")).toHaveLength(1);
+	});
+
 	it("shows an unscored tract's reason and no ranks", async () => {
 		const screen = await show({
 			...SCORED,

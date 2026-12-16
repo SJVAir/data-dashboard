@@ -277,6 +277,17 @@ describe("the locations layer", () => {
 		expect(hasHPI(d.data)).toBe(false);
 	});
 
+	it("setHPIField and setHPIOutline show HPI again after it was auto-hidden", () => {
+		const d = mapWith(tile("pm25"));
+		setHPI(d, true);
+		d.options = { hpiField: "none", hpiShown: false };
+		setHPIField(d, "hpi-pm25");
+		expect(d.options).toEqual({ hpiField: "hpi-pm25" });
+		d.options = { hpiField: "none", hpiShown: false };
+		setHPIOutline(d, true);
+		expect(d.options).toEqual({ hpiField: "none", hpiOutline: true });
+	});
+
 	it("Map to Map keeps it", () => {
 		const d = mapWith(tile("pm25"));
 		setLocationTypes(d, ["public_school"]);

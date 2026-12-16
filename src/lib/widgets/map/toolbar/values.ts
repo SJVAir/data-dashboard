@@ -2,7 +2,7 @@ import type { OptionValues } from "@sjvair/map-sdk";
 import { decodeRef, type MonitorFeatureProperties } from "@sjvair/map-sdk/data";
 import type { FeatureCollection, Geometry } from "geojson";
 import type { Layer } from "$lib/data/schema";
-import { MAP_TOOLBAR_KEYS, type MapOptions } from "../options";
+import { HPI_SCORE, MAP_TOOLBAR_KEYS, type MapOptions } from "../options";
 
 /** The toolbar value key of the spray notices row. */
 export const NOTICES_KEY = "notices";
@@ -120,7 +120,7 @@ export function toOptions(
 			if (value === false) out.hpiShown = false;
 			else delete out.hpiShown;
 		} else if (key === HPI_FIELD_KEY) {
-			if (typeof value !== "string" || value === "hpi-score") delete out.hpiField;
+			if (typeof value !== "string" || value === HPI_SCORE) delete out.hpiField;
 			else out.hpiField = value;
 		} else if (key === HPI_OUTLINE_KEY) {
 			if (value === true) out.hpiOutline = true;

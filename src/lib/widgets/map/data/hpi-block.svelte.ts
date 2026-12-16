@@ -13,14 +13,13 @@ import { HPI_OUTLINE, hpiMeta, hpiValues } from "$lib/data/hpi-meta";
 import { formatNumber, formatValue } from "$lib/format";
 import { m } from "$lib/paraglide/messages.js";
 import { directoryFor } from "$lib/places/host";
-import { HPI, HPI_NONE } from "../options";
+import { HPI, HPI_NONE, HPI_SCORE } from "../options";
 import { regionTypeShapes } from "../regions";
 
-/** The overall score's field: its values carry each tract's quartile and least-healthy flag. */
-export const HPI_SCORE = "hpi-score";
 /** Life expectancy's field, for the tract card. */
 export const HPI_LIFE_EXPECTANCY = "hpi-life-expectancy";
-export { HPI_NONE };
+/** The overall score's field: its values carry each tract's quartile and least-healthy flag. */
+export { HPI_NONE, HPI_SCORE };
 
 const TRACT = "tract";
 

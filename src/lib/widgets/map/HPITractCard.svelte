@@ -32,8 +32,13 @@
 	const byPercentile = $derived(fieldInfo?.percentile ?? false);
 	const fieldLabel = $derived(label(field));
 	const figure = $derived(info.field.value);
-	// The overall score's own row is the rank below, so it isn't shown twice.
-	const showField = $derived(field !== HPI_SCORE && field !== HPI_NONE && fieldLabel !== undefined);
+	// The overall score's own row is the rank below, and life expectancy has its own row, so neither is shown twice.
+	const showField = $derived(
+		field !== HPI_SCORE &&
+			field !== HPI_NONE &&
+			field !== HPI_LIFE_EXPECTANCY &&
+			fieldLabel !== undefined
+	);
 	// An unscored tract still shows a context field's value (a share or count has no score).
 	const fieldShown = $derived(info.scored || !byPercentile);
 

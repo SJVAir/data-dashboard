@@ -9,6 +9,7 @@ import { addDays, parseDateKey } from "$lib/format";
 import { resolveRange } from "$lib/format/range";
 import { fromWhere } from "$lib/places/selection";
 import { mapType } from "$lib/widgets/map";
+import { HPI_SCORE } from "$lib/widgets/map/options";
 import {
 	AIR_QUALITY,
 	HMS_FIRE,
@@ -197,8 +198,9 @@ export function setHPIField(draft: Draft, field: string): void {
 		setHPI(draft, false);
 		return;
 	}
-	if (field === "hpi-score") delete options.hpiField;
+	if (field === HPI_SCORE) delete options.hpiField;
 	else options.hpiField = field;
+	if (field !== "none" || options.hpiOutline) delete options.hpiShown;
 	writeOptions(draft, options);
 }
 
@@ -206,8 +208,10 @@ export function setHPIField(draft: Draft, field: string): void {
 export function setHPIOutline(draft: Draft, on: boolean): void {
 	if (!hasHPI(draft.data)) return;
 	const options = { ...mapOptions(draft) };
-	if (on) options.hpiOutline = true;
-	else {
+	if (on) {
+		options.hpiOutline = true;
+		delete options.hpiShown;
+	} else {
 		if (options.hpiField === "none") {
 			setHPI(draft, false);
 			return;

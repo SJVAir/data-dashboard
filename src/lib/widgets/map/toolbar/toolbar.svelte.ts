@@ -10,7 +10,7 @@ import {
 } from "@sjvair/map-sdk";
 import { m } from "$lib/paraglide/messages.js";
 import { mapMessages } from "../host/messages";
-import { HPI_NONE, type MapOptions } from "../options";
+import { HPI_NONE, HPI_SCORE, type MapOptions } from "../options";
 import {
 	basemap,
 	clusters,
@@ -216,7 +216,7 @@ export class MapToolbar {
 					{
 						kind: "select",
 						id: HPI_FIELD_KEY,
-						label: m.map_hpi_field(),
+						label: m.getdata_hpi_shade_by(),
 						choices: [
 							{ value: HPI_NONE, label: m.map_hpi_none() },
 							...hpiChoices.map((c) => ({
@@ -247,7 +247,7 @@ export class MapToolbar {
 			...(hpiRow && {
 				[HPI_KEY]: true,
 				[HPI_OUTLINE_KEY]: false,
-				...(hpiChoices.length > 0 && { [HPI_FIELD_KEY]: "hpi-score" })
+				...(hpiChoices.length > 0 && { [HPI_FIELD_KEY]: HPI_SCORE })
 			})
 		};
 		const rows: MapToolbarRows = {

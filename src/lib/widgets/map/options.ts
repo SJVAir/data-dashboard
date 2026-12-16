@@ -22,6 +22,8 @@ export const PESTICIDE_USE = "pesticide-use";
 export const HPI = "hpi";
 /** The HPI field value that shades nothing (the outline alone). */
 export const HPI_NONE = "none";
+/** The HPI field of the overall score: the default, stored as missing. */
+export const HPI_SCORE = "hpi-score";
 /**
  * The most stops a Map's date range has at its resolution (366 days at Daily, 366 months at
  * Monthly, and so on), counted on the range widened to whole periods.
@@ -154,8 +156,8 @@ export function useFigureOf(
  */
 export function hpiFieldOf(options: MapOptions, catalog: CatalogEntry[] | undefined): string {
 	const saved = options.hpiField;
-	if (!saved) return "hpi-score";
+	if (!saved) return HPI_SCORE;
 	if (saved === "none" || !catalog) return saved;
 	const listed = catalog.find((c) => c.id === HPI)?.entryTypes ?? [];
-	return listed.some((t) => t.id === saved) ? saved : "hpi-score";
+	return listed.some((t) => t.id === saved) ? saved : HPI_SCORE;
 }
