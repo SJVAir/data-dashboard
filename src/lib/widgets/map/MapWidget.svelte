@@ -69,6 +69,9 @@
 	import { MapNoteLines } from "./note-lines.svelte";
 	import { setMapSend } from "./send-registry";
 	import { runShowIn } from "./show-in-items";
+	import { toast } from "svelte-sonner";
+	import { loadLazy } from "$lib/safety/lazy";
+	import { report } from "$lib/safety/report";
 	import FillLayer from "./layers/FillLayer.svelte";
 	import HPILayers from "./layers/HPILayers.svelte";
 	import { hpiTooltips } from "./hpi-tooltip";
@@ -1037,6 +1040,24 @@
 		if (found?.properties.level !== "section" || !found.properties.name) return;
 		runShowIn(app, widget.id, { kind: "section", code: found.properties.name }, "chart");
 	}
+	/** The HPI tract card's "Open as Neighborhood profile": the tract's code is read at the click. */
+	let openingProfile = false;
+	async function openTractProfile(ctx: CardContext) {
+		const found = data.hpiBlock.shading?.features?.features?.find(
+			(f) => f.properties.refKey === ctx.refKey
+		);
+		if (!found?.properties.code || openingProfile) return;
+		openingProfile = true;
+		try {
+			const mod = await loadLazy(() => import("./open-profile"));
+			await mod.openProfile(app, widget.id, found.properties.code);
+		} catch (error) {
+			report(error);
+			toast.error(m.map_show_in_failed());
+		} finally {
+			openingProfile = false;
+		}
+	}
 	/** The map's notes: the day's, then why marks are hidden. */
 	const noteLines = $derived(noteLinesOf.lines);
 	/** The notes as one text, for the map's list and its name. */
@@ -1276,6 +1297,12 @@
 	{#if !preview && (ctx.pluginId === "sections" || ctx.pluginId === "lens")}
 		<Button size="sm" variant="outline" onclick={() => showSectionInChart(ctx)}>
 			{m.map_show_in_chart()}
+		</Button>
+	{/if}
+	<!-- The HPI's tract cards only; none in a preview (D23). -->
+	{#if !preview && ctx.pluginId === "hpi"}
+		<Button size="sm" variant="outline" onclick={() => openTractProfile(ctx)}>
+			{m.map_hpi_open_profile()}
 		</Button>
 	{/if}
 {/snippet}

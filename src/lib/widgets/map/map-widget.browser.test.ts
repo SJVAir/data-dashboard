@@ -81,6 +81,7 @@ import MapWidget from "./MapWidget.svelte";
 import { resetUseLegendNote } from "./UseLegendNote.svelte";
 import { mapSend } from "./send-registry";
 import { showIn } from "./show-in";
+import { openProfile } from "./open-profile";
 import RenderSnippet from "./test-harness/RenderSnippet.svelte";
 import SessionMap from "./test-harness/SessionMap.svelte";
 
@@ -167,6 +168,7 @@ vi.mock("@sjvair/sdk", async (original) => ({
 }));
 vi.mock("$lib/data/now", () => ({ getNowClient: vi.fn() }));
 vi.mock("./show-in", () => ({ showIn: vi.fn() }));
+vi.mock("./open-profile", () => ({ openProfile: vi.fn(async () => {}) }));
 vi.mock("./host/metadata", () => ({ mapMetadata: () => ({}) }));
 vi.mock("./host/config", () => ({ mapConfig: vi.fn() }));
 vi.mock("$lib/data", () => ({
@@ -5687,6 +5689,43 @@ describe("Healthy Places Index", () => {
 		expect(outline.options.source.features?.features.map((f) => f.properties.code)).toEqual([
 			"001"
 		]);
+	});
+
+	describe("the tract card's Open as Neighborhood profile", () => {
+		const TRACT = encodeRef({ kind: "region", type: "tract", code: "001" });
+		const button = (screen: { getByRole: typeof page.getByRole }) =>
+			screen.getByRole("button", { name: m.map_hpi_open_profile() });
+		async function pinnedTract(tile: TileOptionsContext | null = editing()) {
+			rated({ catalog: async () => HPI_CATALOG });
+			const widget = mapWidget(region("019"));
+			widget.data.layers.push({ dataset: "hpi" });
+			widget.options = { hpiField: "hpi-pm25" };
+			const screen = tile ? await showLive(widget, tile) : await show(widget);
+			const map = await madeMap();
+			map.ready = true;
+			await expect
+				.poll(() => pluginOf(map, "hpi")?.options.source.features?.features.length)
+				.toBe(2);
+			pin(map, TRACT, "hpi");
+			return { screen, widget };
+		}
+
+		test("a pinned tract card offers it, opening that tract's profile", async () => {
+			vi.mocked(openProfile).mockClear();
+			const { screen, widget } = await pinnedTract();
+			await button(screen).click();
+			await expect
+				.poll(() => vi.mocked(openProfile).mock.calls)
+				.toEqual([[expect.anything(), widget.id, "001"]]);
+		});
+
+		test("a preview's card doesn't", async () => {
+			const { screen } = await pinnedTract({ mode: "draft", write() {} });
+			await expect
+				.element(screen.getByRole("button", { name: m.map_mark_select() }))
+				.not.toBeInTheDocument();
+			expect(button(screen).query()).toBeNull();
+		});
 	});
 
 	test("hidden, the HPI draws nothing and loads nothing", async () => {
