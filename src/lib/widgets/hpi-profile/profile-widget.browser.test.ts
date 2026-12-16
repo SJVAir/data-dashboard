@@ -79,9 +79,9 @@ test("a point outside every tract shows the no-tract note", async () => {
 	const screen = await show(profile({ kind: "point", lat: 40, lon: -100 }));
 	await expect.element(screen.getByText(m.hpi_profile_outside_note())).toBeVisible();
 	expect(screen.getByText(m.hpi_profile_area_note()).query()).toBeNull();
-	await expect
-		.element(screen.getByRole("button", { name: m.hpi_profile_change_place() }))
-		.toBeVisible();
+	placePicker.widgetId = null;
+	await screen.getByRole("button", { name: m.hpi_profile_change_place() }).click();
+	expect(placePicker.widgetId).toBe("p1");
 });
 
 test("a failed lookup shows Retry and retrying looks up again", async () => {
@@ -101,4 +101,10 @@ test("a failed lookup shows Retry and retrying looks up again", async () => {
 			screen.container.querySelector("[data-profile-tract]")?.getAttribute("data-profile-tract")
 		)
 		.toBe("06019000602");
+});
+
+test("a lookup rejected with no reason still shows Retry", async () => {
+	fake.profileTract = () => Promise.reject(undefined);
+	const screen = await show(profile({ kind: "point", lat: 36.7, lon: -119.8 }));
+	await expect.element(screen.getByRole("button", { name: m.widget_state_retry() })).toBeVisible();
 });

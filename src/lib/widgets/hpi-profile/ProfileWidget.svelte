@@ -16,7 +16,8 @@
 
 	/** `undefined` while the place is being resolved. */
 	let tract = $state.raw<ProfileTract | undefined>();
-	let failure = $state.raw<unknown>(null);
+	/** The lookup's failure, wrapped so any rejection value (even a falsy one) counts. */
+	let failure = $state.raw<{ error: unknown } | null>(null);
 	let tries = $state(0);
 
 	// Equal places (a re-render of the same widget) don't look the tract up again.
@@ -34,7 +35,7 @@
 				if (!abort.signal.aborted) tract = found;
 			},
 			(error: unknown) => {
-				if (!abort.signal.aborted) failure = error;
+				if (!abort.signal.aborted) failure = { error };
 			}
 		);
 		return () => abort.abort();
@@ -42,7 +43,7 @@
 
 	/** The shared states: idle (no place), the lookup's error, loading. */
 	const shared = $derived.by<QueryState | null>(() => {
-		if (failure) return { status: "error", error: failure };
+		if (failure !== null) return { status: "error", error: failure.error };
 		if (!tract) return { status: "loading" };
 		if (tract.kind === "no-place") return { status: "idle" };
 		return null;
