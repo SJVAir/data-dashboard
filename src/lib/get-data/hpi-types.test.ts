@@ -137,10 +137,10 @@ describe("toRankedDraft", () => {
 			data: { place: { kind: "region", type: "county", code: "06019" }, layers: SCORE }
 		});
 		expect(c.dropped).toEqual([]);
-		// None found: no area (every Valley tract), with the places note.
+		// None found: no area (every Valley tract), with the county note (not "places").
 		const none = withoutCounty(c);
 		expect(none.draft).toEqual({ type: "hpi-ranked", data: { layers: SCORE } });
-		expect(none.dropped).toEqual(["places"]);
+		expect(none.dropped).toEqual(["county"]);
 	});
 
 	it("only a profile's tract is checked: a Chart's tract area stays a tract", () => {

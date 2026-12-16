@@ -4174,6 +4174,8 @@ describe("the Healthy Places Index section (Show as Map)", () => {
 			});
 			await page.getByRole("radio", { name: RANKED, exact: true }).click();
 			await expect.element(page.getByText(m.get_data_ranked_county_left_out())).toBeVisible();
+			// The county's own note, not the usual "places" wording.
+			expect(page.getByText(m.get_data_extra_places_left_out()).query()).toBeNull();
 			await expect
 				.element(page.getByTestId("where-summary"))
 				.toHaveTextContent(m.hpi_ranked_valley());
@@ -4196,6 +4198,25 @@ describe("the Healthy Places Index section (Show as Map)", () => {
 			expect(await current()).toEqual({
 				type: "hpi-ranked",
 				data: { place: { kind: "region", type: "county", code: "06019" }, layers: SCORE }
+			});
+		});
+
+		test("Ranked tracts to a profile notes the other areas in the usual words, not the county note", async () => {
+			const { current } = await show({
+				type: "hpi-ranked",
+				data: {
+					selection: { kind: "regions", ids: ["county:06019", "county:06029"] },
+					layers: SCORE
+				}
+			});
+			fake.regionNames["county:06029"] = "Kern County";
+			await page.getByRole("radio", { name: "Neighborhood profile", exact: true }).click();
+			await expect.element(page.getByText(m.get_data_extra_places_left_out())).toBeVisible();
+			expect(page.getByText(m.get_data_ranked_county_left_out()).query()).toBeNull();
+			expect((await current()).data.place).toEqual({
+				kind: "region",
+				type: "county",
+				code: "06019"
 			});
 		});
 

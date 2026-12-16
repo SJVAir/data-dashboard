@@ -765,13 +765,12 @@
 		const cap = placeLimit(getWidgetType(plain.type));
 		if (what.includes("places")) {
 			out.push(
-				plain.type === HPI_RANKED_TYPE
-					? m.get_data_ranked_county_left_out()
-					: cap > 1
-						? m.get_data_places_over_cap_left_out({ count: formatNumber(cap), countValue: cap })
-						: m.get_data_extra_places_left_out()
+				cap > 1
+					? m.get_data_places_over_cap_left_out({ count: formatNumber(cap), countValue: cap })
+					: m.get_data_extra_places_left_out()
 			);
 		}
+		if (what.includes("county")) out.push(m.get_data_ranked_county_left_out());
 		if (what.includes("monitor-types")) out.push(m.get_data_monitor_types_left_out());
 		if (what.includes("area")) out.push(m.get_data_school_point_left_out());
 		if (what.includes("forecast")) {

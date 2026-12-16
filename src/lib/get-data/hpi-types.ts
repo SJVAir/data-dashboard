@@ -119,7 +119,7 @@ export function toRankedDraft(draft: Draft): NowConversion {
 
 /**
  * A Ranked tracts conversion whose county (`countyToCheck`) the regions resolver couldn't find:
- * no area (every Valley tract), noted (`"places"`).
+ * no area (every Valley tract), noted (`"county"`).
  */
 export function withoutCounty(converted: NowConversion): NowConversion {
 	const data = structuredClone(converted.draft.data);
@@ -128,7 +128,7 @@ export function withoutCounty(converted: NowConversion): NowConversion {
 	return {
 		...converted,
 		draft: { ...converted.draft, data },
-		dropped: [...new Set([...converted.dropped, "places" as const])]
+		dropped: [...new Set([...converted.dropped, "county" as const])]
 	};
 }
 
