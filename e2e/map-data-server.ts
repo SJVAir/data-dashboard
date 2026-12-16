@@ -1320,7 +1320,8 @@ function hpiValuesOf(field: string) {
  * `hpi/3.0/meta/` (`fixtures/hpi-meta.json`, the SDK's `5.2.0` fixture, the real response);
  * `hpi/3.0/values/?field=` for `HPI_TRACTS`; the tracts' shapes (`regions/geojson/?type=tract`,
  * no `external_id`); one tract's record (`hpi/3.0/<code>/`: `HPI_RECORD_TRACT`'s from
- * `fixtures/hpi-tract.json`, a 404 for any other code); the tract point lookup (`LOOKUP_TRACTS`
+ * `fixtures/hpi-tract.json`, also served as the first of `HPI_TRACTS` under its code and name; a
+ * 404 for any other code); the tract point lookup (`LOOKUP_TRACTS`
  * for any point; other lookups go on to the fixture file); and the tract regions
  * (`regions/?type=tract&external_id=`). Returns the fields whose values were asked.
  */
@@ -1346,6 +1347,13 @@ export async function routeMapHPI(context: BrowserContext): Promise<string[]> {
 			const [, code] = HPI_TRACT.exec(new URL(route.request().url()).pathname)!;
 			if (code === HPI_RECORD_TRACT) {
 				return route.fulfill({ contentType: "application/json", body: record });
+			}
+			// The first Map tract has the same record, under its own code and name, so the Map
+			// card's hand-off reaches a profile.
+			const [first] = HPI_TRACTS;
+			if (code === first.code) {
+				const { data } = JSON.parse(record);
+				return route.fulfill({ json: { data: { ...data, tract: first.code, name: first.name } } });
 			}
 			return route.fulfill({ status: 404, json: { error: "Not found" } });
 		}

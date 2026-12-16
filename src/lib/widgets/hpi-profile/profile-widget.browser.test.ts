@@ -364,7 +364,7 @@ test("the credit's toggletip holds the citation with today's Pacific date, the c
 	expect(status()).toContain(META.attribution.url);
 });
 
-test("the bar's accessible name carries the level label and the percentile words", async () => {
+test("the bar shows only the percentile words; its accessible name carries the level label too", async () => {
 	const screen = await show(profile(TRACT_PLACE));
 	await expect
 		.element(
@@ -377,6 +377,34 @@ test("the bar's accessible name carries the level label and the percentile words
 			})
 		)
 		.toBeVisible();
+	const bar = screen.container.querySelector("[data-profile-overall] [data-profile-bar]")!;
+	expect(bar.textContent?.trim()).toBe(percentileText(META, TRACT.hpi_p!));
+	expect(screen.getByText(SCORE_LEVEL, { exact: true }).query()).toBeNull();
+});
+
+test("a tract whose record fails to load puts the type's own title back", async () => {
+	const screen = await show(profile(TRACT_PLACE));
+	await expect.poll(() => generatedTitle("p1")).toBe("Census Tract 6.02, Fresno County");
+	fake.hpiTract = async () => {
+		throw new Error("record failed");
+	};
+	await screen.rerender({ widget: profile({ ...TRACT_PLACE, code: "06019000700" }) });
+	await expect.element(screen.getByRole("button", { name: m.widget_state_retry() })).toBeVisible();
+	await expect.poll(() => generatedTitle("p1")).toBe(m.widget_hpi_profile_title());
+});
+
+test("a not-covered tract with no resolvable name puts the type's own title back", async () => {
+	const screen = await show(profile(TRACT_PLACE));
+	await expect.poll(() => generatedTitle("p1")).toBe("Census Tract 6.02, Fresno County");
+	fake.hpiTract = async () => null;
+	fake.region = async () => null;
+	await screen.rerender({ widget: profile({ ...TRACT_PLACE, code: "06019000700" }) });
+	await expect
+		.poll(() =>
+			screen.container.querySelector("[data-profile-tract]")?.getAttribute("data-profile-tract")
+		)
+		.toBe("06019000700");
+	await expect.poll(() => generatedTitle("p1")).toBe(m.widget_hpi_profile_title());
 });
 
 test("a labelled point names itself in the via line", async () => {

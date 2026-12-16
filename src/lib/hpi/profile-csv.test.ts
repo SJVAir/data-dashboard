@@ -3,6 +3,7 @@ import type { HPIMeta, HPITract } from "@sjvair/sdk";
 import type { CatalogEntry } from "$lib/data/metadata";
 import { profileFileName } from "$lib/sharing/file-names";
 import { attributionLines, downloadProfileCsv, profileCsv } from "./profile-csv";
+import { m } from "$lib/paraglide/messages.js";
 import { citationText } from "./format";
 import { profileOf } from "./profile";
 
@@ -18,11 +19,17 @@ vi.mock("$lib/data/hpi-meta", () => ({
 	hpiScale: () => null
 }));
 
-const field = (column: string, role: string, group: string, percentile = true) => ({
+const field = (
+	column: string,
+	role: string,
+	group: string,
+	percentile = true,
+	format = "number"
+) => ({
 	column,
 	role,
 	group,
-	format: "number",
+	format,
 	precision: 1,
 	percentile,
 	healthier: percentile ? "higher" : null,
@@ -45,7 +52,7 @@ const META = {
 		"hpi-score": field("hpi", "overall", "overall"),
 		"hpi-life-expectancy": field("leb", "overall", "overall"),
 		"hpi-housing": field("housing", "policy-area", "housing"),
-		"hpi-homeownership": field("homeownership", "indicator", "housing"),
+		"hpi-homeownership": field("homeownership", "indicator", "housing", true, "percent"),
 		"hpi-population": field("population", "context", "context", false)
 	},
 	groups: [
@@ -103,7 +110,7 @@ describe("profileCsv", () => {
 	it("starts with the credit, dated citation, one line per copyright paragraph, licence and url", () => {
 		const out = attributionLines(META, NOW);
 		expect(out).toEqual([
-			"California Healthy Places Index, Public Health Alliance",
+			"Data: California Healthy Places Index, Public Health Alliance",
 			citationText(META, NOW),
 			"Copyright one.",
 			'Copyright two, with "quotes".',
@@ -112,7 +119,8 @@ describe("profileCsv", () => {
 		]);
 		const csv = profileCsv(META, profileOf(META, tract(), CATALOG), CODE, NOW);
 		const top = lines(csv).slice(0, 6);
-		expect(top[0]).toBe('"California Healthy Places Index, Public Health Alliance"');
+		expect(top[0]).toBe(quote(m.hpi_profile_credit({ credit: META.attribution.credit })));
+		expect(top[0]).toBe('"Data: California Healthy Places Index, Public Health Alliance"');
 		expect(top[1]).toBe(quote(citationText(META, NOW)));
 		expect(top[3]).toBe('"Copyright two, with ""quotes""."');
 		expect(top[5]).toBe('"https://healthyplacesindex.org"');
@@ -167,6 +175,39 @@ describe("profileCsv", () => {
 		expect(out.at(-1)).toBe("");
 	});
 
+	it("a percent field's value is written ×100 beside its %, free of float noise; its percentile stays 0–1", () => {
+		const csv = profileCsv(
+			META,
+			profileOf(META, tract({ homeownership: 0.555, homeownership_p: 0.7 }), CATALOG),
+			CODE,
+			NOW
+		);
+		const row = lines(csv).find((l) => l.includes(",hpi-homeownership,"));
+		expect(row?.endsWith(",Homeownership,55.5,%,0.7")).toBe(true);
+		const tiny = profileCsv(
+			META,
+			profileOf(META, tract({ homeownership: 0.07 }), CATALOG),
+			CODE,
+			NOW
+		);
+		expect(lines(tiny).find((l) => l.includes(",hpi-homeownership,"))).toContain(",7,%,");
+		// A number field is left as published.
+		expect(lines(csv).find((l) => l.includes(",hpi-housing,"))).toContain(",0.1,score,0.2");
+	});
+
+	it("drops an empty licence or url from the attribution", () => {
+		const meta = {
+			...META,
+			attribution: { ...META.attribution, license: "", url: " " }
+		} as HPIMeta;
+		expect(attributionLines(meta, NOW)).toEqual([
+			"Data: California Healthy Places Index, Public Health Alliance",
+			citationText(meta, NOW),
+			"Copyright one.",
+			'Copyright two, with "quotes".'
+		]);
+	});
+
 	it("a value with a comma or quote is quoted", () => {
 		const out = profileCsv(META, profileOf(META, tract(), CATALOG), CODE, NOW);
 		expect(out).toContain(',"Census Tract 5.02, Fresno County",');
@@ -212,5 +253,12 @@ describe("downloadProfileCsv", () => {
 		const out = lines(saved[0].contents);
 		expect(out[6]).toBe('"HPI does not score this tract."');
 		expect(out.slice(9, -1)).toHaveLength(5);
+	});
+
+	it("throws, saving nothing, when the dataset catalog is unavailable", async () => {
+		fake.record = tract();
+		fake.catalog = "unavailable";
+		await expect(downloadProfileCsv(config, save)).rejects.toThrow();
+		expect(saved).toHaveLength(0);
 	});
 });

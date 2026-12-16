@@ -38,6 +38,17 @@ tract's profile from its card.
    any swapped region, and the owner can still choose otherwise. Schools and named tracts aren't
    swapped (they aren't private locations).
 
+
+## Decided by the user (2026-12-15, after the final review)
+
+1. **Percent fields in the CSV are written ×100.** A field whose meta `format` is `"percent"`
+   writes `value × 100` beside the catalog's unit "%", so the unit is literally true (0.555 →
+   55.5, free of float noise); percentiles stay 0–1 as published. Spec 4's Ranked tracts CSV
+   follows the same rule.
+2. **The bar shows only the percentile words.** The level label stays in the bar's accessible
+   name (and its colour), so meaning never rests on colour alone.
+3. **A shared profile's notice keeps "Census Tract 06019000602"** (the regions' name for the
+   tract). Recorded in `DEFERRED.md` ("The Census Bureau's short name for census tracts").
 ## What the person sees
 
 ### The widget
@@ -74,7 +85,9 @@ headings):
 2. **Overall HPI** (`hpi-score`): a bar on the field's meta scale (its level's colour, the fill
    length the percentile), the percentile in meta's words (`texts.percentile`), and the quartile in
    meta's words (`texts.quartile`); "least healthy 25%" is the quartile-1 text. The bar is never
-   the only carrier: the words are always beside it, and the level label is read out with it.
+   the only carrier: the percentile words are always beside it (the only visible words; the
+   level label isn't repeated as text), and the level label is in the bar's accessible name
+   with them (decided 2026-12-15, after the final review).
 3. **Life expectancy** (`hpi-life-expectancy`): its value in its units and format, and its
    percentile in meta's words.
 4. **The 8 policy areas**, in meta's `groups` order (weight order), each a row: label, bar,
@@ -153,16 +166,21 @@ lines, then a blank line, then one row per field:
 
 tract,tract_name,group,entry_type,field,value,unit,percentile
 06019000502,"Census Tract 5.02, Fresno County",Overall,hpi-score,Healthy Places Index score,0.21,score,0.23
+06019000502,"Census Tract 5.02, Fresno County",Housing,hpi-homeownership,Homeownership,60,%,0.7
 …
 ```
 
 - Every field of the tract in meta order (overall, life expectancy, each policy area followed by
-  its indicators, context), including blank ones (empty cells). Value as published; percentile
-  0–1 as published (higher is healthier), empty for context fields.
+  its indicators, context), including blank ones (empty cells). Value as published, except a
+  field whose meta `format` is `"percent"`: its 0–1 share is written ×100 (0.6 → 60), so the
+  catalog's unit "%" beside it is literally true, rounded to 10 decimals to drop float noise
+  (0.555 → 55.5) without cutting a published digit (decided 2026-12-15, after the final review).
+  Percentile 0–1 as published (higher is healthier), empty for context fields.
 - **The leading lines (my calls, builder check; spec 4's CSV uses the same layout):** each is one
-  quoted cell on its own line, in this order: credit, citation (`{date}` filled with the download
+  quoted cell on its own line, in this order: credit (the widget's "Data: {credit}" message),
+  citation (`{date}` filled with the download
   date, Pacific), each paragraph of `attribution.copyright` (it is split on its newlines, one line
-  per paragraph, so no cell holds a line break), licence, url; then, only when it applies, one
+  per paragraph, so no cell holds a line break), licence, url (an empty part is left out); then, only when it applies, one
   note line: `texts.not_scored` for a tract HPI doesn't score (its 43 rows still follow, with
   the rank cells empty), or `texts.not_covered` for a tract HPI has no row for (no field rows
   follow, only the header). Then one blank line, then the header row. The number of leading lines

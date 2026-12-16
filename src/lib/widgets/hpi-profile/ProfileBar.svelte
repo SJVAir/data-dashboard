@@ -4,8 +4,9 @@
 	import { m } from "$lib/paraglide/messages.js";
 
 	// A rank as a bar: the fill's length is the percentile and its colour the scale's level for
-	// it, outlined, on a neutral track. The words are always beside it (colour is never the only
-	// carrier), and its accessible name reads the label, the level and the words.
+	// it, outlined, on a neutral track. Meta's percentile words are always beside it, so colour is
+	// never the only carrier; the level's label is in its accessible name (the label, the level
+	// and the words), not repeated as visible text (the user, 2026-12-15).
 	let {
 		percentile,
 		scale,
@@ -43,5 +44,4 @@
 		></div>
 	</div>
 	<p class="text-xs">{text}</p>
-	{#if level}<p class="text-muted-foreground text-xs">{level.label}</p>{/if}
 </div>

@@ -230,7 +230,9 @@ test("a profile's menu downloads its CSV through the platform", async () => {
 	expect(saved.type).toBe("text/csv");
 	expect(saved.name).toMatch(/^neighborhood-profile-.*\.csv$/);
 	const lines = saved.contents.split("\r\n");
-	expect(lines[0]).toBe(`"${meta.attribution.credit.replaceAll('"', '""')}"`);
+	const credit = m.hpi_profile_credit({ credit: meta.attribution.credit });
+	expect(credit.startsWith("Data: ")).toBe(true);
+	expect(lines[0]).toBe(`"${credit.replaceAll('"', '""')}"`);
 	expect(lines).toContain("tract,tract_name,group,entry_type,field,value,unit,percentile");
 	expect(saved.contents).toContain(tract.tract);
 });

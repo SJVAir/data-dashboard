@@ -293,9 +293,9 @@ test("Download data (CSV) starts with HPI's attribution", async ({ page }) => {
 	const path = test.info().outputPath("profile.csv");
 	await file.saveAs(path);
 	const lines = (await readFile(path, "utf8")).split(/\r?\n/);
-	// Meta's credit as it is, then the citation dated today (Pacific).
+	// The widget's "Data: {credit}", then the citation dated today (Pacific).
 	expect(lines[0]).toBe(
-		'"California Healthy Places Index, Public Health Alliance of Southern California"'
+		'"Data: California Healthy Places Index, Public Health Alliance of Southern California"'
 	);
 	expect(lines[1]).toMatch(/^"Bodenreider C, .* Accessed [^{}]+\. https:/);
 	// Then a blank line and the header row, the first field the overall score.
@@ -332,10 +332,14 @@ test("the Map's tract card opens a profile in the Data Portal", async ({ page })
 	await expect(page.getByRole("heading", { level: 1, name: "Data Portal" })).toBeVisible();
 	await expect(page.getByRole("radio", { name: PROFILE })).toBeChecked();
 	await expect(page.getByTestId("where-summary")).toHaveText(new RegExp(tract.code));
-	// HPI has no record for the fixture tract: the preview says so, naming the tract.
+	// The preview is the tract's profile, named as HPI names it.
+	const preview = page.getByTestId("get-data-preview");
 	await expect(
-		page.getByTestId("get-data-preview").getByText("No Healthy Places Index data for this tract.")
+		preview
+			.locator(`[data-profile-tract="${tract.code}"] header`)
+			.getByRole("heading", { name: tract.name })
 	).toBeVisible();
+	await expect(preview.locator("[data-profile-overall]")).toBeVisible();
 });
 
 test("sharing a profile at your location shares its tract and the notice names it", async ({

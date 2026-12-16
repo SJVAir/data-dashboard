@@ -5,6 +5,7 @@ import { hpiMeta, hpiTract } from "$lib/data/hpi-meta";
 import { profileTract } from "$lib/data/hpi-tract";
 import type { WidgetDataConfig } from "$lib/data/schema";
 import type { FileAccess } from "$lib/platform/types";
+import { m } from "$lib/paraglide/messages.js";
 import { profileFileName } from "$lib/sharing/file-names";
 import { citationText } from "./format";
 import { profileOf, type Profile, type ProfileRow } from "./profile";
@@ -20,20 +21,22 @@ const COLUMNS = [
 	"percentile"
 ];
 
+const filled = (line: string) => line.trim() !== "";
+
 /**
- * HPI's attribution as the leading lines of a file: credit, the citation (dated `now`, Pacific),
- * each paragraph of the copyright notice, licence, url. Each is one text, so no line holds a
- * line break.
+ * HPI's attribution as the leading lines of a file: the widget's "Data: {credit}", the citation
+ * (dated `now`, Pacific), each paragraph of the copyright notice, licence, url. Each is one
+ * text, so no line holds a line break; an empty part is left out.
  */
 export function attributionLines(meta: HPIMeta, now: Date): string[] {
 	const { credit, copyright, license, url } = meta.attribution;
 	return [
-		credit,
+		m.hpi_profile_credit({ credit }),
 		citationText(meta, now),
-		...copyright.split("\n").filter((line) => line.trim() !== ""),
+		...copyright.split("\n"),
 		license,
 		url
-	];
+	].filter(filled);
 }
 
 /** The label of the meta group a field belongs to; the group's key if it has no label. */
@@ -44,6 +47,16 @@ function groupLabel(meta: HPIMeta, id: string): string {
 
 const quote = (text: string) => `"${text.replaceAll('"', '""')}"`;
 
+/**
+ * A value as the file writes it: a `percent` field's share (0–1) ×100, so the catalog's "%" beside
+ * it is true, rounded to 10 decimals to drop float noise (0.555 → 55.5, never 55.50000000000001)
+ * without cutting any digit HPI publishes; any other field as published.
+ */
+function fileValue(row: ProfileRow): number | null {
+	if (row.value === null || row.info.format !== "percent") return row.value;
+	return Number((row.value * 100).toFixed(10));
+}
+
 function rowOf(code: string, profile: Profile, row: ProfileRow, group: string): string {
 	const num = (n: number | null) => (n === null ? "" : plain(n));
 	return [
@@ -52,7 +65,7 @@ function rowOf(code: string, profile: Profile, row: ProfileRow, group: string): 
 		group,
 		row.id,
 		row.label,
-		num(row.value),
+		num(fileValue(row)),
 		row.units,
 		num(row.percentile)
 	]
@@ -90,7 +103,8 @@ export function profileCsv(
 
 /**
  * Saves the Neighborhood profile's CSV through the platform. Throws when the widget has no
- * tract (no place, an area, or a place outside every tract) or when the data can't be loaded.
+ * tract (no place, an area, or a place outside every tract) or when the data can't be loaded,
+ * the dataset catalog included (as the widget fails), so a file never has ids for labels.
  */
 export async function downloadProfileCsv(
 	config: WidgetDataConfig,
@@ -103,9 +117,8 @@ export async function downloadProfileCsv(
 		getMetadata().catalog(),
 		hpiTract(resolved.code)
 	]);
-	const profile = record
-		? profileOf(meta, record, catalog === "unavailable" ? undefined : catalog)
-		: null;
+	if (catalog === "unavailable") throw new Error("The dataset catalog is unavailable");
+	const profile = record ? profileOf(meta, record, catalog) : null;
 	save(
 		profileFileName(profile?.name ?? resolved.code),
 		profileCsv(meta, profile, resolved.code, new Date()),

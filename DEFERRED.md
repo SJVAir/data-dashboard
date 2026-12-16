@@ -901,6 +901,12 @@ parentheses; search for its title.
   tract views, so the trigger fired. The user chose a friendly name ("Census Tract 1, Fresno
   County") in HPI's responses only; the general `name_template` stays. **Revisit when** tracts
   appear in other resident-facing views (picker results, starter dashboards).
+  **Kept 2026-12-15 (HPI spec 3's final review, the user):** a shared Neighborhood profile's share
+  notice now names its tract this way ("Your location is shared as Census Tract 06019000602, not
+  your exact position."), since sharing names any swapped region by its regions name. The user
+  chose to keep it. **Revisit when** tracts appear in other resident-facing views (picker results,
+  starter dashboards), users ask what the code in the notice means, or the server sends a computed
+  friendly name for each tract region.
 
 - **Region GeoJSON lookups beyond about 10 requests.** _Deferred 2026-11-04 (step 3 spec 4,
   the user)._ `getRegionsGeoJSON` (and the by-code lookups) send one request per 100 codes,

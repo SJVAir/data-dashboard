@@ -3069,11 +3069,16 @@ editing. Viewing is described in "Security baseline for untrusted content".
   like "Show in a chart", the Data Portal opens with a profile draft for `region:tract:<code>` in
   history state, targeting the Map's dashboard unless it is read-only.
 - **The HPI CSV layout** (`src/lib/hpi/profile-csv.ts`; HPI spec 4's Ranked tracts CSV reuses
-  it): leading lines, each one quoted cell (meta's credit, the citation with `{date}` filled with
-  the download date, Pacific, each paragraph of the copyright, the licence, the url; then, only
-  when it applies, `not_scored` or `not_covered`), one blank line, then the header
+  it): leading lines, each one quoted cell (the widget's "Data: {credit}" with meta's credit, the
+  citation with `{date}` filled with the download date, Pacific, each paragraph of the copyright,
+  the licence, the url, any empty part left out; then, only when it applies, `not_scored` or
+  `not_covered`), one blank line, then the header
   `tract,tract_name,group,entry_type,field,value,unit,percentile` and one row per field in meta
-  order (blank values as empty cells; context fields have no percentile). The number of leading
+  order (blank values as empty cells; context fields have no percentile). A field whose meta
+  `format` is `"percent"` writes its 0–1 share ×100, so the catalog's "%" beside it is true
+  (rounded to 10 decimals against float noise); every other value, and every percentile (0–1),
+  as published (the user, 2026-12-15). With no dataset catalog the download fails, as the widget
+  does, rather than write ids for labels. The number of leading
   lines varies with the copyright's paragraphs: a reader skips to the header row. The file is
   named by the tract (`profileFileName`), with no dates. The other data CSVs have no leading lines.
 

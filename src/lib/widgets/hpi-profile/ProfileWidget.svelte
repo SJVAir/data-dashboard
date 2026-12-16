@@ -103,7 +103,8 @@
 
 	/**
 	 * The generated title: the tract's HPI name (the region's name when HPI has no row); the type's
-	 * own title for any other state, so a tract's name never outlives it.
+	 * own title for any other settled state (no tract, a failure, or no row and no name), so a
+	 * tract's name never outlives it. While loading, the title stays as it is.
 	 */
 	$effect(() => {
 		const name =
@@ -112,10 +113,9 @@
 				: body?.kind === "not-covered"
 					? body.name
 					: null;
+		const settled = failure !== null || body !== undefined || (tract && tract.kind !== "tract");
 		if (name) setGeneratedTitle(widget.id, name);
-		else if (tract && tract.kind !== "tract") {
-			setGeneratedTitle(widget.id, m.widget_hpi_profile_title());
-		}
+		else if (settled) setGeneratedTitle(widget.id, m.widget_hpi_profile_title());
 	});
 
 	/** The shared states: idle (no place), an error, loading. */

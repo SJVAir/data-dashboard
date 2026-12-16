@@ -71,3 +71,17 @@ test("the button is at least 24 px", async () => {
 	expect(box.width).toBeGreaterThanOrEqual(24);
 	expect(box.height).toBeGreaterThanOrEqual(24);
 });
+
+test("long text stays on a small screen and scrolls inside the popover", async () => {
+	await page.viewport(320, 480);
+	render(Toggletip, { label: "About the data", text: Array(80).fill(TEXT).join("\n\n") });
+	await page.getByRole("button", { name: "About the data" }).click();
+	await expect.poll(content).not.toBeNull();
+	const el = content()!;
+	await animationsSettled(el);
+	const box = el.getBoundingClientRect();
+	expect(box.top).toBeGreaterThanOrEqual(0);
+	expect(box.bottom).toBeLessThanOrEqual(window.innerHeight);
+	expect(getComputedStyle(el).overflowY).toBe("auto");
+	expect(el.scrollHeight).toBeGreaterThan(el.clientHeight);
+});

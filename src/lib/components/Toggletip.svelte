@@ -18,7 +18,8 @@
 </script>
 
 <!-- A toggletip: a real button; click, tap, Enter or Space toggles; hover also opens it (the
-text stays while the pointer is over it); Escape or an outside click closes it. -->
+text stays while the pointer is over it); Escape or an outside click closes it. A long text
+scrolls inside the popover, which never runs past the screen (bits-ui's available height). -->
 <!-- The live region is always rendered (empty until opened), so a screen reader announces the
 text when it is set; the visible copy is aria-hidden so it isn't read twice. -->
 <span class="inline-flex">
@@ -34,7 +35,7 @@ text when it is set; the visible copy is aria-hidden so it isn't read twice. -->
 			<CircleQuestionMarkIcon class="size-4" aria-hidden="true" />
 		</Popover.Trigger>
 		<Popover.Content
-			class="w-64 p-2 text-xs motion-reduce:animate-none"
+			class="max-h-(--bits-popover-content-available-height) w-64 overflow-y-auto p-2 text-xs motion-reduce:animate-none"
 			trapFocus={false}
 			onOpenAutoFocus={keepFocus}
 			onCloseAutoFocus={keepFocus}
