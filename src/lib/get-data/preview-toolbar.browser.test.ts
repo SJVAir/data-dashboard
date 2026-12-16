@@ -203,8 +203,8 @@ const HPI_ENTRY = {
 /** The HPI meta both the Data Portal's picker and the Map's toolbar read. */
 const HPI_META = {
 	fields: {
-		"hpi-score": { percentile: true, summary: "The overall score." },
-		"hpi-pm25": { percentile: true, summary: "Fine particle pollution." }
+		"hpi-score": { column: "hpi", percentile: true, summary: "The overall score." },
+		"hpi-pm25": { column: "pm25", percentile: true, summary: "Fine particle pollution." }
 	},
 	texts: {
 		percentile: "Healthier than {percent}",

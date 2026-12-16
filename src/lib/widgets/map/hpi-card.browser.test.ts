@@ -7,10 +7,10 @@ import HPITractCard from "./HPITractCard.svelte";
 
 const META = {
 	fields: {
-		"hpi-score": { percentile: true, format: "number", precision: 1 },
-		"hpi-pm25": { percentile: true, format: "number", precision: 1 },
-		"hpi-white": { percentile: false, format: "percent", precision: 0 },
-		"hpi-life-expectancy": { percentile: false, format: "number", precision: 1 }
+		"hpi-score": { column: "hpi", percentile: true, format: "number", precision: 1 },
+		"hpi-pm25": { column: "pm25", percentile: true, format: "number", precision: 1 },
+		"hpi-white": { column: "pop_white_pct", percentile: false, format: "percent", precision: 0 },
+		"hpi-life-expectancy": { column: "leb", percentile: false, format: "number", precision: 1 }
 	},
 	texts: {
 		percentile: "Healthier conditions than {percent} of California census tracts",

@@ -8,7 +8,7 @@ import { hpiTooltips } from "./hpi-tooltip";
 import RenderSnippet from "./test-harness/RenderSnippet.svelte";
 
 const META = {
-	fields: { "hpi-score": { percentile: true, format: "number", precision: 1 } },
+	fields: { "hpi-score": { column: "hpi", percentile: true, format: "number", precision: 1 } },
 	texts: {
 		percentile: "Healthier than {percent}",
 		quartile: { "1": "Least", "2": "Second", "3": "Third", "4": "Best" },

@@ -105,6 +105,7 @@
 		],
 		"fields": {
 			"hpi-score": {
+				"column": "hpi",
 				"role": "overall",
 				"group": "overall",
 				"format": "number",
@@ -117,6 +118,7 @@
 				"link": null
 			},
 			"hpi-life-expectancy": {
+				"column": "leb",
 				"role": "overall",
 				"group": "overall",
 				"format": "number",
@@ -129,6 +131,7 @@
 				"link": null
 			},
 			"hpi-economic": {
+				"column": "economic",
 				"role": "policy-area",
 				"group": "economic",
 				"format": "number",
@@ -141,6 +144,7 @@
 				"link": "https://policies.healthyplacesindex.org/economic"
 			},
 			"hpi-education": {
+				"column": "education",
 				"role": "policy-area",
 				"group": "education",
 				"format": "number",
@@ -153,6 +157,7 @@
 				"link": "https://policies.healthyplacesindex.org/education"
 			},
 			"hpi-social": {
+				"column": "social",
 				"role": "policy-area",
 				"group": "social",
 				"format": "number",
@@ -165,6 +170,7 @@
 				"link": "https://policies.healthyplacesindex.org/social"
 			},
 			"hpi-transportation": {
+				"column": "transportation",
 				"role": "policy-area",
 				"group": "transportation",
 				"format": "number",
@@ -177,6 +183,7 @@
 				"link": "https://policies.healthyplacesindex.org/transportation"
 			},
 			"hpi-housing": {
+				"column": "housing",
 				"role": "policy-area",
 				"group": "housing",
 				"format": "number",
@@ -189,6 +196,7 @@
 				"link": "https://policies.healthyplacesindex.org/housing"
 			},
 			"hpi-healthcare-access": {
+				"column": "insurance",
 				"role": "policy-area",
 				"group": "healthcare-access",
 				"format": "number",
@@ -201,6 +209,7 @@
 				"link": "https://policies.healthyplacesindex.org/healthcare-access"
 			},
 			"hpi-clean-environment": {
+				"column": "clean_enviro",
 				"role": "policy-area",
 				"group": "clean-environment",
 				"format": "number",
@@ -213,6 +222,7 @@
 				"link": "https://policies.healthyplacesindex.org/clean-environment"
 			},
 			"hpi-neighborhood": {
+				"column": "neighborhood",
 				"role": "policy-area",
 				"group": "neighborhood",
 				"format": "number",
@@ -225,6 +235,7 @@
 				"link": "https://policies.healthyplacesindex.org/neighborhood"
 			},
 			"hpi-above-poverty": {
+				"column": "abovepoverty",
 				"role": "indicator",
 				"group": "economic",
 				"format": "percent",
@@ -237,6 +248,7 @@
 				"link": "https://policies.healthyplacesindex.org/economic/above-poverty"
 			},
 			"hpi-employed": {
+				"column": "employed",
 				"role": "indicator",
 				"group": "economic",
 				"format": "percent",
@@ -249,6 +261,7 @@
 				"link": "https://policies.healthyplacesindex.org/economic/employed"
 			},
 			"hpi-per-capita-income": {
+				"column": "percapitaincome",
 				"role": "indicator",
 				"group": "economic",
 				"format": "currency",
@@ -261,6 +274,7 @@
 				"link": "https://policies.healthyplacesindex.org/economic/per-capita-income"
 			},
 			"hpi-bachelors-education": {
+				"column": "bachelorsed",
 				"role": "indicator",
 				"group": "education",
 				"format": "percent",
@@ -273,6 +287,7 @@
 				"link": "https://policies.healthyplacesindex.org/education/bachelor's-education"
 			},
 			"hpi-high-school-enrollment": {
+				"column": "inhighschool",
 				"role": "indicator",
 				"group": "education",
 				"format": "percent",
@@ -285,6 +300,7 @@
 				"link": "https://policies.healthyplacesindex.org/education/high-school-enrollment"
 			},
 			"hpi-preschool-enrollment": {
+				"column": "inpreschool",
 				"role": "indicator",
 				"group": "education",
 				"format": "percent",
@@ -297,6 +313,7 @@
 				"link": "https://policies.healthyplacesindex.org/education/preschool-enrollment"
 			},
 			"hpi-voting": {
+				"column": "voting",
 				"role": "indicator",
 				"group": "social",
 				"format": "percent",
@@ -309,6 +326,7 @@
 				"link": "https://policies.healthyplacesindex.org/social/voting"
 			},
 			"hpi-census-response": {
+				"column": "censusresponse",
 				"role": "indicator",
 				"group": "social",
 				"format": "percent",
@@ -321,6 +339,7 @@
 				"link": "https://policies.healthyplacesindex.org/social/census-response"
 			},
 			"hpi-automobile-access": {
+				"column": "automobile",
 				"role": "indicator",
 				"group": "transportation",
 				"format": "percent",
@@ -333,6 +352,7 @@
 				"link": "https://policies.healthyplacesindex.org/transportation/automobile-access"
 			},
 			"hpi-active-commuting": {
+				"column": "commute",
 				"role": "indicator",
 				"group": "transportation",
 				"format": "percent",
@@ -345,6 +365,7 @@
 				"link": "https://policies.healthyplacesindex.org/transportation/active-commuting"
 			},
 			"hpi-homeownership": {
+				"column": "homeownership",
 				"role": "indicator",
 				"group": "housing",
 				"format": "percent",
@@ -357,6 +378,7 @@
 				"link": "https://policies.healthyplacesindex.org/housing/homeownership"
 			},
 			"hpi-housing-habitability": {
+				"column": "houserepair",
 				"role": "indicator",
 				"group": "housing",
 				"format": "percent",
@@ -369,6 +391,7 @@
 				"link": "https://policies.healthyplacesindex.org/housing/housing-habitability"
 			},
 			"hpi-uncrowded-housing": {
+				"column": "uncrowded",
 				"role": "indicator",
 				"group": "housing",
 				"format": "percent",
@@ -381,6 +404,7 @@
 				"link": "https://policies.healthyplacesindex.org/housing/uncrowded-housing"
 			},
 			"hpi-homeowner-cost-burden": {
+				"column": "ownsevere",
 				"role": "indicator",
 				"group": "housing",
 				"format": "percent",
@@ -393,6 +417,7 @@
 				"link": "https://policies.healthyplacesindex.org/housing/severely-cost-burdened-low-income-homeowners"
 			},
 			"hpi-renter-cost-burden": {
+				"column": "rentsevere",
 				"role": "indicator",
 				"group": "housing",
 				"format": "percent",
@@ -405,6 +430,7 @@
 				"link": "https://policies.healthyplacesindex.org/housing/severely-cost-burdened-low-income-renters"
 			},
 			"hpi-insured-adults": {
+				"column": "insured",
 				"role": "indicator",
 				"group": "healthcare-access",
 				"format": "percent",
@@ -417,6 +443,7 @@
 				"link": "https://policies.healthyplacesindex.org/healthcare-access/insured-adults"
 			},
 			"hpi-pm25": {
+				"column": "pm25",
 				"role": "indicator",
 				"group": "clean-environment",
 				"format": "number",
@@ -429,6 +456,7 @@
 				"link": "https://policies.healthyplacesindex.org/clean-environment/fine-particulate-matter-(pm2.5)"
 			},
 			"hpi-ozone": {
+				"column": "ozone",
 				"role": "indicator",
 				"group": "clean-environment",
 				"format": "number",
@@ -441,6 +469,7 @@
 				"link": "https://policies.healthyplacesindex.org/clean-environment/ozone"
 			},
 			"hpi-diesel-pm": {
+				"column": "dieselpm",
 				"role": "indicator",
 				"group": "clean-environment",
 				"format": "number",
@@ -453,6 +482,7 @@
 				"link": "https://policies.healthyplacesindex.org/clean-environment/diesel-particulate-matter"
 			},
 			"hpi-drinking-water": {
+				"column": "water_contam",
 				"role": "indicator",
 				"group": "clean-environment",
 				"format": "number",
@@ -465,6 +495,7 @@
 				"link": "https://policies.healthyplacesindex.org/clean-environment/safe-drinking-water"
 			},
 			"hpi-park-access": {
+				"column": "parkaccess",
 				"role": "indicator",
 				"group": "neighborhood",
 				"format": "percent",
@@ -477,6 +508,7 @@
 				"link": "https://policies.healthyplacesindex.org/neighborhood/park-access"
 			},
 			"hpi-tree-canopy": {
+				"column": "treecanopy",
 				"role": "indicator",
 				"group": "neighborhood",
 				"format": "percent",
@@ -489,6 +521,7 @@
 				"link": "https://policies.healthyplacesindex.org/neighborhood/tree-canopy"
 			},
 			"hpi-retail-density": {
+				"column": "retail",
 				"role": "indicator",
 				"group": "neighborhood",
 				"format": "number",
@@ -501,6 +534,7 @@
 				"link": "https://policies.healthyplacesindex.org/neighborhood/retail-density"
 			},
 			"hpi-population": {
+				"column": "population",
 				"role": "context",
 				"group": "context",
 				"format": "number",
@@ -513,6 +547,7 @@
 				"link": null
 			},
 			"hpi-group-quarters": {
+				"column": "pct_group_quarters",
 				"role": "context",
 				"group": "context",
 				"format": "percent",
@@ -525,6 +560,7 @@
 				"link": null
 			},
 			"hpi-hispanic-latino": {
+				"column": "pop_latino_pct",
 				"role": "context",
 				"group": "context",
 				"format": "percent",
@@ -537,6 +573,7 @@
 				"link": null
 			},
 			"hpi-white": {
+				"column": "pop_white_pct",
 				"role": "context",
 				"group": "context",
 				"format": "percent",
@@ -549,6 +586,7 @@
 				"link": null
 			},
 			"hpi-black": {
+				"column": "pop_black_pct",
 				"role": "context",
 				"group": "context",
 				"format": "percent",
@@ -561,6 +599,7 @@
 				"link": null
 			},
 			"hpi-asian": {
+				"column": "pop_asian_pct",
 				"role": "context",
 				"group": "context",
 				"format": "percent",
@@ -573,6 +612,7 @@
 				"link": null
 			},
 			"hpi-multiracial": {
+				"column": "pop_multiple_pct",
 				"role": "context",
 				"group": "context",
 				"format": "percent",
@@ -585,6 +625,7 @@
 				"link": null
 			},
 			"hpi-american-indian": {
+				"column": "pop_native_pct",
 				"role": "context",
 				"group": "context",
 				"format": "percent",
@@ -597,6 +638,7 @@
 				"link": null
 			},
 			"hpi-pacific-islander": {
+				"column": "pop_pacisl_pct",
 				"role": "context",
 				"group": "context",
 				"format": "percent",
@@ -609,6 +651,7 @@
 				"link": null
 			},
 			"hpi-other-race": {
+				"column": "pop_other_pct",
 				"role": "context",
 				"group": "context",
 				"format": "percent",

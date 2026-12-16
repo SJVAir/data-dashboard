@@ -37,10 +37,10 @@ const TEXTS = {
 
 const META = {
 	fields: {
-		"hpi-score": { percentile: true },
-		"hpi-pm25": { percentile: true },
-		"hpi-white": { percentile: false, format: "percent", precision: 0 },
-		"hpi-population": { percentile: false, format: "number", precision: 0 }
+		"hpi-score": { column: "hpi", percentile: true },
+		"hpi-pm25": { column: "pm25", percentile: true },
+		"hpi-white": { column: "pop_white_pct", percentile: false, format: "percent", precision: 0 },
+		"hpi-population": { column: "population", percentile: false, format: "number", precision: 0 }
 	},
 	texts: TEXTS,
 	vintage: { data_years: "2015–2019", published: 2022, tract_year: 2020 },

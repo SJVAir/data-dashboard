@@ -5587,7 +5587,10 @@ describe("Healthy Places Index", () => {
 		}
 	];
 	const HPI_META = {
-		fields: { "hpi-score": { percentile: true }, "hpi-pm25": { percentile: true } },
+		fields: {
+			"hpi-score": { column: "hpi", percentile: true },
+			"hpi-pm25": { column: "pm25", percentile: true }
+		},
 		texts: {
 			percentile: "Healthier than {percent}",
 			quartile: { "1": "Least healthy 25%", "2": "2", "3": "3", "4": "4" },
