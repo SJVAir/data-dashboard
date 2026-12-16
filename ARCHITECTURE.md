@@ -2831,31 +2831,33 @@ for the data that tile holds.
   - **Failures.** A failed load shows the note banner with Retry; a gone filter makes the sources
     `unavailable` (`filter-gone`), with the banner and the reason in the legend.
 - **Healthy Places Index** (HPI spec 2, built 2026-12-15,
-  `docs/superpowers/specs/2026-12-15-hpi-spec-2-portal-and-map-design.md`). The catalog's `hpi`,
-  a context layer with no dates (see "Datasets line up"). It is stored as the place-less layer
+  `docs/superpowers/specs/2026-12-15-hpi-spec-2-portal-and-map-design.md`). The catalog's `hpi`, a
+  context layer with no dates (see "Datasets line up"). It is stored as the place-less layer
   `{ dataset: "hpi" }` and three Map options, all toolbar keys: `hpiField` (the shaded field, or
-  `"none"` for the outline only; missing means `hpi-score`, and a field the catalog no longer
-  lists draws `hpi-score`), `hpiOutline` (only `true` stored) and `hpiShown` (only `false`
-  stored). `HPIBlock` (`data/hpi-block.svelte.ts`) loads HPI meta, the field's values, the score's
-  and life expectancy's (each once a page) and every current tract's shape, and joins them by
-  tract code; it never polls. **HPI follows Where** (spec amendment, 2026-12-16): like the
-  monitors and the schools and child-care sites, it draws only inside the person's places, so
-  only the Where's tracts are drawn. `hpiWhereCodes` (`data/hpi-where.ts`) gives their codes: the
-  Where's regions (`whereRegionRefs` in `data/locations.ts`, shared with the sites, so a school is
-  the first of its fallback keys the server has and a point is `placeRegion`'s region) through
-  `hpiTractsIn`, the Ranked tracts rule, so the two widgets agree. The block looks the codes up
-  again when the Where changes (the last request aborted) and filters the Valley-wide shapes and
-  values without loading them again; a failed lookup is the HPI's error note with Retry. With no
-  Where it loads and draws nothing (`hpiDrawn` needs a Where) and joins the Map's "needs a place"
-  state (`needsPlace`): a Map whose only layer is HPI asks for a place, and beside other layers the
-  sites' note names it ("Add a place to show …", one note for the ticked sites and HPI). `HPILayers.svelte` draws those tracts shaded by the
-  field's percentile on meta's scale (below the fill), and the least healthy 25% of them as an
-  outline (above the fill, not pickable, on meta's `outline` scale), each with its own legend
-  section; a tract with no figure is one "No HPI score" row, with the server's reason in its
-  accessible name and tooltip. A tract's card (`HPITractCard.svelte`) shows the field, the overall rank and quartile
-  and life expectancy, in meta's words. The toolbar has a Layers row and an HPI group (the field,
-  in meta's groups, and the outline). The Map frames on its places and takes its main input from
-  the pollutant layer, never HPI.
+  `"none"` for the outline only; missing means `hpi-score`, and a field the catalog no longer lists
+  draws `hpi-score`), `hpiOutline` (only `true` stored) and `hpiShown` (only `false` stored).
+  `HPIBlock` (`data/hpi-block.svelte.ts`) loads HPI meta, the field's values, the score's and life
+  expectancy's (each once a page) and every current tract's shape, and joins them by tract code; it
+  never polls. **HPI follows Where** (spec amendment, 2026-12-16): like the monitors and the schools
+  and child-care sites, it draws only inside the person's places, so only the Where's tracts are
+  drawn. `hpiWhereCodes` (`data/hpi-where.ts`) gives their codes: the Where's regions
+  (`whereRegionRefs` in `data/locations.ts`, shared with the sites, so a school is the first of its
+  fallback keys the server has and a point is `placeRegion`'s region) through `hpiTractsIn`, the
+  Ranked tracts rule, so the two widgets agree. The block looks the codes up again when the Where
+  changes (the last request aborted) and filters the Valley-wide shapes and values without loading
+  them again. If the server has none of the Where's areas, it draws no tracts and shows no error
+  (the frame says the region is unresolved, and Retry couldn't help); a failed load is the HPI's
+  error note with Retry. With no Where it loads and draws nothing (`hpiDrawn` needs a Where) and
+  joins the Map's "needs a place" state (`needsPlace`): a Map whose only layer is HPI asks for a
+  place, and beside other layers the sites' note names it ("Add a place to show …", one note for the
+  ticked sites and HPI). `HPILayers.svelte` draws those tracts shaded by the field's percentile on
+  meta's scale (below the fill), and the least healthy 25% of them as an outline (above the fill,
+  not pickable, on meta's `outline` scale), each with its own legend section; a tract with no figure
+  is one "No HPI score" row, with the server's reason in its accessible name and tooltip. A tract's
+  card (`HPITractCard.svelte`) shows the field, the overall rank and quartile and life expectancy,
+  in meta's words. The toolbar has a Layers row and an HPI group (the field, in meta's groups, and
+  the outline). The Map frames on its places and takes its main input from the pollutant layer,
+  never HPI.
 - **Schools and child care** (step 5 spec 7c, built 2026-11-22; spec
   `docs/superpowers/specs/2026-11-21-step-5-spec-7-data-portal-design.md`). The locations layer
   is drawn with map-sdk's schools preset.

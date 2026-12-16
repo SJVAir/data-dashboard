@@ -5838,7 +5838,7 @@ describe("Healthy Places Index", () => {
 		expect(pluginOf(map, "hpi-outline")?.options.source.features?.features).toEqual([]);
 	});
 
-	test("shades every tract under the fill and outlines the least healthy over it", async () => {
+	test("shades the Where's tracts under the fill and outlines the least healthy over it", async () => {
 		rated({ catalog: async () => HPI_CATALOG });
 		const widget = mapWidget(region("019"));
 		widget.data.layers.push({ dataset: "hpi" });
@@ -5987,6 +5987,36 @@ describe("Healthy Places Index", () => {
 		await expect.poll(() => screen.getByText(message).query()).toBeNull();
 		await expect.poll(() => pluginOf(map, "hpi")?.options.source.features?.features.length).toBe(2);
 		expect(getHPIMeta).toHaveBeenCalledTimes(2);
+	});
+
+	test("an area the server doesn't know draws no tracts and shows no HPI error", async () => {
+		vi.mocked(getResolvers).mockReturnValue({
+			locations: { resolve: async () => null },
+			regions: { resolve: async () => null }
+		} as never);
+		const widget = noPollutant({ ...region("019"), monitorTypes: [] }, [{ dataset: "hpi" }]);
+		widget.options = { hpiOutline: true };
+		await show(widget);
+		const map = await madeMap();
+		map.ready = true;
+		await expect.poll(() => pluginOf(map, "hpi")?.options.source.features?.features).toEqual([]);
+		expect(pluginOf(map, "hpi-outline")?.options.source.features?.features).toEqual([]);
+		expect(getHPITracts).not.toHaveBeenCalled();
+		expect(frame.querySelector("[data-map-hpi-failed]")).toBeNull();
+	});
+
+	test("a failed tract list says so with Retry, which shades the Where's tracts", async () => {
+		vi.mocked(getHPITracts).mockRejectedValueOnce(new Error("down"));
+		const widget = noPollutant({ ...region("019"), monitorTypes: [] }, [{ dataset: "hpi" }]);
+		const screen = await show(widget);
+		const map = await madeMap();
+		map.ready = true;
+		const message = m.map_hpi_failed({ layer: "Healthy Places Index" });
+		await expect.element(screen.getByText(message)).toBeVisible();
+		await frame.querySelector<HTMLElement>("[data-map-hpi-failed] button")!.click();
+		await expect.poll(() => screen.getByText(message).query()).toBeNull();
+		await expect.poll(() => pluginOf(map, "hpi")?.options.source.features?.features.length).toBe(2);
+		expect(getHPITracts).toHaveBeenCalledTimes(2);
 	});
 
 	const hpiSelect = () => frame.querySelector<HTMLSelectElement>('[data-option="hpiField"]');

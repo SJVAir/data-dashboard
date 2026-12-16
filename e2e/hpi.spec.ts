@@ -419,6 +419,9 @@ function hpiMapWidget(id: string, x: number, place: Place) {
 	};
 }
 
+/** The tract list's path (`hpi/3.0/`), as `routeHPIData` serves it. */
+const HPI_LIST_PATH = /\/api\/2\.0\/hpi\/3\.0\/$/;
+
 /** The tract rows of `map`'s feature list (it opens the list). */
 async function listedTracts(map: Locator): Promise<Locator> {
 	const button = map.getByRole("button", { name: "List of features on the map" });
@@ -440,6 +443,13 @@ test("a Map's HPI shades only the tracts of its Where", async ({ page, context }
 		hpiMapWidget("w0", 0, { kind: "region", type: "city", code: "0627000" }),
 		hpiMapWidget("w1", 6, { kind: "region", type: "county", code: "06039" })
 	] as never;
+	// Madera County's tract list answered (its server id, `4fjmg`).
+	const maderaList = page.waitForResponse((response) => {
+		const url = new URL(response.url());
+		return HPI_LIST_PATH.test(url.pathname) && url.searchParams.get("region_id") === "4fjmg";
+	});
+	// Without WebGL no map loads and the test skips: never an unhandled rejection at page close.
+	maderaList.catch(() => {});
 	await openDoc(page, doc, 2);
 	const fresno = "PM2.5 map · Fresno";
 	const madera = "PM2.5 map · Madera County";
@@ -456,10 +466,19 @@ test("a Map's HPI shades only the tracts of its Where", async ({ page, context }
 		)
 	).toBeVisible();
 	await expect(await listedTracts(city)).toHaveCount(3);
-	// Madera County's: none, though the three shapes are in its view.
+	// Madera County's: none, though the three shapes are in its view. Counted only once its own
+	// lookup has answered and its shading is ready (the legend says "Loading" until then, and
+	// shows the field's section with meta's note after), so a 0 never comes from a pending lookup.
+	await maderaList;
+	const county = page.getByRole("region", { name: madera, exact: true });
+	const toggle = county.getByRole("button", { name: "Legend", exact: true });
+	if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
 	await expect(
-		await listedTracts(page.getByRole("region", { name: madera, exact: true }))
-	).toHaveCount(0);
+		county
+			.getByRole("region", { name: "Legend", exact: true })
+			.getByText("Data years: 2015–2019", { exact: true })
+	).toBeVisible();
+	await expect(await listedTracts(county)).toHaveCount(0);
 
 	// Looked up as Ranked tracts looks each up: by server id, tracts overlapping a city and
 	// contained in a county; never every Valley tract.

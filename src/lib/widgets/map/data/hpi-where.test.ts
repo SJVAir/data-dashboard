@@ -13,6 +13,7 @@ function deps(over: Partial<WhereCodesDeps> = {}): WhereCodesDeps {
 			{ type: "county", code: "019" },
 			{ type: "city", code: "fresno" }
 		]),
+		regionId: vi.fn(async (type: string, code: string) => `id-${type}-${code}`),
 		tracts: vi.fn(async () => ({ tracts: [t("A"), t("C")], missing: [] })),
 		...over
 	};
@@ -45,9 +46,26 @@ describe("hpiWhereCodes", () => {
 		expect(d.tracts).not.toHaveBeenCalled();
 	});
 
-	it("rejects as the tract list does when no area is found", async () => {
-		const error = new Error("None of the chosen areas could be found");
+	it("areas the server doesn't know are an unresolved region, with no tracts asked", async () => {
+		const d = deps({ regionId: vi.fn(async () => null) });
+		expect(await hpiWhereCodes(DATA, undefined, d)).toEqual({ unavailable: "region-unresolved" });
+		expect(d.regionId).toHaveBeenCalledWith("county", "019");
+		expect(d.regionId).toHaveBeenCalledWith("city", "fresno");
+		expect(d.tracts).not.toHaveBeenCalled();
+	});
+
+	it("one area the server knows is enough: the tracts are asked", async () => {
+		const d = deps({
+			regionId: vi.fn(async (type: string) => (type === "city" ? "id-city" : null))
+		});
+		expect(await hpiWhereCodes(DATA, undefined, d)).toEqual(new Set(["A", "C"]));
+	});
+
+	it("rejects when the regions or the tract list can't be loaded", async () => {
+		const error = new Error("down");
 		const d = deps({ tracts: vi.fn(async () => Promise.reject(error)) });
 		await expect(hpiWhereCodes(DATA, undefined, d)).rejects.toBe(error);
+		const lookup = deps({ regionId: vi.fn(async () => Promise.reject(error)) });
+		await expect(hpiWhereCodes(DATA, undefined, lookup)).rejects.toBe(error);
 	});
 });
