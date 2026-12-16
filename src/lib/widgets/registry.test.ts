@@ -11,6 +11,21 @@ import {
 	type WidgetType
 } from "./registry";
 import { noteType } from "./notes";
+// The types under test load with the file, not inside a test: the Map type's first load pulls in
+// the data layer and date-fns's full index (about 250 files, ~0.5 s cold in Node, several seconds
+// on a loaded machine), which isn't what these tests check and shouldn't count toward a test's
+// time limit.
+import { contributionCalendarType } from "./calendars/contribution";
+import { monthCalendarType } from "./calendars/month";
+import { chartType } from "./chart";
+import { currentType } from "./current";
+import { forecastType } from "./forecast";
+import { hpiProfileType } from "./hpi-profile";
+import { hpiRankedType } from "./hpi-ranked";
+import { mapType } from "./map";
+import { outsideType } from "./outside";
+import { placeholderType } from "./placeholder";
+import { dataTableType } from "./table";
 import { updateNotice } from "$lib/safety/update-notice.svelte";
 
 // A failed load sets the app-wide reload notice.
@@ -120,9 +135,7 @@ describe("widget registry", () => {
 });
 
 describe("calendar types", () => {
-	test("both register as data types with their spans and default ranges", async () => {
-		const { monthCalendarType } = await import("./calendars/month");
-		const { contributionCalendarType } = await import("./calendars/contribution");
+	test("both register as data types with their spans and default ranges", () => {
 		registerWidgetType(monthCalendarType);
 		registerWidgetType(contributionCalendarType);
 		const names = dataTypes().map((t) => t.type);
@@ -141,8 +154,7 @@ describe("calendar types", () => {
 });
 
 describe("the Map type", () => {
-	test("goes through the Data Portal: no direct add, listed once as a data type", async () => {
-		const { mapType } = await import("./map");
+	test("goes through the Data Portal: no direct add, listed once as a data type", () => {
 		registerWidgetType(mapType);
 		expect(mapType.addable).toBeUndefined();
 		const entries = addWidgetEntries().filter((e) => e.type.type === mapType.type);
@@ -150,8 +162,7 @@ describe("the Map type", () => {
 		expect(entries[0].direct).toBe(false);
 	});
 
-	test("is a range type that offers Now, with no pinned resolution, up to 366 stops", async () => {
-		const { mapType } = await import("./map");
+	test("is a range type that offers Now, with no pinned resolution, up to 366 stops", () => {
 		expect(mapType.time).toBe("range");
 		expect(mapType.now).toBe(true);
 		expect(mapType.resolution).toBeUndefined();
@@ -162,17 +173,17 @@ describe("the Map type", () => {
 });
 
 describe("every widget type", () => {
-	test("its default size is at least its minimum size", async () => {
+	test("its default size is at least its minimum size", () => {
 		const all = [
-			(await import("./placeholder")).placeholderType,
-			(await import("./chart")).chartType,
-			(await import("./calendars/month")).monthCalendarType,
-			(await import("./calendars/contribution")).contributionCalendarType,
-			(await import("./current")).currentType,
-			(await import("./forecast")).forecastType,
-			(await import("./outside")).outsideType,
-			(await import("./table")).dataTableType,
-			(await import("./map")).mapType
+			placeholderType,
+			chartType,
+			monthCalendarType,
+			contributionCalendarType,
+			currentType,
+			forecastType,
+			outsideType,
+			dataTableType,
+			mapType
 		];
 		for (const t of all) {
 			expect(t.defaultSize.w, t.type).toBeGreaterThanOrEqual(t.minSize.w);
@@ -201,8 +212,7 @@ describe("every widget type", () => {
 });
 
 describe("the Neighborhood profile type", () => {
-	test("the profile is a timeless one-place HPI data type", async () => {
-		const { hpiProfileType } = await import("./hpi-profile");
+	test("the profile is a timeless one-place HPI data type", () => {
 		registerWidgetType(hpiProfileType);
 		const t = getWidgetType("hpi-profile");
 		expect(t?.time).toBe("none");
@@ -219,8 +229,7 @@ describe("the Neighborhood profile type", () => {
 });
 
 describe("the Ranked tracts type", () => {
-	test("ranked tracts is a timeless HPI data type taking any number of areas", async () => {
-		const { hpiRankedType } = await import("./hpi-ranked");
+	test("ranked tracts is a timeless HPI data type taking any number of areas", () => {
 		registerWidgetType(hpiRankedType);
 		const t = getWidgetType("hpi-ranked");
 		expect(t?.time).toBe("none");
