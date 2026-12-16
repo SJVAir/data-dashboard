@@ -208,6 +208,7 @@ const HPI_META = {
 	},
 	texts: {
 		percentile: "Healthier than {percent}",
+		field_percentile: "Better than {percent}",
 		quartile: { "1": "Least healthy 25%", "2": "2", "3": "3", "4": "4" },
 		not_scored: "Not scored.",
 		not_covered: "Not covered.",

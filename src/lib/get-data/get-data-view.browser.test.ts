@@ -4075,6 +4075,7 @@ describe("the Healthy Places Index section (Show as Map)", () => {
 				texts: {
 					estimates: "Estimates for 2015–2019.",
 					percentile: "Healthier than {percent}",
+					field_percentile: "Better than {percent}",
 					quartile: {},
 					no_value: "No value",
 					no_score_label: "Not scored"

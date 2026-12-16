@@ -11,6 +11,7 @@ const META = {
 	fields: { "hpi-score": { column: "hpi", percentile: true, format: "number", precision: 1 } },
 	texts: {
 		percentile: "Healthier than {percent}",
+		field_percentile: "Better than {percent}",
 		quartile: { "1": "Least", "2": "Second", "3": "Third", "4": "Best" },
 		not_scored: "Not scored.",
 		not_covered: "Not covered.",
