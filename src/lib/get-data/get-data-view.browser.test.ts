@@ -20,7 +20,7 @@ import {
 } from "$lib/data/testing/dataset-catalog";
 import { FIXTURE_CATALOG, fixtureMetadata } from "$lib/data/testing/fixtures";
 import type { QueryData } from "$lib/data/types";
-import { formatDate, formatDateRange, todayPacific } from "$lib/format";
+import { formatDate, formatDateRange, formatList, todayPacific } from "$lib/format";
 import { resolveRange } from "$lib/format/range";
 import { m } from "$lib/paraglide/messages.js";
 import { setPlatform } from "$lib/platform";
@@ -3817,7 +3817,9 @@ describe("the Healthy Places Index section (Show as Map)", () => {
 			await expect.element(trigger).toBeDisabled();
 			await expect
 				.element(trigger)
-				.toHaveAccessibleDescription(m.get_data_section_only_for({ types: "Map" }));
+				.toHaveAccessibleDescription(
+					m.get_data_section_only_for({ types: formatList(["Neighborhood profile", "Map"]) })
+				);
 			expect(page.getByRole("switch", { name: SWITCH }).query()).toBeNull();
 		}
 		expect((await current()).data.layers.some((l) => l.dataset === "hpi")).toBe(false);
@@ -3853,5 +3855,102 @@ describe("the Healthy Places Index section (Show as Map)", () => {
 		await expect
 			.element(page.getByText(m.getdata_hpi_credit({ credit: HPI_META.attribution.credit })))
 			.toBeVisible();
+	});
+
+	describe("Show as Neighborhood profile", () => {
+		const PROFILE = "Neighborhood profile";
+		/** A profile at a county (the preview shows its area note, so nothing is fetched). */
+		const profileDraft = (): Draft => {
+			fake.regionNames["county:06019"] = "Fresno County";
+			return {
+				type: "hpi-profile",
+				data: {
+					place: { kind: "region", type: "county", code: "06019" },
+					layers: [{ dataset: "hpi" }]
+				}
+			};
+		};
+		const when = () => page.getByRole("heading", { name: m.get_data_when(), exact: true });
+		const resolution = () =>
+			page.getByRole("heading", { name: new RegExp(`^${m.get_data_resolution()}`) });
+
+		test("Show as Neighborhood profile hides When and Data resolution and shows only HPI", async () => {
+			const { current, host } = await show(areasDraft(["06019", "06029"], {}, ["aqi-forecast"]));
+			await expect.element(when()).toBeVisible();
+			await expect.element(resolution()).toBeVisible();
+			await page.getByRole("radio", { name: PROFILE, exact: true }).click();
+			await expect.element(page.getByRole("radio", { name: PROFILE, exact: true })).toBeChecked();
+			await expect.element(when()).not.toBeInTheDocument();
+			expect(resolution().elements()).toHaveLength(0);
+			// The usual "left out" notes.
+			await expect.element(page.getByText(m.get_data_dates_left_out())).toBeVisible();
+			await expect.element(page.getByText(m.get_data_overlays_left_out())).toBeVisible();
+			await expect.element(page.getByText(m.get_data_extra_places_left_out())).toBeVisible();
+			// Only the HPI section, with its description and attribution; no switch, no picker.
+			expect(
+				[...host.querySelectorAll("[data-what-section]")].map((e) =>
+					e.getAttribute("data-what-section")
+				)
+			).toEqual(["hpi"]);
+			await openSection(SECTION);
+			await expect.element(page.getByText(HPI_ENTRY.description!)).toBeVisible();
+			await expect
+				.element(page.getByText(m.getdata_hpi_credit({ credit: HPI_META.attribution.credit })))
+				.toBeVisible();
+			await expect.element(page.getByText("Noncommercial use only.")).toBeVisible();
+			await expect
+				.element(
+					page.getByRole("button", {
+						name: m.getdata_hpi_notice_label({ dataset: "Healthy Places Index" })
+					})
+				)
+				.toBeVisible();
+			expect(page.getByRole("switch", { name: SWITCH }).query()).toBeNull();
+			expect(picker().query()).toBeNull();
+			expect(page.getByRole("checkbox", { name: m.map_hpi_outline() }).query()).toBeNull();
+			expect(await current()).toEqual({
+				type: "hpi-profile",
+				data: {
+					place: { kind: "region", type: "county", code: "06019" },
+					layers: [{ dataset: "hpi" }]
+				}
+			});
+		});
+
+		test("the profile is never blocked", async () => {
+			// A draft that greys out one-place types (two places and an overlay) still offers it.
+			await show(areasDraft(["06019", "06029"], {}, ["aqi-forecast"]));
+			await expect
+				.element(page.getByRole("radio", { name: "Month calendar", exact: true }))
+				.toBeDisabled();
+			await expect
+				.element(page.getByRole("radio", { name: PROFILE, exact: true }))
+				.not.toBeDisabled();
+			document.querySelector("[data-get-data-host]")?.remove();
+
+			// A profile draft carrying a resolution (untrusted input) is added as it is.
+			const draft = profileDraft();
+			draft.data.resolution = "hour";
+			const { current } = await show(draft);
+			await expect.element(page.getByRole("button", { name: "Add to Home" })).not.toBeDisabled();
+			expect((await current()).type).toBe("hpi-profile");
+		});
+
+		test("switching back to a Chart offers When again", async () => {
+			const { current } = await show(profileDraft());
+			await expect.element(page.getByRole("radio", { name: PROFILE, exact: true })).toBeChecked();
+			await expect.element(when()).not.toBeInTheDocument();
+			await page.getByRole("radio", { name: "Chart", exact: true }).click();
+			await expect.element(when()).toBeVisible();
+			await expect.element(resolution()).toBeVisible();
+			await expect
+				.element(page.getByText(m.get_data_hpi_left_out({ dataset: "Healthy Places Index" })))
+				.toBeVisible();
+			const chart = await current();
+			expect(chart.type).toBe("chart");
+			expect(chart.data.place).toEqual({ kind: "region", type: "county", code: "06019" });
+			expect(chart.data.layers).toEqual([{ dataset: "air-quality", entryType: "pm25" }]);
+			expect(chart.data.dateRange).toEqual(DEFAULT_RANGE);
+		});
 	});
 });

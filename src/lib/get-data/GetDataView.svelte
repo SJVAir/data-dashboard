@@ -45,6 +45,7 @@
 		hpiFieldOf,
 		mapOptions
 	} from "$lib/widgets/map/options";
+	import { isHPIType } from "$lib/widgets/hpi-types";
 	import { dataTypes, getWidgetType, placeLimit, type WidgetType } from "$lib/widgets/registry";
 	import { offersNow } from "$lib/widgets/time";
 	import { DataWidget } from "$lib/widgets/shared/data-widget.svelte";
@@ -88,6 +89,7 @@
 		withArea,
 		type NowConversion
 	} from "./now";
+	import { hpiBase } from "./hpi-types";
 	import { showAsDraft } from "./show-as";
 	import NowControls, { type NowAlert } from "./NowControls.svelte";
 	import {
@@ -315,6 +317,8 @@
 	const isNow = $derived(!!type && offersNow(type));
 	/** A now type proper: no When (the Map has one, with a Now choice). */
 	const nowOnly = $derived(type?.time === "now");
+	/** A timeless type (the Neighborhood profile): no When, no Data resolution, never blocked. */
+	const timeless = $derived(type?.time === "none");
 	const range = $derived<DateRangeSpec>(plain.data.dateRange ?? DEFAULT_RANGE);
 	const main = $derived(mainLayer(plain.data, known));
 	const picks = $derived(fromWhere(plain.data));
@@ -328,10 +332,10 @@
 	);
 	/** Current conditions with no pollutant ticked (C2): Add and Save ask for one. */
 	const noPollutant = $derived(
-		plain.type === CURRENT_TYPE && currentPollutants(plain.data).length === 0
+		!timeless && plain.type === CURRENT_TYPE && currentPollutants(plain.data).length === 0
 	);
 	/** Only level layers (smoke, burn status): nothing to chart, so no Add, Save or Download. */
-	const levelOnly = $derived(layers.levelOnly(plain.data, known));
+	const levelOnly = $derived(!timeless && layers.levelOnly(plain.data, known));
 
 	const sections = $derived(
 		known
@@ -353,17 +357,24 @@
 	 * `fromNowDraft`), else `blockData`.
 	 */
 	const rangeBlockData = (t: WidgetType) =>
-		fromNow ? fromNowDraft(plain as Draft, t).draft.data : blockData;
+		isHPIType(plain.type)
+			? hpiBase(plain as Draft).data
+			: fromNow
+				? fromNowDraft(plain as Draft, t).draft.data
+				: blockData;
 	const showAs = $derived(
 		dataTypes().map((t) => {
 			if (!known) return { type: t, block: null };
 			// A type that offers now converts the draft to its shape, so it's never blocked, but for
-			// the Map's resolution: it shows daily, monthly or yearly data.
-			const block = offersNow(t)
-				? t.type === MAP_TYPE && resolutionBlock(t, plain.data)
-					? ("resolution" as const)
-					: null
-				: typeBlock(t, rangeBlockData(t), known, now);
+			// the Map's resolution: it shows daily, monthly or yearly data. An HPI type takes the
+			// first place and only HPI (`toHPIDraft`), so it's never blocked either.
+			const block = isHPIType(t.type)
+				? null
+				: offersNow(t)
+					? t.type === MAP_TYPE && resolutionBlock(t, plain.data)
+						? ("resolution" as const)
+						: null
+					: typeBlock(t, rangeBlockData(t), known, now);
 			const level =
 				block === "resolution"
 					? (resolutionBlock(t, offersNow(t) ? plain.data : rangeBlockData(t)) ?? undefined)
@@ -374,7 +385,7 @@
 	/** Where the places are fetched for, as the dataset rules count it. */
 	const placeKind = $derived(widgetPlaceKind(plain.data));
 	/** A Map on Now, or a now type: no range, so no data resolution. */
-	const hasRange = $derived(!nowOnly && (!isMap || !!plain.data.dateRange));
+	const hasRange = $derived(!nowOnly && !timeless && (!isMap || !!plain.data.dateRange));
 	/**
 	 * The dataset's resolution (Automatic included, decided from the range as picked), once the
 	 * catalog is known. The When summary and its notes show the range at it.
@@ -529,11 +540,13 @@
 	// through a PM2.5 layer, as its picker offers places.
 	const namesWidget = $derived.by<WidgetInstance>(() => {
 		// A now type's names come from its main layer (a Map's other layers are place-less).
-		const layers = isNow
-			? [main ?? { ...DEFAULT_LAYER }]
-			: plain.data.layers.length > 0
-				? plain.data.layers
-				: [{ ...DEFAULT_LAYER }];
+		const layers = timeless
+			? [{ ...DEFAULT_LAYER }]
+			: isNow
+				? [main ?? { ...DEFAULT_LAYER }]
+				: plain.data.layers.length > 0
+					? plain.data.layers
+					: [{ ...DEFAULT_LAYER }];
 		return { ...previewWidget, id: `${PREVIEW_ID}-names`, data: { ...plain.data, layers } };
 	});
 	const data = new DataWidget(() => namesWidget);
@@ -784,6 +797,10 @@
 		if (what.includes("marks")) out.push(m.get_data_marks_left_out());
 		if (what.includes("fill")) out.push(m.getdata_note_fill_dropped());
 		if (what.includes("alert")) out.push(m.get_data_level_left_out());
+		if (what.includes("hpi")) {
+			const hpi = known?.find((d) => d.id === "hpi")?.label;
+			out.push(hpi ? m.get_data_hpi_left_out({ dataset: hpi }) : m.get_data_hpi_left_out_unnamed());
+		}
 		const days = dropped.conversion.selection;
 		if (days) {
 			const text = formatDateRange(days.start, days.end);
@@ -943,6 +960,20 @@
 		const next = to.type;
 		guidelinesAsked = false;
 		locationGroupsAsked = false;
+		if (isHPIType(next)) {
+			// To an HPI type: its first place and only HPI, with no scale to wait for.
+			++changeId;
+			owed.clear();
+			const converted = showAsDraft($state.snapshot(draft) as Draft, to, {
+				catalog: known ?? [],
+				allowed: [],
+				levels: "unavailable",
+				now
+			});
+			replaceDraft(converted.draft);
+			noteConversion(converted);
+			return;
+		}
 		if (offersNow(to) && known) {
 			void convertToNow(to, known);
 			return;
@@ -976,7 +1007,7 @@
 
 	/** Show as a range type: `area` stands in for a school or point the type can't show. */
 	function convertRange(to: WidgetType, area: ChosenPlace | null): void {
-		if (isNow) {
+		if (isNow || timeless) {
 			const converted = withArea(
 				showAsDraft(plain, to, { catalog: known ?? [], allowed: [], levels: "unavailable", now }),
 				area
@@ -1224,7 +1255,7 @@
 				{/if}
 			{/snippet}
 
-			{#if !nowOnly}
+			{#if !nowOnly && !timeless}
 				<section class="flex flex-col gap-2" aria-labelledby="{uid}-when" data-tour="portal-when">
 					<h2 id="{uid}-when" class="text-primary text-sm font-semibold">{m.get_data_when()}</h2>
 					{#if type}

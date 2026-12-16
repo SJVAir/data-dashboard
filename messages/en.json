@@ -1119,6 +1119,8 @@
 	"get_data_alert_level_replaced": "The saved alert level isn't one of this pollutant's levels, so {level} is used instead.",
 	"get_data_dates_left_out": "Dates don't apply to this widget, so they were left out.",
 	"get_data_overlays_left_out": "Other data layers don't apply to this widget, so they were left out.",
+	"get_data_hpi_left_out": "This widget doesn't show {dataset}, so it was left out.",
+	"get_data_hpi_left_out_unnamed": "This widget doesn't show the Neighborhood profile's data, so it was left out.",
 	"get_data_pollutants_left_out": [
 		{
 			"declarations": [

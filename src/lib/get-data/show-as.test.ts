@@ -15,6 +15,7 @@ import { outsideType } from "$lib/widgets/outside";
 import { registerWidgetType, type WidgetType } from "$lib/widgets/registry";
 import { FORECASTS_ENTRY, PM25_LEVELS } from "$lib/widgets/shared/test-harness/fake-data";
 import { dataTableType } from "$lib/widgets/table";
+import { hpiProfileType } from "$lib/widgets/hpi-profile";
 import { DraftSchema, type Draft } from "./draft.svelte";
 import type { NowDropped } from "./now";
 import { typeBlock } from "./offer";
@@ -337,5 +338,51 @@ describe("Show as from Current conditions with PM2.5 and ozone", () => {
 			data: { layers: [{ dataset: "air-quality", monitors: ["m1"] }] }
 		};
 		expect(sourceType(none, CTX)).toBe(currentType);
+	});
+});
+
+describe("Show as from a Neighborhood profile", () => {
+	const TRACT = { kind: "region", type: "tract", code: "06019000602" } as const;
+	const SCHOOL = { kind: "location", source: "schools", code: "s1" } as const;
+	const profile = (place: Draft["data"]["place"]): Draft => ({
+		type: hpiProfileType.type,
+		data: { place: structuredClone(place), layers: [{ dataset: "hpi" }] }
+	});
+	beforeAll(() => registerWidgetType(hpiProfileType));
+
+	it("profile to Chart", () => {
+		const c = convert(profile(TRACT), chartType);
+		expect(c.draft.data).toEqual({
+			place: TRACT,
+			layers: [{ dataset: "air-quality", entryType: "pm25" }],
+			dateRange: { kind: "trailing", amount: 30, unit: "day" }
+		});
+		expect(c.dropped).toEqual(["hpi"]);
+	});
+
+	it("profile to Map turns on HPI with the overall score", () => {
+		const c = convert(profile(TRACT), mapType);
+		expect(c.draft.data.place).toEqual(TRACT);
+		expect(c.draft.data.layers.filter((l) => l.dataset === "hpi")).toEqual([{ dataset: "hpi" }]);
+		expect(aq(c.draft)?.entryType).toBe("pm25");
+		// The score is the default field, stored as none.
+		expect(c.draft.options && "hpiField" in c.draft.options).toBeFalsy();
+		// The Map shows HPI, so nothing says it was left out.
+		expect(c.dropped).not.toContain("hpi");
+	});
+
+	it("profile to Current conditions keeps the school", () => {
+		const c = convert(profile(SCHOOL), currentType);
+		expect(c.draft.data).toEqual({
+			place: SCHOOL,
+			layers: [{ dataset: "air-quality", entryType: "pm25" }]
+		});
+		expect(c.dropped).toEqual(["hpi"]);
+	});
+
+	it("any type to the profile keeps the first place and only HPI", () => {
+		const c = convert(rich(CHART), hpiProfileType);
+		expect(c.draft.data).toEqual({ place: COUNTY, layers: [{ dataset: "hpi" }] });
+		expect(c.dropped).toContain("dates");
 	});
 });

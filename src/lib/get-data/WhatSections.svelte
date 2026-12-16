@@ -28,6 +28,7 @@
 	import AirQualitySection from "./AirQualitySection.svelte";
 	import { PESTICIDE_FILTER_NAMES } from "./filter-names";
 	import { canAddLayer, WEATHER, type EntryPick } from "./layers";
+	import { isHPIType } from "$lib/widgets/hpi-types";
 	import { hpiChoicesOf } from "$lib/widgets/map/hpi-choices";
 	import HPIFieldPicker from "./HPIFieldPicker.svelte";
 	import { hasHPI, hasNotices, hasSmokeAndFire, hasUse, mapPesticideFilters } from "./map";
@@ -151,7 +152,11 @@
 	const uid = $props.id();
 
 	const isMap = $derived(type.type === MAP_TYPE);
-	const list = $derived(whatSections(catalog, sections, data.layers));
+	/** An HPI type (the Neighborhood profile): only the HPI section, always on. */
+	const isHPI = $derived(isHPIType(type.type));
+	const list = $derived(
+		whatSections(catalog, sections, data.layers).filter((s) => !isHPI || s.key === HPI)
+	);
 	/** Why `key` is greyed out for this type: the types that show it; undefined when it shows. */
 	function greyed(key: string): string | undefined {
 		const showing = sectionTypes(key, types);
@@ -242,7 +247,8 @@
 			return formatList(labels) || undefined;
 		}
 		if (section.key === HPI) {
-			if (!hpi) return undefined;
+			// The profile shows every field: no one field to name.
+			if (!hpi || isHPI) return undefined;
 			if (map.hpiField === HPI_NONE) return m.map_hpi_outline();
 			return section.entry?.entryTypes.find((e) => e.id === map.hpiField)?.label;
 		}
@@ -307,7 +313,7 @@
 	});
 	// The Healthy Places Index (the Map's own): its field picker and credit come from its meta.
 	const hpi = $derived(hasHPI(data));
-	const hpiListed = $derived(isMap && list.some((s) => s.key === HPI));
+	const hpiListed = $derived((isMap || isHPI) && list.some((s) => s.key === HPI));
 	/** The HPI meta; `"unavailable"` when it couldn't be loaded. */
 	let hpiLoaded = $state.raw<HPIMeta | "unavailable" | undefined>();
 	let hpiTry = $state(0);
@@ -583,16 +589,21 @@
 {#snippet hpiSection(section: WhatSection)}
 	{@const name = labelOf(section)}
 	{@render description(section.entry?.description)}
-	<label class="flex min-h-6 items-center gap-2 text-sm">
-		<input
-			type="checkbox"
-			role="switch"
-			class="accent-primary size-4"
-			checked={hpi}
-			onchange={(e) => map.onhpi(e.currentTarget.checked)}
-		/>
-		<span>{m.getdata_hpi_switch({ dataset: name })}</span>
-	</label>
+	{#if isHPI}
+		<!-- The profile shows every field: nothing to switch or pick. -->
+		<p class="text-muted-foreground text-xs">{m.get_data_section_always_shown()}</p>
+	{:else}
+		<label class="flex min-h-6 items-center gap-2 text-sm">
+			<input
+				type="checkbox"
+				role="switch"
+				class="accent-primary size-4"
+				checked={hpi}
+				onchange={(e) => map.onhpi(e.currentTarget.checked)}
+			/>
+			<span>{m.getdata_hpi_switch({ dataset: name })}</span>
+		</label>
+	{/if}
 	{#if hpiLoaded === "unavailable"}
 		<p class="text-muted-foreground text-xs" data-hpi-unavailable>
 			{m.map_hpi_failed({ layer: name })}
@@ -608,7 +619,7 @@
 			>
 		</div>
 	{:else if hpiKnown}
-		{#if hpi}
+		{#if hpi && !isHPI}
 			<HPIFieldPicker
 				choices={hpiChoicesOf(hpiKnown, section.entry?.entryTypes ?? [])}
 				value={map.hpiField}
@@ -669,7 +680,7 @@
 						{@render smokeSection(section)}
 					{:else if section.key === PESTICIDES}
 						{@render pesticidesSection(section)}
-					{:else if section.key === HPI && isMap}
+					{:else if section.key === HPI && (isMap || isHPI)}
 						{@render hpiSection(section)}
 					{:else if section.offered}
 						{@render description(section.entry?.description)}
