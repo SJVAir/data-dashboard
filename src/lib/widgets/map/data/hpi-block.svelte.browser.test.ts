@@ -247,10 +247,15 @@ describe("HPIBlock", () => {
 			field: { value: 12.3, percentile: 0.35 },
 			score: { percentile: 0.2, quartile: 1, least_healthy: true },
 			leb: { value: 78.5 },
-			scored: true
+			scored: true,
+			covered: true
 		});
-		expect(block.tract("B")).toMatchObject({ scored: false, leb: { value: null } });
-		expect(block.tract("C")).toMatchObject({ name: "Tract C", scored: false });
+		expect(block.tract("B")).toMatchObject({
+			scored: false,
+			covered: true,
+			leb: { value: null }
+		});
+		expect(block.tract("C")).toMatchObject({ name: "Tract C", scored: false, covered: false });
 		expect(block.tract("Z")).toBeUndefined();
 	});
 });

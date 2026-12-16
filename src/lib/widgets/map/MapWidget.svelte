@@ -71,6 +71,7 @@
 	import { runShowIn } from "./show-in-items";
 	import FillLayer from "./layers/FillLayer.svelte";
 	import HPILayers from "./layers/HPILayers.svelte";
+	import { hpiTooltips } from "./hpi-tooltip";
 	import HmsLayers from "./layers/HmsLayers.svelte";
 	import LocationsLayer from "./layers/LocationsLayer.svelte";
 	import NoticesLayer from "./layers/NoticesLayer.svelte";
@@ -542,6 +543,15 @@
 		known?.find((d) => d.id === HPI)?.entryTypes.find((t) => t.id === hpiField)
 	);
 	const hpiFieldLabel = $derived(hpiFieldInfo?.label);
+	/** A tract card's field label and units, from the catalog. */
+	const hpiLabel = (id: string) =>
+		known?.find((d) => d.id === HPI)?.entryTypes.find((t) => t.id === id);
+	const hpiTooltip = hpiTooltips({
+		tract: (code) => data.hpiBlock.tract(code),
+		meta: () => data.hpiBlock.meta,
+		field: () => hpiField,
+		label: hpiLabel
+	});
 	// Pesticide use: the figure and period drawn (never written back), its query, and the zoom
 	// that switches townships to sections.
 	const useFigureId = $derived(wiring.useFigure);
@@ -1298,6 +1308,7 @@
 		drawn={hpiDrawn}
 		{loads}
 		note={hpiNote}
+		tooltip={hpiTooltip}
 	/>
 	<FillLayer
 		{map}

@@ -62,6 +62,8 @@ export type HPITractInfo = {
 	leb: { value: number | null };
 	/** Whether HPI scores the tract. */
 	scored: boolean;
+	/** Whether HPI has a row for the tract at all (false: the server's `not_covered`). */
+	covered: boolean;
 };
 
 /** Where the block's meta, values, tracts and names come from (stubbed in tests). */
@@ -326,7 +328,8 @@ export class HPIBlock {
 				least_healthy: score?.least_healthy ?? null
 			},
 			leb: { value: leb?.value ?? null },
-			scored: score?.scored ?? false
+			scored: score?.scored ?? false,
+			covered: score !== undefined || leb !== undefined || field !== undefined
 		};
 	}
 
