@@ -158,6 +158,15 @@ by being done or explicitly dropped by the user (recorded under "Dropped").
 **map-sdk, monitor-map, sdk-js, web-widget and mobile each have their own `DEFERRED.md`** (since
 2026-12-14). Record a deferral there when that project would do the work.
 
+## No flakes — standing rule
+
+**A test that fails only under load or only sometimes has a real cause: find it and fix it** (the user,
+2026-12-16: "if there was an error, fix the error"). Don't rerun it, retry it or record it in
+`DEFERRED.md` instead, and that includes CI reruns (`gh run rerun --failed`). Reproduce it on demand (a
+forced pause, a paused animation, CPU throttling), fix the cause, and show the forced reproduction now
+passes. Raise a time limit only when the work is measured to need it; a limit that hides a hang is not a
+fix.
+
 ## Key Libraries
 
 Installed:
