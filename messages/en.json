@@ -354,6 +354,7 @@
 	"file_dashboard_stem": "dashboard",
 	"file_backup_stem": "sjvair-dashboards-backup",
 	"file_data_stem": "data",
+	"file_hpi_profile_stem": "neighborhood-profile",
 	"file_places": "{count} places",
 	"widget_download_csv": "Download data (CSV)",
 	"widget_change_place": "Change place",

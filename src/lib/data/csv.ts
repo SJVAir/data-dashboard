@@ -16,6 +16,7 @@ import type { PlaceViewer } from "$lib/widgets/shared/viewer";
 import { placeLabel } from "$lib/widgets/title";
 import { calendarInput } from "$lib/calendars/input";
 import { isCalendarType } from "$lib/calendars/types";
+import { isHPIType } from "$lib/widgets/hpi-types";
 import { entryMeta, widgetInputs, widgetPlaceKind } from "$lib/widgets/shared/input";
 import { overlayInputsFor, overlayLayers, pairsByKey } from "$lib/widgets/shared/overlays";
 import { getMetadata, getQueryClient } from "./index";
@@ -89,12 +90,12 @@ function pacificIso(t: number): string {
 }
 
 /** A number as plain decimal text: `.` decimal, no grouping, never exponent notation. */
-function plain(n: number): string {
+export function plain(n: number): string {
 	if (!Number.isFinite(n)) return "";
 	return n.toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 20 });
 }
 
-function cell(value: string): string {
+export function cell(value: string): string {
 	return /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 }
 
@@ -294,6 +295,11 @@ export async function downloadDataCsv(
 	type?: string,
 	options?: unknown
 ): Promise<CsvResult> {
+	// A Neighborhood profile's file is its own layout; its code stays out of the other chunks.
+	if (type !== undefined && isHPIType(type)) {
+		const { downloadProfileCsv } = await import("$lib/hpi/profile-csv");
+		return downloadProfileCsv(config, save);
+	}
 	const catalog = await getMetadata().catalog();
 	if (catalog === "unavailable") throw new Error("The catalog is unavailable");
 	const calendar = type !== undefined && isCalendarType(type);

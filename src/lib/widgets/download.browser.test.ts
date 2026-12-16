@@ -1,8 +1,11 @@
 import "../../app.css";
+import type { HPIMeta, HPITract } from "@sjvair/sdk";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { toast } from "svelte-sonner";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
+import metaFixture from "../../../e2e/fixtures/hpi-meta.json";
+import tractFixture from "../../../e2e/fixtures/hpi-tract.json";
 import Harness from "$lib/components/dashboard/test-harness/Harness.svelte";
 import type { AdapterRequest, RegionResolver } from "$lib/data/adapters/registry";
 import type { MetadataSource } from "$lib/data/metadata";
@@ -21,7 +24,20 @@ const fake = vi.hoisted(() => ({
 }));
 vi.mock("$lib/data", () => ({
 	getQueryClient: () => fake.client!,
-	getMetadata: () => fake.metadata!
+	getMetadata: () => fake.metadata!,
+	// A tract place needs no resolving; the import only has to find the export.
+	getResolvers: () => ({})
+}));
+
+// The profile's data: the meta and one tract record (the real tract resolution runs).
+vi.mock("$lib/data/hpi-meta", () => ({
+	HPI_OUTLINE: "outline",
+	hpiScale: (meta: HPIMeta, field: string) =>
+		field === "outline"
+			? (meta.outline ?? null)
+			: ((meta.scales as Record<string, unknown>)[field] ?? null),
+	hpiMeta: async () => metaFixture.data,
+	hpiTract: async () => tractFixture.data
 }));
 
 let requests: AdapterRequest[];
@@ -190,4 +206,31 @@ test("while the CSV is prepared the button is disabled, a toast says so, and it 
 	await expect.element(button).toBeEnabled();
 	await new Promise((r) => setTimeout(r, 100));
 	expect(platform.files.saved).toHaveLength(1);
+});
+
+test("a profile's menu downloads its CSV through the platform", async () => {
+	const meta = metaFixture.data as unknown as HPIMeta;
+	const tract = tractFixture.data as unknown as HPITract;
+	const platform = await show([
+		{
+			id: "p1",
+			type: "hpi-profile",
+			title: "Profile",
+			rect: { x: 0, y: 0, w: 6, h: 10 },
+			data: {
+				place: { kind: "region", type: "tract", code: tract.tract },
+				layers: [{ dataset: "hpi" }]
+			}
+		}
+	]);
+	await page.getByRole("button", { name: "Actions for Profile" }).click();
+	await page.getByRole("menuitem", { name: m.widget_download_csv() }).click();
+	await expect.poll(() => platform.files.saved.length).toBe(1);
+	const saved = platform.files.saved[0];
+	expect(saved.type).toBe("text/csv");
+	expect(saved.name).toMatch(/^neighborhood-profile-.*\.csv$/);
+	const lines = saved.contents.split("\r\n");
+	expect(lines[0]).toBe(`"${meta.attribution.credit.replaceAll('"', '""')}"`);
+	expect(lines).toContain("tract,tract_name,group,entry_type,field,value,unit,percentile");
+	expect(saved.contents).toContain(tract.tract);
 });

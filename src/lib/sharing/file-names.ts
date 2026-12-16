@@ -42,3 +42,9 @@ export function dataFileName(parts: {
 	const stem = [dataSlug(parts.entryLabel), dataSlug(parts.placeLabel)].filter(Boolean).join("-");
 	return `${stem || m.file_data_stem()}-${parts.firstDate}-to-${parts.lastDate}.csv`;
 }
+
+/** `neighborhood-profile-<slug of the tract's name>.csv`: a profile has no dates. */
+export function profileFileName(tractName: string): string {
+	const slug = dataSlug(tractName);
+	return `${m.file_hpi_profile_stem()}${slug ? `-${slug}` : ""}.csv`;
+}
