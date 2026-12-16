@@ -39,8 +39,8 @@ export function rankedRows(tracts: HPITract[], columns: RankedColumn[]): RankedR
 	}));
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- the signature stays column-aware
-export function defaultSort(_columns: RankedColumn[]): RankedSort {
+export function defaultSort(columns: RankedColumn[]): RankedSort {
+	if (columns.length === 0) return { key: { by: "tract" }, dir: "asc" };
 	return { key: { by: "field", index: 0 }, dir: "asc" };
 }
 
