@@ -78,7 +78,7 @@ reuse existing code only if it's exactly what the new design needs.
 
 ### Related SJVAir projects
 
-- `@sjvair/map-sdk` (sibling repo `../map-sdk`) — the map library, at 1.2.0: the per-map core,
+- `@sjvair/map-sdk` (sibling repo `../map-sdk`) — the map library, at 1.3.0: the per-map core,
   plugins, `MapView` and data stores. **Dashboard map widgets use its `MapView`, not monitor-map.**
   See `ARCHITECTURE.md` → "Map SDK".
 - `@sjvair/monitor-map` (sibling repo `../monitor-map`) — SJVAir's interactive map _experience_
@@ -184,7 +184,7 @@ Installed:
 | `lexical`, `@lexical/*`            | Notes editor (0.53.0, pinned exactly; lazy)                        |
 | `marked`                           | Notes Markdown lexer, raw HTML off (18.2.0; lazy)                  |
 | `uplot`                            | **All** charts, time-series-first (1.6.32, pinned exactly)         |
-| `@sjvair/map-sdk`                  | Map widget: core, plugins, `MapView` (1.2.0, pinned exactly; lazy) |
+| `@sjvair/map-sdk`                  | Map widget: core, plugins, `MapView` (1.3.0, pinned exactly; lazy) |
 
 Planned (decided, not yet installed — see `ARCHITECTURE.md` → "Tech stack"):
 

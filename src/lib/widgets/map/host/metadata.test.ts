@@ -335,27 +335,34 @@ describe("mapMetadata HPI refs", () => {
 		expect(await md.scale({ dataset: "hpi", entryType: "outline" })).toBe(outline);
 	});
 
-	it("keeps a percentile field's legend units the server scale's, never the field's raw units", async () => {
-		// map-sdk titles the legend "label (scale units)": "Fine particles (percentile)".
+	const scaleUnits = async (units: string, entryUnits: string) => {
 		const md = mapMetadata(
 			stub({
 				serverScale: async (dataset) =>
-					dataset === "hpi" ? { id: "hpi-pm25", units: "percentile", levels: [] } : null,
+					dataset === "hpi" ? { id: "hpi-field", units, levels: [] } : null,
 				catalog: async () => [
 					{
 						id: "hpi",
 						label: "Healthy Places Index",
 						entryTypes: [
-							{ id: "hpi-pm25", label: "Fine particles", units: "µg/m³", precision: 1 }
+							{ id: "hpi-field", label: "Field", units: entryUnits, precision: 1 }
 						] as CatalogEntry["entryTypes"],
 						geographies: ["region"]
 					}
 				]
 			})
 		);
-		const ref = { dataset: "hpi", entryType: "hpi-pm25" };
-		const scale = await md.scale(ref);
-		expect(scale !== "unavailable" && scale.units).toBe("percentile");
-		expect(await md.entryType(ref)).toMatchObject({ label: "Fine particles" });
+		const scale = await md.scale({ dataset: "hpi", entryType: "hpi-field" });
+		return scale === "unavailable" ? scale : scale.units;
+	};
+
+	it("a rank (percentile) scale carries no units, so the legend title is the label alone", async () => {
+		// The server sends units "" on rank scales, whatever the field's raw units.
+		expect(await scaleUnits("", "µg/m³")).toBe("");
+	});
+
+	it('keeps a share field\'s "%" and a population field\'s "people"', async () => {
+		expect(await scaleUnits("%", "%")).toBe("%");
+		expect(await scaleUnits("people", "people")).toBe("people");
 	});
 });

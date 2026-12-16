@@ -3829,6 +3829,7 @@ type NoticesPlugin = {
 		id: string;
 		layerLabel: string;
 		legendUnits?: string;
+		legendThresholds?: boolean;
 		legendNote?: Snippet;
 		count?: { property: string };
 		cluster?: { radius: number; maxZoom: number; properties?: unknown };
@@ -4461,6 +4462,7 @@ type UsePlugin = {
 		selectable?: boolean;
 		zoomRange?: { min?: number; max?: number };
 		legendUnits?: string;
+		legendThresholds?: boolean;
 		legendNote?: Snippet;
 		parents?: { id: string };
 		source: {
@@ -5571,6 +5573,7 @@ describe("Healthy Places Index", () => {
 			noFigureLabel?: string;
 			legendUnits?: string;
 			source: { features: { features: { properties: Record<string, unknown> }[] } | null };
+			legendThresholds?: boolean;
 		};
 	};
 	const pluginOf = (map: FakeMap, id: string) =>
@@ -5602,8 +5605,10 @@ describe("Healthy Places Index", () => {
 		expect(pluginIds(map).slice(0, 4)).toEqual(["hpi", "fill", "hpi-outline", "focus"]);
 		const shading = pluginOf(map, "hpi")!;
 		expect(shading.options.layerLabel).toBe("Fine particles");
-		// No units line: the legend keeps the server scale's "(percentile)", not the field's units.
+		// No units line: the legend keeps the server scale's units (none on a rank), not the field's.
 		expect(shading.options.legendUnits).toBeUndefined();
+		// The level labels state each block's range, so no "from {value}" text.
+		expect(shading.options.legendThresholds).toBe(false);
 		expect(shading.options.noFigureLabel).toBe("No HPI score");
 		await expect
 			.poll(() => shading.options.source.features?.features.map((f) => f.properties.value))

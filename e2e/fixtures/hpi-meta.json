@@ -639,7 +639,7 @@
 			"hpi-score": {
 				"id": "hpi-score",
 				"label": "Healthy Places Index score",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -716,7 +716,7 @@
 			"hpi-life-expectancy": {
 				"id": "hpi-life-expectancy",
 				"label": "Life expectancy at birth",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -793,7 +793,7 @@
 			"hpi-economic": {
 				"id": "hpi-economic",
 				"label": "Economic",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -870,7 +870,7 @@
 			"hpi-education": {
 				"id": "hpi-education",
 				"label": "Education",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -947,7 +947,7 @@
 			"hpi-social": {
 				"id": "hpi-social",
 				"label": "Social",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -1024,7 +1024,7 @@
 			"hpi-transportation": {
 				"id": "hpi-transportation",
 				"label": "Transportation",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -1101,7 +1101,7 @@
 			"hpi-housing": {
 				"id": "hpi-housing",
 				"label": "Housing",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -1178,7 +1178,7 @@
 			"hpi-healthcare-access": {
 				"id": "hpi-healthcare-access",
 				"label": "Healthcare access",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -1255,7 +1255,7 @@
 			"hpi-clean-environment": {
 				"id": "hpi-clean-environment",
 				"label": "Clean environment",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -1332,7 +1332,7 @@
 			"hpi-neighborhood": {
 				"id": "hpi-neighborhood",
 				"label": "Neighborhood",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -1409,7 +1409,7 @@
 			"hpi-above-poverty": {
 				"id": "hpi-above-poverty",
 				"label": "Above poverty",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -1486,7 +1486,7 @@
 			"hpi-employed": {
 				"id": "hpi-employed",
 				"label": "Employed",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -1563,7 +1563,7 @@
 			"hpi-per-capita-income": {
 				"id": "hpi-per-capita-income",
 				"label": "Income per person",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -1640,7 +1640,7 @@
 			"hpi-bachelors-education": {
 				"id": "hpi-bachelors-education",
 				"label": "Bachelor's degree or higher",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -1717,7 +1717,7 @@
 			"hpi-high-school-enrollment": {
 				"id": "hpi-high-school-enrollment",
 				"label": "High school enrollment",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -1794,7 +1794,7 @@
 			"hpi-preschool-enrollment": {
 				"id": "hpi-preschool-enrollment",
 				"label": "Preschool enrollment",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -1871,7 +1871,7 @@
 			"hpi-voting": {
 				"id": "hpi-voting",
 				"label": "Voting",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -1948,7 +1948,7 @@
 			"hpi-census-response": {
 				"id": "hpi-census-response",
 				"label": "Census response",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -2025,7 +2025,7 @@
 			"hpi-automobile-access": {
 				"id": "hpi-automobile-access",
 				"label": "Car access",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -2102,7 +2102,7 @@
 			"hpi-active-commuting": {
 				"id": "hpi-active-commuting",
 				"label": "Walking, biking or transit to work",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -2179,7 +2179,7 @@
 			"hpi-homeownership": {
 				"id": "hpi-homeownership",
 				"label": "Homeownership",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -2256,7 +2256,7 @@
 			"hpi-housing-habitability": {
 				"id": "hpi-housing-habitability",
 				"label": "Complete kitchens and plumbing",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -2333,7 +2333,7 @@
 			"hpi-uncrowded-housing": {
 				"id": "hpi-uncrowded-housing",
 				"label": "Uncrowded housing",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -2410,7 +2410,7 @@
 			"hpi-homeowner-cost-burden": {
 				"id": "hpi-homeowner-cost-burden",
 				"label": "Low-income homeowners with severe housing costs",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -2487,7 +2487,7 @@
 			"hpi-renter-cost-burden": {
 				"id": "hpi-renter-cost-burden",
 				"label": "Low-income renters with severe housing costs",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -2564,7 +2564,7 @@
 			"hpi-insured-adults": {
 				"id": "hpi-insured-adults",
 				"label": "Adults with health insurance",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -2641,7 +2641,7 @@
 			"hpi-pm25": {
 				"id": "hpi-pm25",
 				"label": "Fine particles (PM2.5)",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -2718,7 +2718,7 @@
 			"hpi-ozone": {
 				"id": "hpi-ozone",
 				"label": "Ozone",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -2795,7 +2795,7 @@
 			"hpi-diesel-pm": {
 				"id": "hpi-diesel-pm",
 				"label": "Diesel particulate matter",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -2872,7 +2872,7 @@
 			"hpi-drinking-water": {
 				"id": "hpi-drinking-water",
 				"label": "Drinking water contaminants",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -2949,7 +2949,7 @@
 			"hpi-park-access": {
 				"id": "hpi-park-access",
 				"label": "Park access",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -3026,7 +3026,7 @@
 			"hpi-tree-canopy": {
 				"id": "hpi-tree-canopy",
 				"label": "Tree canopy",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
@@ -3103,7 +3103,7 @@
 			"hpi-retail-density": {
 				"id": "hpi-retail-density",
 				"label": "Shops and services nearby",
-				"units": "percentile",
+				"units": "",
 				"kind": "range",
 				"source": {
 					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",

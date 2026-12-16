@@ -88,8 +88,8 @@ test("a Map with HPI from the Data Portal shades by the chosen field and outline
 				{ exact: true }
 			)
 		).toBeVisible();
-		// The field's section, titled with its label and the scale's units, with the no-score row.
-		const section = legend.getByRole("heading", { level: 3, name: `${PM25} (percentile)` });
+		// The field's section, titled with its label alone (a rank scale has no units), with the no-score row.
+		const section = legend.getByRole("heading", { level: 3, name: PM25, exact: true });
 		await expect(section).toBeVisible();
 		await expect(legend.getByText("No HPI score", { exact: true })).toBeVisible();
 		await expect(legend.getByText("Data years: 2015–2019", { exact: true })).toBeVisible();

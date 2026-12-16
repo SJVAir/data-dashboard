@@ -63,6 +63,8 @@
 			noFigure: "outline",
 			...(noFigure && { noFigureLabel: noFigure }),
 			legendDisplay: "blocks",
+			// The level labels already state each block's range.
+			legendThresholds: false,
 			legendNote,
 			detail: (props) => props.detail,
 			valueText: (props) => props.valueText,
