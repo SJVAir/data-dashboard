@@ -1,6 +1,6 @@
 # HPI spec 3: the Neighborhood profile widget — design
 
-Status: draft, for the user's approval (builder check done; my calls marked). Part of the HPI design
+Status: approved by the user, 2026-12-15 (builder check done; my calls marked). Part of the HPI design
 (`docs/superpowers/specs/2026-12-15-hpi-design.md`, approved 2026-12-15), which this follows and
 narrows ("2. Neighborhood profile", "Shared rules"). Branch `feature/hpi` (data-dashboard), after
 spec 2; spec 4 (Ranked tracts) follows on the same branch, which merges into `main` once, at the end.
