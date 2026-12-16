@@ -272,7 +272,9 @@ Decided 2026-09-28.
   for output (downloads), so a file matches the screen.
 - **The HPI hand-offs** (`openProfile`, `openRanked`) live in
   `src/lib/widgets/shared/hpi-hand-off.ts`, light so no widget imports the Map's chunk for them.
-- **`routeMapHPI` also serves the tract list** (`hpi/3.0/`): `e2e/fixtures/hpi-tracts-page.json`
+- **HPI's meta and tract list are in every E2E test** (`routeHPIData`, called from `e2e/fixtures.ts`,
+  so any widget type can load, e.g. in the CSP walk's Show as previews); `routeMapHPI` calls it too.
+  The tract list (`hpi/3.0/`): `e2e/fixtures/hpi-tracts-page.json`
   (six real tracts of the city of Fresno, one unscored, one with no score but a life expectancy, two
   least healthy) for Fresno County or the city of Fresno (`r6phe`, `njyup`), none for other regions,
   `least_healthy_25pct=true` filtering, four to a page so paging is read. Pass a

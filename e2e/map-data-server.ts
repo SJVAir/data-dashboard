@@ -1337,6 +1337,48 @@ function hpiValuesOf(field: string) {
 }
 
 /**
+ * HPI's meta (`hpi/3.0/meta/`, `fixtures/hpi-meta.json`) and the tract list (`hpi/3.0/`, see
+ * `HPI_LIST_TRACTS`), each list request's query string pushed onto `lists` when given. Every test
+ * has them (`fixtures.ts`), so any widget type can load; `routeMapHPI` adds the rest.
+ */
+export async function routeHPIData(
+	context: BrowserContext,
+	lists?: URLSearchParams[]
+): Promise<void> {
+	const meta = await readFile(FIXTURES + "hpi-meta.json", "utf8");
+	await context.route(
+		(url) => HPI_META.test(url.pathname),
+		(route) => route.fulfill({ contentType: "application/json", body: meta })
+	);
+	const page = (await json<{ data: HPIListTract[] }>(FIXTURES + "hpi-tracts-page.json"))!;
+	await context.route(
+		(url) => HPI_LIST.test(url.pathname),
+		(route) => {
+			const params = new URL(route.request().url()).searchParams;
+			lists?.push(params);
+			const region = params.get("region_id");
+			let data = region === null || HPI_LIST_REGIONS.includes(region) ? page.data : [];
+			if (params.get("least_healthy_25pct") === "true") {
+				data = data.filter((t) => t.least_healthy_25pct === true);
+			}
+			// Paged as the server pages (its envelope), a few to a page so every page is read.
+			const pages = Math.max(1, Math.ceil(data.length / HPI_LIST_PAGE_SIZE));
+			const at = Math.min(Math.max(1, Number(params.get("page") ?? "1") || 1), pages);
+			return route.fulfill({
+				json: {
+					page: at,
+					count: data.length,
+					pages,
+					has_next_page: at < pages,
+					has_previous_page: at > 1,
+					data: data.slice((at - 1) * HPI_LIST_PAGE_SIZE, at * HPI_LIST_PAGE_SIZE)
+				}
+			});
+		}
+	);
+}
+
+/**
  * The Healthy Places Index, as the server has it (sjvair.com#370, `@sjvair/sdk` `5.2.0`):
  * `routeMapMeta`'s dataset catalog plus the catalog's `hpi` entry (`fixtures/hpi-catalog.json`,
  * the server's 43 fields; route `routeMapMeta` first, for the monitors meta; this catalog wins);
@@ -1363,11 +1405,7 @@ export async function routeMapHPI(
 			await route.fulfill({ json: catalog });
 		}
 	);
-	const meta = await readFile(FIXTURES + "hpi-meta.json", "utf8");
-	await context.route(
-		(url) => HPI_META.test(url.pathname),
-		(route) => route.fulfill({ contentType: "application/json", body: meta })
-	);
+	await routeHPIData(context, lists);
 	const record = await readFile(FIXTURES + "hpi-tract.json", "utf8");
 	await context.route(
 		(url) => HPI_TRACT.test(url.pathname),
@@ -1403,32 +1441,6 @@ export async function routeMapHPI(
 			const codes = url.searchParams.get("external_id")?.split(",") ?? [];
 			const data = codes.flatMap((code) => tractRegion(code) ?? []);
 			return route.fulfill({ json: { data } });
-		}
-	);
-	const page = (await json<{ data: HPIListTract[] }>(FIXTURES + "hpi-tracts-page.json"))!;
-	await context.route(
-		(url) => HPI_LIST.test(url.pathname),
-		(route) => {
-			const params = new URL(route.request().url()).searchParams;
-			lists?.push(params);
-			const region = params.get("region_id");
-			let data = region === null || HPI_LIST_REGIONS.includes(region) ? page.data : [];
-			if (params.get("least_healthy_25pct") === "true") {
-				data = data.filter((t) => t.least_healthy_25pct === true);
-			}
-			// Paged as the server pages (its envelope), a few to a page so every page is read.
-			const pages = Math.max(1, Math.ceil(data.length / HPI_LIST_PAGE_SIZE));
-			const at = Math.min(Math.max(1, Number(params.get("page") ?? "1") || 1), pages);
-			return route.fulfill({
-				json: {
-					page: at,
-					count: data.length,
-					pages,
-					has_next_page: at < pages,
-					has_previous_page: at > 1,
-					data: data.slice((at - 1) * HPI_LIST_PAGE_SIZE, at * HPI_LIST_PAGE_SIZE)
-				}
-			});
 		}
 	);
 	const fields: string[] = [];
