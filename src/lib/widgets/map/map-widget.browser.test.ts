@@ -549,6 +549,63 @@ async function madeMap(): Promise<FakeMap> {
 	return fakeMaps.last;
 }
 
+/*
+ * Waits before a check that something did NOT happen. Each waits until the path that would do
+ * it has had its chance, whatever the machine's speed; never a fixed time.
+ */
+
+/**
+ * Lets the tile finish the work it has already started: Svelte's updates and every promise
+ * already settled or settling (the fakes here answer at once) run before the next task. Frames,
+ * observers, timers and answers still to come need their own waits (below).
+ */
+const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+/**
+ * Waits until every call of `mocks` so far has answered and the tile has acted on the answers.
+ * Only for mocks with no answer held back.
+ */
+async function answered(...mocks: Array<(...args: never[]) => unknown>): Promise<void> {
+	await Promise.allSettled(
+		mocks.flatMap((fn) => vi.mocked(fn).mock.results.map((result) => result.value))
+	);
+	await nextTask();
+}
+
+/**
+ * Waits until the tile has heard back on its catalog and the map's pollutants, and acted on them.
+ * It asked as it mounted, before this asks the same source, so it hears first.
+ */
+async function metadataHeard(): Promise<void> {
+	const metadata = vi.mocked(getMetadata).mock.results.at(-1)!.value as MetadataSource;
+	await Promise.allSettled([metadata.catalog(), metadata.mapPollutants()]);
+	await nextTask();
+}
+
+/**
+ * Waits until a camera move the tile asks for now has reached the map: once the tile settles, the
+ * camera fits two frames later (`camera.svelte.ts`), so three frames is past it.
+ */
+async function cameraSettled(): Promise<void> {
+	await nextTask();
+	for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
+}
+
+/**
+ * Waits until the browser has reported intersections to the observers made before now (they
+ * hear first, in the order they were made) and the tile has acted on the report.
+ */
+async function intersectionReported(): Promise<void> {
+	await new Promise<void>((resolve) => {
+		const observer = new IntersectionObserver(() => {
+			observer.disconnect();
+			resolve();
+		});
+		observer.observe(frame);
+	});
+	await nextTask();
+}
+
 const region = (code: string) => ({ place: { kind: "region" as const, type: "county", code } });
 
 /** A Map whose air-quality layer has no pollutant (None keeps its ticks), plus `more` layers. */
@@ -572,7 +629,7 @@ test("a Map with nothing to draw says what to add, and loads nothing", async () 
 	widget.data.layers = [];
 	const screen = await show(widget);
 	await expect.element(screen.getByText(m.map_empty_add_layers())).toBeVisible();
-	await new Promise((r) => setTimeout(r, 100));
+	await metadataHeard();
 	expect(fakeMaps.made).toHaveLength(0);
 	expect(getMonitors).not.toHaveBeenCalled();
 	expect(nowClient.entries()).toEqual([]);
@@ -626,7 +683,7 @@ test("map: a new Map's every type ticked draws every monitor in Where", async ()
 test("with no Where, ticked types alone draw nothing: the Map asks for a place", async () => {
 	const screen = await show(mapWidget({ monitorTypes: ["purpleair"] }));
 	await expect.element(screen.getByText(m.map_empty_add_place())).toBeVisible();
-	await new Promise((r) => setTimeout(r, 100));
+	await metadataHeard();
 	expect(fakeMaps.made).toHaveLength(0);
 	expect(getMonitors).not.toHaveBeenCalled();
 });
@@ -844,7 +901,7 @@ test("fits once the monitors are loaded", async () => {
 	map.ready = true;
 	await expect.poll(() => vi.mocked(getMonitors).mock.calls.length).toBe(1);
 	// Nothing known to fit yet: the map stays on the Valley's view.
-	await new Promise((r) => setTimeout(r, 50));
+	await cameraSettled();
 	expect(map.cameraCalls).toEqual([]);
 	load([reading("a", -120, 36), reading("b", -119, 37), reading("c", -100, 30)]);
 	await expect
@@ -888,9 +945,10 @@ test("a style reload doesn't refit (the person's pan stays)", async () => {
 	await expect.poll(() => map.cameraCalls).toHaveLength(1);
 	// Still attached: a basemap or theme change reloads the style.
 	map.ready = false;
-	await new Promise((r) => setTimeout(r, 20));
+	// The camera sees the reload before the map is ready again.
+	flushSync();
 	map.ready = true;
-	await new Promise((r) => setTimeout(r, 100));
+	await cameraSettled();
 	expect(map.cameraCalls).toHaveLength(1);
 });
 
@@ -1119,8 +1177,8 @@ test("an off-screen map stays detached", async () => {
 	frame.style.top = "5000px";
 	await show(mapWidget(region("019")));
 	const map = await madeMap();
-	await expect.poll(() => map.view.active).toBe(false);
-	await new Promise((r) => setTimeout(r, 100));
+	// False before the browser's first report too: wait for that report.
+	await intersectionReported();
 	expect(map.view.active).toBe(false);
 });
 
@@ -1251,12 +1309,14 @@ test("a click pins the card and never selects", async () => {
 		pickWith: "modifier"
 	});
 	map.ready = true;
-	await new Promise((r) => setTimeout(r, 50));
+	// What the map being ready sets runs before the counts are taken.
+	flushSync();
 	const calls = map.selectionCalls.length;
 	const before = JSON.parse(JSON.stringify(app().current!.session!.doc.body));
 	frame.querySelector<HTMLElement>(`[data-fake-map="${map.uid}"]`)!.click();
 	await expect.poll(() => map.pinned?.hit.refKey).toBe("monitor:a");
-	await new Promise((r) => setTimeout(r, 100));
+	// The pinned card renders in the same update as anything the tile does about the pin.
+	await expect.poll(() => frame.querySelector('[data-fake-card="monitor:a"]')).toBeTruthy();
 	expect(map.selectionCalls).toHaveLength(calls);
 	expect(app().current!.session!.doc.body).toEqual(before);
 });
@@ -1827,7 +1887,7 @@ test("hides Select/Remove and ignores Shift-click on a view-only dashboard", asy
 	expect(screen.getByRole("button", { name: m.map_mark_remove() }).query()).toBeNull();
 	map.shiftClick("monitors", monitor("b"));
 	map.listShiftEnter("monitors", monitor("b"));
-	await new Promise((r) => setTimeout(r, 50));
+	await nextTask();
 	expect(marksOf()).toEqual(["a"]);
 });
 
@@ -2155,10 +2215,10 @@ test("a viewer's change is held for the visit, kept through fullscreen, and Rese
 	expect(optionsOf()).toEqual({ hiddenTypes: ["airnow"] });
 
 	await screen.rerender({ widget, fullscreen: true });
-	await new Promise((r) => setTimeout(r, 50));
+	await nextTask();
 	expect(drawn(map)).toEqual(["a", "b"]);
 	await screen.rerender({ widget, fullscreen: false });
-	await new Promise((r) => setTimeout(r, 50));
+	await nextTask();
 	expect(drawn(map)).toEqual(["a", "b"]);
 	await expect.element(screen.getByRole("checkbox", { name: "airnow" })).toBeChecked();
 
@@ -2321,7 +2381,7 @@ test("the toolbar's filters never hide the tile's own monitors, and offer no row
 	await expect.poll(() => drawn(map)).toEqual(["a", "b"]);
 	await expect.poll(() => fakeToolbars.last?.groups.map((g) => g.id)).toEqual(["settings"]);
 	// The marked one is drawn, so no "hidden by the options" line.
-	await new Promise((r) => setTimeout(r, 50));
+	await nextTask();
 	expect(frame.querySelector("[data-map-marks-hidden]")?.textContent?.trim()).toBe("");
 });
 
@@ -2371,7 +2431,7 @@ test("switching a type off leaves the camera where it is", async () => {
 	await expect.poll(() => drawn(map)).toEqual(["a", "b"]);
 	await screen.getByRole("checkbox", { name: "airnow" }).click();
 	await expect.poll(() => drawn(map)).toEqual(["a"]);
-	await new Promise((r) => setTimeout(r, 100));
+	await cameraSettled();
 	expect(map.cameraCalls).toHaveLength(1);
 });
 
@@ -2384,6 +2444,8 @@ test("an options-only change (the same places) never clears the focus area", asy
 	const map = await madeMap();
 	map.ready = true;
 	await expect.poll(() => focusOf(map).geometry).toEqual(SHAPES["county:019"].geometry);
+	// The opening fit lands first, so a refit can't take its place.
+	await expect.poll(() => map.cameraCalls).toHaveLength(1);
 	const before = focusHistory(map).length;
 	// The same places looked up again resolve slowly: the outline must stay meanwhile.
 	vi.mocked(regionShapes).mockImplementation(() => new Promise(() => {}));
@@ -2402,7 +2464,7 @@ test("an options-only change (the same places) never clears the focus area", asy
 		options: { from: current.options, to: { clustered: true } }
 	});
 	await expect.poll(optionsOf).toEqual({ clustered: true });
-	await new Promise((r) => setTimeout(r, 100));
+	await cameraSettled();
 	expect(focusHistory(map).slice(before)).not.toContain(null);
 	expect(focusOf(map).geometry).toEqual(SHAPES["county:019"].geometry);
 	expect(map.cameraCalls).toHaveLength(1);
@@ -2430,7 +2492,7 @@ test("another tab's change sets the toolbar's values and applies nothing", async
 	expect(fakeToolbars.last?.values.clustered).toBe(false);
 	await expect.element(screen.getByRole("checkbox", { name: "airnow" })).not.toBeChecked();
 	await expect.poll(() => drawn(map)).toEqual(["a"]);
-	await new Promise((r) => setTimeout(r, 50));
+	await nextTask();
 	expect(apply).not.toHaveBeenCalled();
 	expect(optionsOf()).toEqual({ hiddenTypes: ["airnow"], clustered: false });
 });
@@ -2466,7 +2528,7 @@ test("no smoke and fire failure note while Fire & Smoke is off", async () => {
 	map.ready = true;
 	await expect.poll(() => drawn(map)).toEqual(["a"]);
 	await expect.poll(() => getHMSSmoke).toHaveBeenCalled();
-	await new Promise((r) => setTimeout(r, 50));
+	await answered(getHMSSmoke, getHMSFire);
 	expect(frame.querySelector("[data-map-hms-note]")).toBeNull();
 });
 
@@ -2564,6 +2626,20 @@ const monthsAsked = () =>
 /** The days the bulk daily summaries were asked for, in order. */
 const daysAsked = () =>
 	vi.mocked(getMonitorSummariesBulkDaily).mock.calls.map((c) => (c[0] as { start: string }).start);
+
+/**
+ * Waits until the daily figures asked for `days` have answered and the tile has acted on them
+ * (other days' answers may still be held back).
+ */
+async function answersFor(days: string[]): Promise<void> {
+	const { calls, results } = vi.mocked(getMonitorSummariesBulkDaily).mock;
+	await Promise.allSettled(
+		calls.flatMap((call, i) =>
+			days.includes((call[0] as { start: string }).start) ? [results[i].value] : []
+		)
+	);
+	await nextTask();
+}
 
 /** A Map of `layer` over `range`. */
 function rangedMap(
@@ -2702,7 +2778,7 @@ test("stepping fast: a late answer for a day stepped past is never drawn", async
 	// The days stepped past answer late: none is drawn.
 	held.get("2026-09-09")!();
 	held.get("2026-09-08")!();
-	await new Promise((r) => setTimeout(r, 50));
+	await answersFor(["2026-09-09", "2026-09-08"]);
 	expect(drawnValues(map)).toBeUndefined();
 	held.get("2026-09-07")!();
 	await expect.poll(() => drawnValues(map)).toEqual({ a: 7 });
@@ -2802,7 +2878,7 @@ test("stepping back to a day still fetched ahead never asks for it twice", async
 	await expect.poll(dayLabel).toBe("Tuesday, September 8, 2026");
 	await nextDay().click();
 	await expect.poll(dayLabel).toBe("Wednesday, September 9, 2026");
-	await new Promise((r) => setTimeout(r, 50));
+	await nextTask();
 	// Each day asked for once: the one in flight was kept, never aborted and asked again.
 	expect(daysAsked().filter((d) => d === "2026-09-09")).toHaveLength(1);
 	expect(daysAsked().filter((d) => d === "2026-09-08")).toHaveLength(1);
@@ -2884,8 +2960,9 @@ test("a day with no figures for the places' monitors says so, once it has loaded
 	const map = await madeMap();
 	const notes = () => frame.querySelector("[data-map-marks-hidden]")?.textContent;
 	await expect.poll(() => vi.mocked(getMonitorSummariesBulkDaily).mock.calls.length).toBe(2);
-	// Never while the day loads.
-	await new Promise((r) => setTimeout(r, 50));
+	// Never while the day loads (the places and the day ahead have answered).
+	await answered(getMonitors);
+	await answersFor(["2026-09-08"]);
 	expect(notes()).toBe("");
 	answer();
 	await expect.poll(notes).toBe(m.map_day_no_figures());
@@ -3269,7 +3346,7 @@ test("a saved day outside the range opens on the last stop, writing nothing", as
 	const map = await madeMap();
 	await expect.poll(() => drawnValues(map)).toEqual({ a: 9 });
 	expect(dayLabel()).toBe("Wednesday, September 9, 2026");
-	await new Promise((r) => setTimeout(r, 50));
+	await nextTask();
 	expect(apply).not.toHaveBeenCalled();
 	expect(amend).not.toHaveBeenCalled();
 	expect(optionsOf()).toEqual({ at: "2026-01-01" });
@@ -3282,7 +3359,7 @@ test("a range with no days yet says so and asks for nothing", async () => {
 	);
 	const map = await madeMap();
 	await expect.element(screen.getByText(m.map_day_none_yet())).toBeVisible();
-	await new Promise((r) => setTimeout(r, 50));
+	await nextTask();
 	expect(pluginIds(map)).toEqual(["focus"]);
 	expect(getMonitors).not.toHaveBeenCalled();
 	expect(getMonitorSummariesBulkDaily).not.toHaveBeenCalled();
@@ -3352,7 +3429,7 @@ test("a step that goes nowhere (End on the last stop) writes nothing and starts 
 	const slider = page.getByRole("slider");
 	(slider.element() as HTMLElement).focus();
 	await userEvent.keyboard("{End}");
-	await new Promise((r) => setTimeout(r, 50));
+	await nextTask();
 	expect(apply).not.toHaveBeenCalled();
 	expect(amend).not.toHaveBeenCalled();
 	// The next step, at once, is a run's first: its own undo step.
@@ -3379,7 +3456,7 @@ test("a viewer of a read-only view steps for themselves, writing nothing; Make a
 	await previousDay().click();
 	await expect.poll(() => drawnValues(map)).toEqual({ a: 8 });
 	expect(changes.get(widget.id)).toEqual({ at: "2026-09-08" });
-	await new Promise((r) => setTimeout(r, 50));
+	await nextTask();
 	expect(apply).not.toHaveBeenCalled();
 	expect(amend).not.toHaveBeenCalled();
 	expect(commit).not.toHaveBeenCalled();
@@ -3428,7 +3505,7 @@ test("a step doesn't move the camera, even when a monitor place has no figure th
 	});
 	await previousDay().click();
 	await expect.poll(() => drawnValues(map)).toEqual({ a: 8, b: 8 });
-	await new Promise((r) => setTimeout(r, 100));
+	await cameraSettled();
 	expect(map.cameraCalls).toHaveLength(1);
 });
 
@@ -3489,7 +3566,7 @@ test("on a day, a thin monitor reads Not enough data and the figure is named; on
 	await previousDay().click();
 	await expect.poll(() => drawnValues(map)).toEqual({ a: 20, b: null });
 	await expect.poll(() => monitorsOptionsOf(map)?.figureLabel).toBe(PM25_FIGURE.label);
-	await new Promise((r) => setTimeout(r, 50));
+	await nextTask();
 	// One new monitors plugin for the step, with its detail and figure name together.
 	expect(added.mock.calls.filter(([p]) => p.id === "monitors")).toHaveLength(1);
 	added.mockRestore();
@@ -3791,7 +3868,7 @@ test("a saved fill the regions meta doesn't list draws no fill, offers no row, w
 		map.ready = true;
 		await expect.poll(() => drawn(map)).toEqual(["a"]);
 		await expect.poll(() => vi.mocked(getRegionsMeta).mock.calls.length).toBeGreaterThan(0);
-		await new Promise((r) => setTimeout(r, 50));
+		await answered(getRegionsMeta);
 		expect(pluginIds(map)).toEqual(["focus", "monitors"]);
 		expect(screen.getByRole("checkbox", { name: "Sections" }).query()).toBeNull();
 		expect(
@@ -4390,7 +4467,7 @@ test("with only filters that don't apply, the legend names none as filtering", a
 		)
 		.toBeVisible();
 	await expect.element(note.getByText(PESTICIDES_META.notes.noi_meaning.summary)).toBeVisible();
-	await new Promise((r) => setTimeout(r, 50));
+	await answered(getCommodityDetails);
 	expect(note.container.textContent).not.toContain("Grapes");
 	expect(note.container.textContent).not.toContain(
 		m.map_notices_legend_filters({ filters: "" }).trim()
@@ -4775,7 +4852,7 @@ describe("a section card's Show in a chart", () => {
 		el.focus();
 		// A refetch re-pins the same card (cards stay mounted).
 		map.pinned = { hit: { ...map.pinned!.hit } };
-		await new Promise((r) => setTimeout(r, 50));
+		await nextTask();
 		expect(document.activeElement).toBe(el);
 		expect(button(screen).element()).toBe(el);
 	});
@@ -5167,7 +5244,7 @@ test("a pan doesn't re-make the use plugins", async () => {
 	// A pan far north (where the section zoom at the camera's latitude would differ).
 	map.camera.center = [-119.7, 70];
 	map.bounds = { west: -120, south: 69.9, east: -119.4, north: 70.1 };
-	await new Promise((r) => setTimeout(r, 100));
+	await nextTask();
 	expect(useOf(map, "townships")).toBe(made);
 });
 
@@ -5762,7 +5839,7 @@ describe("Healthy Places Index", () => {
 		await show(widget);
 		const map = await madeMap();
 		map.ready = true;
-		await new Promise((r) => setTimeout(r, 100));
+		await answered(getHPIMeta, getHPIValues, regionTypeShapes);
 		expect(pluginIds(map)).not.toContain("hpi");
 		expect(pluginIds(map)).not.toContain("hpi-outline");
 		expect(getHPIValues).not.toHaveBeenCalled();
@@ -5788,7 +5865,7 @@ describe("Healthy Places Index", () => {
 		await show(widget);
 		const map = await madeMap();
 		map.ready = true;
-		await new Promise((r) => setTimeout(r, 100));
+		await nextTask();
 		expect(pluginIds(map)).not.toContain("hpi");
 		expect(getHPIMeta).not.toHaveBeenCalled();
 		expect(getHPIValues).not.toHaveBeenCalled();
@@ -5970,7 +6047,7 @@ describe("Healthy Places Index", () => {
 		await showLive(mapWidget(region("019")), editing());
 		const map = await madeMap();
 		map.ready = true;
-		await new Promise((r) => setTimeout(r, 100));
+		await nextTask();
 		expect(hpiBox("hpi")).toBeNull();
 		expect(hpiSelect()).toBeNull();
 	});
