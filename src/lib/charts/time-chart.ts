@@ -586,7 +586,8 @@ export function createTimeChart(
  */
 function reshowCursor(p: uPlot): void {
 	const { left, top } = p.cursor;
-	if (left === undefined || left < 0) return;
+	// A plot resized from no width scales the cursor to Infinity or NaN; leave that one hidden.
+	if (left === undefined || !Number.isFinite(left) || left < 0) return;
 	p.setCursor({ left: -10, top: -10 }, false);
 	p.setCursor({ left, top: top ?? 0 }, false);
 }
