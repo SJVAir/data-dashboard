@@ -64,6 +64,22 @@ async function withWidget(widget: WidgetInstance = preSpec) {
 
 const shown = (session: { doc: Dashboard }) => session.doc.body.widgets[0];
 
+describe("editDraft for Ranked tracts", () => {
+	const widget = (entryTypes: (string | undefined)[]): WidgetInstance =>
+		({
+			id: "r1",
+			type: "hpi-ranked",
+			title: null,
+			rect: { x: 0, y: 0, w: 8, h: 8 },
+			data: { layers: entryTypes.map((entryType) => ({ dataset: "hpi", entryType })) }
+		}) as unknown as WidgetInstance;
+
+	it("starts with one layer per field: repeats and field-less layers are dropped", () => {
+		const draft = editDraft(widget([undefined, "hpi-score", "hpi-score", "hpi-leb"]));
+		expect(draft.data.layers.map((l) => l.entryType)).toEqual(["hpi-score", "hpi-leb"]);
+	});
+});
+
 describe("editDraft", () => {
 	it("is the widget's type, data and options", () => {
 		const options = { overlayFor: FRESNO };

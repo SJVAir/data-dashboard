@@ -7,13 +7,27 @@ import { GRID_COLUMNS, type Rect, type WidgetInstance } from "$lib/documents/sch
 import { canonicalJson } from "$lib/sharing/fingerprint";
 import type { DocumentSession } from "$lib/store/document-session.svelte";
 import { getWidgetType } from "$lib/widgets/registry";
+import { HPI_RANKED_TYPE } from "$lib/widgets/hpi-types";
+import { LIMITS } from "$lib/data/schema";
 import type { Draft } from "./draft.svelte";
 
 /** The draft Edit data starts from: the widget's type, data, options and thresholds. */
 export function editDraft(widget: WidgetInstance): Draft {
+	const data = structuredClone(widget.data);
+	// A saved document can carry a repeated or field-less layer (a hand-edited or shared one):
+	// a Ranked tracts draft starts with one layer per field, as the Data Portal's own edits keep it.
+	if (widget.type === HPI_RANKED_TYPE) {
+		const seen = new Set<string>();
+		const layers = data.layers.filter((l) => {
+			if (!l.entryType || seen.has(l.entryType)) return false;
+			seen.add(l.entryType);
+			return true;
+		});
+		if (layers.length > 0) data.layers = layers.slice(0, LIMITS.LAYERS_MAX);
+	}
 	return {
 		type: widget.type,
-		data: structuredClone(widget.data),
+		data,
 		...(widget.options ? { options: structuredClone(widget.options) as Draft["options"] } : {}),
 		...(widget.thresholds ? { thresholds: structuredClone(widget.thresholds) } : {})
 	};

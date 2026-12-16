@@ -17,7 +17,10 @@ export type RankedSort = {
 	dir: "asc" | "desc";
 };
 
-/** The chosen fields as columns, in order; a repeated id is one column, and ids the meta doesn't know are left out. */
+/**
+ * The chosen fields as columns, in order; a repeated id is one column, and ids the meta doesn't
+ * know are left out.
+ */
 export function rankedColumns(
 	meta: HPIMeta,
 	catalog: CatalogEntry[] | undefined,

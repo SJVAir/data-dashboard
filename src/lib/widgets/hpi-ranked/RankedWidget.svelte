@@ -183,8 +183,8 @@
 	});
 	const columnsKey = $derived(columns.map((c) => c.id).join(","));
 	/**
-	 * The reader's sort: view state, never saved. Kept when the data reloads (the switch, the areas, Retry);
-	 * back to the columns' default sort when the columns change.
+	 * The reader's sort: view state, never saved. Kept when the data reloads (the switch, the areas,
+	 * Retry); back to the columns' default sort when the columns change.
 	 */
 	let chosenSort = $state.raw<{ columns: string; sort: RankedSort } | null>(null);
 	const sort = $derived(
