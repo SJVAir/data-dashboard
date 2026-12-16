@@ -211,9 +211,10 @@ fill.
 places in Where:
 1. **Areas** (one area, or a selection of up to 25): the tracts in them, by the same rule as Ranked
    tracts, so the two widgets agree. That means `hpiTractsIn` (`src/lib/data/hpi-tracts.ts`): whole
-   tracts inside a county or tract, tracts overlapping a city or other area, merged by code. An
-   area the server doesn't know adds no tracts; if none can be found, HPI shows its error note with
-   Retry, as a failed load does today.
+   tracts inside a county or tract, tracts overlapping a city or other area, merged by code. An area the server doesn't know adds no tracts. If none can be found, HPI draws no tracts and shows no
+   error, as for a point outside the Valley: Retry couldn't fix it, and the frame already says the
+   region can't be found (changed in review, 2026-12-16). A failed load still shows HPI's error note
+   with Retry.
 2. **A school or point** (a Where holds at most one): **the region the Map's other layers use**
    (the user, 2026-12-16, choice (b) below). For a point, the region `placeRegion` gives, as the
    frame, monitors and sites use. For a school, the first of its fallback keys (ZIP, city, county)
