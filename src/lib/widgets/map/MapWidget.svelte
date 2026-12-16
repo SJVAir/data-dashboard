@@ -13,6 +13,7 @@
 		type ShapesLens
 	} from "@sjvair/map-sdk";
 	import type { MonitorFeatureProperties, SpatialSelection } from "@sjvair/map-sdk/data";
+	import { toast } from "svelte-sonner";
 	import { hasTypedTitle } from "$lib/actions/widget";
 	import { openPlacePicker } from "$lib/components/dialogs/lazy.svelte";
 	import { Button } from "$lib/components/ui/button";
@@ -32,6 +33,8 @@
 		locationsLayer
 	} from "$lib/get-data/map";
 	import { m } from "$lib/paraglide/messages.js";
+	import { loadLazy } from "$lib/safety/lazy";
+	import { report } from "$lib/safety/report";
 	import { useApp } from "$lib/store/app.svelte";
 	import {
 		drawnMonitors,
@@ -69,9 +72,6 @@
 	import { MapNoteLines } from "./note-lines.svelte";
 	import { setMapSend } from "./send-registry";
 	import { runShowIn } from "./show-in-items";
-	import { toast } from "svelte-sonner";
-	import { loadLazy } from "$lib/safety/lazy";
-	import { report } from "$lib/safety/report";
 	import FillLayer from "./layers/FillLayer.svelte";
 	import HPILayers from "./layers/HPILayers.svelte";
 	import { hpiTooltips } from "./hpi-tooltip";

@@ -82,6 +82,7 @@ import { resetUseLegendNote } from "./UseLegendNote.svelte";
 import { mapSend } from "./send-registry";
 import { showIn } from "./show-in";
 import { openProfile } from "./open-profile";
+import { report } from "$lib/safety/report";
 import RenderSnippet from "./test-harness/RenderSnippet.svelte";
 import SessionMap from "./test-harness/SessionMap.svelte";
 
@@ -168,6 +169,9 @@ vi.mock("@sjvair/sdk", async (original) => ({
 }));
 vi.mock("$lib/data/now", () => ({ getNowClient: vi.fn() }));
 vi.mock("./show-in", () => ({ showIn: vi.fn() }));
+const toastError = vi.fn();
+vi.mock("svelte-sonner", () => ({ toast: { error: (...a: unknown[]) => toastError(...a) } }));
+vi.mock("$lib/safety/report", () => ({ report: vi.fn() }));
 vi.mock("./open-profile", () => ({ openProfile: vi.fn(async () => {}) }));
 vi.mock("./host/metadata", () => ({ mapMetadata: () => ({}) }));
 vi.mock("./host/config", () => ({ mapConfig: vi.fn() }));
@@ -5717,6 +5721,26 @@ describe("Healthy Places Index", () => {
 			await expect
 				.poll(() => vi.mocked(openProfile).mock.calls)
 				.toEqual([[expect.anything(), widget.id, "001"]]);
+		});
+
+		test("a failing open reports and says so, and a double click calls it once", async () => {
+			vi.mocked(openProfile).mockClear();
+			toastError.mockClear();
+			vi.mocked(report).mockClear();
+			let fail!: (e: Error) => void;
+			vi.mocked(openProfile).mockImplementationOnce(
+				() => new Promise<void>((_, reject) => (fail = reject))
+			);
+			const { screen } = await pinnedTract();
+			const el = button(screen).element() as HTMLButtonElement;
+			el.click();
+			el.click();
+			await expect.poll(() => vi.mocked(openProfile).mock.calls.length).toBe(1);
+			const error = new Error("gone");
+			fail(error);
+			await expect.poll(() => toastError.mock.calls).toEqual([[m.map_show_in_failed()]]);
+			expect(report).toHaveBeenCalledWith(error);
+			expect(openProfile).toHaveBeenCalledOnce();
 		});
 
 		test("a preview's card doesn't", async () => {
