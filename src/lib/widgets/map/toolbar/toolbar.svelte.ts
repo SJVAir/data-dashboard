@@ -22,15 +22,20 @@ import {
 	regions,
 	settings,
 	theme,
+	hpi,
 	use
 } from "./icons.svelte";
 import {
 	groupsShown,
+	HPI_FIELD_KEY,
+	HPI_KEY,
+	HPI_OUTLINE_KEY,
 	LOCATION_PREFIX,
 	NOTICES_KEY,
 	toValues,
 	USE_FIGURE_KEY,
 	USE_KEY,
+	type HPIChoice,
 	type MapOffer
 } from "./values";
 
@@ -56,7 +61,19 @@ export type MapToolbarInput = {
 	useFigures?: readonly UseFigureInfo[];
 	/** The use figure drawn (the saved `useFigure`, or the first). */
 	useFigure?: string;
+	/** The HPI's label (the catalog's), while the tile has the layer. */
+	hpiLabel?: string;
+	/** The fields the HPI select offers (after None), once the HPI meta is loaded. */
+	hpiChoices?: readonly HPIChoice[];
+	/** The HPI field shaded (the saved one, or the score). */
+	hpiField?: string;
 };
+
+/** The id of the toolbar's Healthy Places Index group. */
+export const HPI_GROUP = "hpi";
+
+/** The field value that shades nothing (the outline alone). */
+const HPI_NONE = "none";
 
 /** A pesticide use figure as the toolbar names it (the catalog's label and units). */
 export type UseFigureInfo = { id: string; label: string; units: string };
@@ -109,7 +126,10 @@ export class MapToolbar {
 		noticesLabel,
 		useLabel,
 		useFigures = [],
-		useFigure
+		useFigure,
+		hpiLabel,
+		hpiChoices = [],
+		hpiField
 	}: MapToolbarInput): MapToolbarBuild {
 		const forMonitors = this.#monitors.groups({
 			types: offer.types,
@@ -146,12 +166,17 @@ export class MapToolbar {
 		const useRow: OptionRow | undefined = useOffer
 			? { kind: "checkbox", id: USE_KEY, label: useLabel!, icon: use }
 			: undefined;
+		const hpiOffer = offer.hpi && hpiLabel !== undefined;
+		const hpiRow: OptionRow | undefined = hpiOffer
+			? { kind: "checkbox", id: HPI_KEY, label: hpiLabel!, icon: hpi }
+			: undefined;
 		const layerRows: OptionRow[] = [];
 		if (hms) layerRows.push(hms.row);
 		if (fill) layerRows.push(fill);
 		if (noticesRow) layerRows.push(noticesRow);
 		layerRows.push(...locationRows);
 		if (useRow) layerRows.push(useRow);
+		if (hpiRow) layerRows.push(hpiRow);
 		const forSettings = settingsGroup(this.#map, {
 			icon: settings,
 			cluster: CLUSTER,
@@ -184,6 +209,31 @@ export class MapToolbar {
 				rows: [{ kind: "select", id: USE_FIGURE_KEY, label: m.map_use_figure(), choices: figures }]
 			});
 		}
+		if (hpiOffer && hpiChoices.length > 0) {
+			groups.push({
+				id: HPI_GROUP,
+				label: hpiLabel!,
+				icon: hpi,
+				cluster: CLUSTER,
+				rows: [
+					{
+						kind: "select",
+						id: HPI_FIELD_KEY,
+						label: m.map_hpi_field(),
+						choices: [
+							{ value: HPI_NONE, label: m.map_hpi_none() },
+							...hpiChoices.map((c) => ({
+								value: c.id,
+								label: c.label,
+								...(c.group && { group: c.group }),
+								...(c.unit && { unit: c.unit })
+							}))
+						]
+					},
+					{ kind: "checkbox", id: HPI_OUTLINE_KEY, label: m.map_hpi_outline() }
+				]
+			});
+		}
 		groups.push(...forSettings.groups);
 
 		const presets: OptionValues = {
@@ -196,6 +246,11 @@ export class MapToolbar {
 			...(useRow && {
 				[USE_KEY]: true,
 				...(useOffer!.figures[0] !== undefined && { [USE_FIGURE_KEY]: useOffer!.figures[0] })
+			}),
+			...(hpiRow && {
+				[HPI_KEY]: true,
+				[HPI_OUTLINE_KEY]: false,
+				...(hpiChoices.length > 0 && { [HPI_FIELD_KEY]: "hpi-score" })
 			})
 		};
 		const rows: MapToolbarRows = {
@@ -208,7 +263,14 @@ export class MapToolbar {
 		return {
 			groups,
 			defaults: ownerValues ?? presets,
-			values: toValues(options, offer, presets, drawn, useOffer ? useFigure : undefined),
+			values: toValues(
+				options,
+				offer,
+				presets,
+				drawn,
+				useOffer ? useFigure : undefined,
+				hpiOffer && hpiChoices.length > 0 ? hpiField : undefined
+			),
 			rows
 		};
 	}

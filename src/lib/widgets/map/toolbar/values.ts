@@ -14,6 +14,11 @@ export const LOCATION_PREFIX = "location:";
 export const USE_KEY = "use";
 export const USE_FIGURE_KEY = "useFigure";
 
+/** The toolbar value keys of the Healthy Places Index rows (the Layers row, the field, the outline). */
+export const HPI_KEY = "hpi";
+export const HPI_FIELD_KEY = "hpiField";
+export const HPI_OUTLINE_KEY = "hpiOutline";
+
 /** What the tile's data offers the toolbar. */
 export type MapOffer = {
 	/** The Map's pollutant when the server's map draws it, else none (never more than one). */
@@ -31,6 +36,8 @@ export type MapOffer = {
 	locations: { key: string; label: string }[];
 	/** The tile has a drawable pesticide use layer: its figures. */
 	use: { figures: string[] } | null;
+	/** The tile has the HPI layer, the catalog lists it and names it: its row and group. */
+	hpi: boolean;
 };
 
 export type MonitorFilters = {
@@ -48,7 +55,8 @@ export function toValues(
 	offer: MapOffer,
 	defaults: OptionValues,
 	drawn: string | undefined,
-	drawnFigure?: string
+	drawnFigure?: string,
+	hpiField?: string
 ): OptionValues {
 	const values: OptionValues = { ...defaults };
 	for (const key of FLAT_KEYS) {
@@ -59,6 +67,9 @@ export function toValues(
 	values[NOTICES_KEY] = options.noticesShown !== false;
 	values[USE_KEY] = options.useShown !== false;
 	if (drawnFigure !== undefined) values[USE_FIGURE_KEY] = drawnFigure;
+	values[HPI_KEY] = options.hpiShown !== false;
+	values[HPI_OUTLINE_KEY] = options.hpiOutline === true;
+	if (hpiField !== undefined) values[HPI_FIELD_KEY] = hpiField;
 	if (drawn !== undefined) values.pollutant = drawn;
 	const hidden = new Set(options.hiddenTypes);
 	for (const type of offer.types) values[`${TYPE_PREFIX}${type}`] = !hidden.has(type);
@@ -105,6 +116,15 @@ export function toOptions(
 		} else if (key === USE_FIGURE_KEY) {
 			if (typeof value !== "string" || value === firstFigure) delete out.useFigure;
 			else out.useFigure = value;
+		} else if (key === HPI_KEY) {
+			if (value === false) out.hpiShown = false;
+			else delete out.hpiShown;
+		} else if (key === HPI_FIELD_KEY) {
+			if (typeof value !== "string" || value === "hpi-score") delete out.hpiField;
+			else out.hpiField = value;
+		} else if (key === HPI_OUTLINE_KEY) {
+			if (value === true) out.hpiOutline = true;
+			else delete out.hpiOutline;
 		} else if ((FLAT_KEYS as readonly string[]).includes(key)) {
 			if (value === undefined || value === defaults[key]) delete out[key];
 			else out[key] = value;
@@ -146,7 +166,7 @@ export function activeFilters(
 export function groupsShown(
 	offer: MapOffer,
 	monitorRowCount: number
-): { pollutant: boolean; monitors: boolean; layers: boolean; use: boolean } {
+): { pollutant: boolean; monitors: boolean; layers: boolean; use: boolean; hpi: boolean } {
 	return {
 		pollutant: offer.pollutants.length >= 2,
 		monitors: monitorRowCount >= 2,
@@ -155,8 +175,10 @@ export function groupsShown(
 			offer.fill ||
 			offer.notices ||
 			offer.locations.length > 0 ||
-			offer.use !== null,
-		use: offer.use !== null
+			offer.use !== null ||
+			offer.hpi,
+		use: offer.use !== null,
+		hpi: offer.hpi
 	};
 }
 
@@ -200,4 +222,33 @@ export function filterMonitors<T extends FeatureCollection<Geometry, MonitorFeat
 			return true;
 		})
 	};
+}
+
+/** An HPI field as the toolbar's select names it: its catalog label, under its group's label. */
+export type HPIChoice = { id: string; label: string; group?: string; unit?: string };
+
+/**
+ * The HPI select's choices after None: the overall score (ungrouped, first), then each meta
+ * group's fields in the server's order, labelled by the catalog, under the group's label. A field
+ * the catalog doesn't list is left out, and one named twice appears once.
+ */
+export function hpiChoicesOf(
+	meta: { groups: readonly { label: string; entry_types: readonly string[] }[] } | null,
+	listed: readonly { id: string; label: string; units: string }[]
+): HPIChoice[] {
+	if (!meta) return [];
+	const choices: HPIChoice[] = [];
+	const add = (id: string, group?: string) => {
+		const info = listed.find((t) => t.id === id);
+		if (!info || choices.some((c) => c.id === id)) return;
+		choices.push({
+			id,
+			label: info.label,
+			...(group && { group }),
+			...(info.units && { unit: info.units })
+		});
+	};
+	add("hpi-score");
+	for (const group of meta.groups) for (const id of group.entry_types) add(id, group.label);
+	return choices;
 }

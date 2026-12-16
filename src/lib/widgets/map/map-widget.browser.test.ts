@@ -5532,7 +5532,8 @@ describe("Healthy Places Index", () => {
 		vintage: { data_years: "2015–2019", published: 2022, tract_year: 2020 },
 		attribution: { credit: "HPI credit" },
 		scales: {},
-		outline: { levels: [] }
+		outline: { levels: [] },
+		groups: [{ key: "environment", label: "Environment", entry_types: ["hpi-pm25"] }]
 	};
 	const tract = (code: string, x: number) => ({
 		...square(x, 0),
@@ -5678,5 +5679,82 @@ describe("Healthy Places Index", () => {
 		await expect.poll(() => screen.getByText(message).query()).toBeNull();
 		await expect.poll(() => pluginOf(map, "hpi")?.options.source.features?.features.length).toBe(2);
 		expect(getHPIMeta).toHaveBeenCalledTimes(2);
+	});
+
+	const hpiSelect = () => frame.querySelector<HTMLSelectElement>('[data-option="hpiField"]');
+	const hpiBox = (id: string) => frame.querySelector<HTMLInputElement>(`[data-option="${id}"]`);
+	const hpiMap = (options: Record<string, unknown> = {}) => {
+		const widget = mapWidget(region("019"));
+		widget.data.layers.push({ dataset: "hpi" });
+		widget.options = options;
+		return widget;
+	};
+
+	test("the toolbar offers the HPI row, a grouped field select (None first) and the outline", async () => {
+		await showLive(hpiMap(), editing());
+		const map = await madeMap();
+		map.ready = true;
+		await expect.poll(() => hpiSelect()).not.toBeNull();
+		expect(hpiBox("hpi")!.checked).toBe(true);
+		expect(hpiBox("hpiOutline")!.checked).toBe(false);
+		const select = hpiSelect()!;
+		expect([...select.options].map((o) => o.textContent?.trim())).toEqual([
+			"None",
+			"HPI score",
+			"Fine particles"
+		]);
+		expect(select.value).toBe("hpi-score");
+		// The grouping is in the choices (map-sdk draws the `<optgroup>`s; the fake doesn't).
+		const field = fakeToolbars.last?.groups
+			.find((g) => g.id === "hpi")
+			?.rows.find((r) => r.id === "hpiField") as { choices: { group?: string }[] };
+		expect(field.choices.map((c) => c.group)).toEqual([undefined, undefined, "Environment"]);
+	});
+
+	test("an editor's toolbar changes are saved through the session, undoable", async () => {
+		const screen = await showLive(hpiMap(), editing());
+		const map = await madeMap();
+		map.ready = true;
+		await expect.poll(() => hpiSelect()).not.toBeNull();
+		await screen.getByRole("combobox", { name: m.map_hpi_field() }).selectOptions("hpi-pm25");
+		await expect.poll(() => optionsOf()).toEqual({ hpiField: "hpi-pm25" });
+		await screen.getByRole("checkbox", { name: m.map_hpi_outline() }).click();
+		await expect.poll(() => optionsOf()).toEqual({ hpiField: "hpi-pm25", hpiOutline: true });
+		await screen.getByRole("checkbox", { name: "Healthy Places Index" }).click();
+		await expect.poll(() => optionsOf()?.hpiShown).toBe(false);
+		app().current.session!.undo();
+		await expect.poll(() => optionsOf()?.hpiShown).toBeUndefined();
+	});
+
+	test("a viewer's HPI changes are held for the visit and Reset restores them", async () => {
+		const widget = hpiMap({ hpiField: "hpi-pm25" });
+		const changes = new ViewerChanges();
+		const screen = await showViewer(widget, changes);
+		const map = await madeMap();
+		map.ready = true;
+		await expect.poll(() => hpiSelect()).not.toBeNull();
+		const apply = vi.spyOn(app().current.session!, "apply");
+		await screen.getByRole("combobox", { name: m.map_hpi_field() }).selectOptions("none");
+		await expect.poll(() => changes.get(widget.id)).toEqual({ hpiField: "none" });
+		// Nothing shaded and nothing outlined: the HPI draws nothing.
+		await expect.poll(() => pluginIds(map)).not.toContain("hpi");
+		await screen.getByRole("checkbox", { name: m.map_hpi_outline() }).click();
+		await expect.poll(() => changes.get(widget.id)).toEqual({ hpiField: "none", hpiOutline: true });
+		await screen.getByRole("checkbox", { name: m.map_hpi_outline() }).click();
+		await expect.poll(() => changes.get(widget.id)).toEqual({ hpiField: "none" });
+		await screen.getByRole("button", { name: mapMessages("mapsdk_options_reset") }).click();
+		await expect.poll(() => changes.get(widget.id)).toBeUndefined();
+		await expect.poll(() => hpiSelect()!.value).toBe("hpi-pm25");
+		expect(apply).not.toHaveBeenCalled();
+		expect(optionsOf()).toEqual({ hpiField: "hpi-pm25" });
+	});
+
+	test("with no HPI layer the toolbar has no HPI row or group", async () => {
+		await showLive(mapWidget(region("019")), editing());
+		const map = await madeMap();
+		map.ready = true;
+		await new Promise((r) => setTimeout(r, 100));
+		expect(hpiBox("hpi")).toBeNull();
+		expect(hpiSelect()).toBeNull();
 	});
 });

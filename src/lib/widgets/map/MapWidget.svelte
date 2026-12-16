@@ -97,6 +97,8 @@
 	import { mapNotShown, notShownNotes } from "./not-shown";
 	import { periodLabel, periodOfStop, type UsePeriod } from "./use-period";
 	import { monitorPositions } from "./sources";
+	import { hpiMeta as fetchHpiMeta } from "$lib/data/hpi-meta";
+	import { hpiChoicesOf } from "./toolbar/values";
 	import { MapToolbar } from "./toolbar/toolbar.svelte";
 	import { MapToolbarWiring, type MapToolbarWiringInput } from "./toolbar/wiring.svelte";
 
@@ -177,6 +179,20 @@
 	/** A dataset's name from the catalog (smoke and fire's layer labels). */
 	const datasetLabel = (id: string) => known?.find((d) => d.id === id)?.label;
 
+	// The HPI toolbar's field choices come from the HPI meta's groups: fetched (once per session,
+	// shared with the layer) whenever the tile has the layer, so the choices stay offered while
+	// the layer shows nothing (Field None, no outline) or is hidden.
+	let hpiGroups = $state.raw<Awaited<ReturnType<typeof fetchHpiMeta>>["groups"] | null>(null);
+	$effect(() => {
+		if (!hasHPI(widget.data) || !datasetLabel(HPI)) return;
+		const abort = new AbortController();
+		fetchHpiMeta(abort.signal).then(
+			(loaded) => (hpiGroups = loaded.groups),
+			() => {} // the layer's own Retry note reports a failed meta
+		);
+		return () => abort.abort();
+	});
+
 	/** The tile's own pesticide use layer (no entry type: its figure is an option), if any. */
 	const useLayer = $derived(
 		widget.data.layers.find((l) => l.dataset === PESTICIDE_USE && !l.entryType)
@@ -245,6 +261,15 @@
 		},
 		get useFigures() {
 			return useFigures;
+		},
+		get hpi() {
+			return hasHPI(widget.data);
+		},
+		get hpiLabel() {
+			return datasetLabel(HPI);
+		},
+		get hpiChoices() {
+			return hpiChoices;
 		}
 	});
 	/** The options the tile shows (a viewer's held keys over the saved ones). */
@@ -616,6 +641,13 @@
 	/** The HPI is on the map: the tile has it, shows it, and the catalog names it. */
 	const hpiDrawn = $derived(data.hpiDrawn);
 	const hpiMeta = $derived(data.hpiBlock.meta);
+	const hpiGroupsKnown = $derived(hpiGroups ?? data.hpiBlock.meta?.groups ?? null);
+	const hpiChoices = $derived(
+		hpiChoicesOf(
+			hpiGroupsKnown && { groups: hpiGroupsKnown },
+			known?.find((d) => d.id === HPI)?.entryTypes ?? []
+		)
+	);
 	const hpiFailed = $derived(hpiDrawn && data.hpiBlock.state === "error");
 	const {
 		monitorsSource,

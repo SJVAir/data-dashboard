@@ -2,6 +2,7 @@
 	import ContrastIcon from "@lucide/svelte/icons/contrast";
 	import FlameIcon from "@lucide/svelte/icons/flame";
 	import Grid2x2Icon from "@lucide/svelte/icons/grid-2x2";
+	import HeartPulseIcon from "@lucide/svelte/icons/heart-pulse";
 	import LayersIcon from "@lucide/svelte/icons/layers";
 	import MapIcon from "@lucide/svelte/icons/map";
 	import NetworkIcon from "@lucide/svelte/icons/network";
@@ -23,6 +24,7 @@
 		regions,
 		notices,
 		locations,
+		hpi,
 		use
 	};
 </script>
@@ -69,4 +71,8 @@
 
 {#snippet locations()}
 	<SchoolIcon class="size-full text-(--map-icon-layers)" />
+{/snippet}
+
+{#snippet hpi()}
+	<HeartPulseIcon class="size-full text-(--map-icon-layers)" />
 {/snippet}

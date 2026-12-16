@@ -19,6 +19,7 @@ import {
 	PESTICIDE_USE,
 	mapOptions,
 	pollutantLayer,
+	hpiFieldOf,
 	useFigureOf,
 	type MapOptions
 } from "../options";
@@ -34,7 +35,9 @@ import {
 	LOCATION_PREFIX,
 	NOTICES_KEY,
 	toOptions,
+	HPI_KEY,
 	USE_KEY,
+	type HPIChoice,
 	type MapOffer,
 	type MonitorFilters
 } from "./values";
@@ -81,6 +84,12 @@ export type MapToolbarWiringInput = {
 	readonly useLabel: string | undefined;
 	/** The catalog's pesticide use figures the map draws, in order. */
 	readonly useFigures: readonly UseFigureInfo[];
+	/** Whether the tile has the HPI layer. */
+	readonly hpi: boolean;
+	/** The HPI's label (the catalog's); undefined while unknown (no row then). */
+	readonly hpiLabel: string | undefined;
+	/** The HPI fields the group's select offers, in order (empty until the meta is loaded). */
+	readonly hpiChoices: readonly HPIChoice[];
 };
 
 export type MapToolbarState = MapToolbarBuild & {
@@ -104,6 +113,7 @@ function optionKeys(changed: string[]): (keyof MapOptions)[] {
 			if (key === FILL_KEY) return ["fillShown"];
 			if (key === NOTICES_KEY) return ["noticesShown"];
 			if (key === USE_KEY) return ["useShown"];
+			if (key === HPI_KEY) return ["hpiShown"];
 			if (key.startsWith(TYPE_PREFIX)) return ["hiddenTypes"];
 			if (key.startsWith(LOCATION_PREFIX)) return ["hiddenLocationGroups"];
 			return (MAP_TOOLBAR_KEYS as readonly string[]).includes(key) ? [key as keyof MapOptions] : [];
@@ -143,6 +153,8 @@ export class MapToolbarWiring {
 	);
 	/** The pesticide use figure drawn now (the saved one, or the catalog's first). Never saved. */
 	readonly useFigure = $derived.by(() => useFigureOf(this.options, this.#in.catalog));
+	/** The HPI field shaded now (the saved one, or the score). Never saved here. */
+	readonly hpiField = $derived.by(() => hpiFieldOf(this.options, this.#in.catalog));
 	/** The pollutant drawn: the Map's one (none without it). */
 	readonly drawn = $derived.by(
 		() => pollutantLayer(this.#in.widget.data, this.#in.catalog)?.entryType
@@ -174,7 +186,8 @@ export class MapToolbarWiring {
 				this.#in.noticesLabel !== undefined &&
 				!notShown.includes(PESTICIDE_NOTICES),
 			locations: this.#in.locationGroups.map(({ key, label }) => ({ key, label })),
-			use: this.#useOffer()
+			use: this.#useOffer(),
+			hpi: this.#in.hpi && this.#in.hpiLabel !== undefined
 		};
 		return JSON.stringify(offer);
 	});
@@ -219,7 +232,9 @@ export class MapToolbarWiring {
 			fillLabel: this.#in.fillLabel,
 			noticesLabel: this.#in.noticesLabel,
 			useLabel: this.#in.useLabel,
-			useFigures: this.#in.useFigures
+			useFigures: this.#in.useFigures,
+			hpiLabel: this.#in.hpiLabel,
+			hpiChoices: this.#in.hpiChoices
 		};
 		if (this.#in.tileOptions?.mode === "view") {
 			const saved = this.saved;
@@ -228,6 +243,7 @@ export class MapToolbarWiring {
 				drawn: this.drawn,
 				options: saved,
 				useFigure: useFigureOf(saved, this.#in.catalog),
+				hpiField: hpiFieldOf(saved, this.#in.catalog),
 				...labels
 			});
 			const shown = toolbar.build({
@@ -235,6 +251,7 @@ export class MapToolbarWiring {
 				drawn: this.drawn,
 				options: this.options,
 				useFigure: this.useFigure,
+				hpiField: this.hpiField,
 				ownerValues: owner.values,
 				...labels
 			});
@@ -245,6 +262,7 @@ export class MapToolbarWiring {
 			drawn: this.drawn,
 			options: this.options,
 			useFigure: this.useFigure,
+			hpiField: this.hpiField,
 			...labels
 		});
 		return { ...shown, presetDefaults: shown.defaults, ownerValues: undefined };

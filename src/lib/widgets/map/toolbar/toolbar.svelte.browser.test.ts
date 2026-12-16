@@ -59,6 +59,7 @@ const offer = (over: Partial<MapOffer> = {}): MapOffer => ({
 	notices: false,
 	locations: [],
 	use: null,
+	hpi: false,
 	...over
 });
 
@@ -379,6 +380,73 @@ describe("MapToolbar", () => {
 			for (const key of ["use", "useFigure"]) {
 				expect(defaults).not.toHaveProperty(key);
 			}
+		});
+	});
+
+	describe("Healthy Places Index", () => {
+		const CHOICES = [
+			{ id: "hpi-score", label: "HPI score" },
+			{ id: "hpi-pm25", label: "Fine particles", group: "Environment", unit: "µg/m³" }
+		];
+		const build = (options = {}, more = {}) =>
+			new MapToolbar(stubMap()).build({
+				offer: offer({ hpi: true }),
+				drawn: "pm25",
+				options,
+				hpiLabel: "Healthy Places Index",
+				hpiChoices: CHOICES,
+				hpiField: "hpi-score",
+				...more
+			});
+
+		it("offers a Layers row and a group with a grouped select (None first) and the outline", () => {
+			const { groups, defaults, values } = build();
+			expect(ids(groups)).toEqual(["layers", "hpi", "settings"]);
+			expect(group(groups, "layers").rows[0]).toMatchObject({
+				kind: "checkbox",
+				id: "hpi",
+				label: "Healthy Places Index"
+			});
+			const hpi = group(groups, "hpi");
+			expect(hpi.label).toBe("Healthy Places Index");
+			expect(hpi.rows.map((r) => r.id)).toEqual(["hpiField", "hpiOutline"]);
+			const [field, outline] = hpi.rows as [
+				Extract<OptionRow, { kind: "select" }>,
+				Extract<OptionRow, { kind: "checkbox" }>
+			];
+			expect(field.choices).toEqual([
+				{ value: "none", label: m.map_hpi_none() },
+				{ value: "hpi-score", label: "HPI score" },
+				{ value: "hpi-pm25", label: "Fine particles", group: "Environment", unit: "µg/m³" }
+			]);
+			expect(outline.label).toBe(m.map_hpi_outline());
+			expect(defaults).toMatchObject({ hpi: true, hpiOutline: false, hpiField: "hpi-score" });
+			expect(values).toMatchObject({ hpi: true, hpiOutline: false, hpiField: "hpi-score" });
+		});
+
+		it("shows the saved field, a hidden row unchecked and the outline checked", () => {
+			const { values } = build(
+				{ hpiShown: false, hpiField: "hpi-pm25", hpiOutline: true },
+				{ hpiField: "hpi-pm25" }
+			);
+			expect(values).toMatchObject({ hpi: false, hpiField: "hpi-pm25", hpiOutline: true });
+		});
+
+		it("offers the row alone until the meta's choices are loaded", () => {
+			const { groups } = build({}, { hpiChoices: [] });
+			expect(ids(groups)).toEqual(["layers", "settings"]);
+		});
+
+		it("without the layer, no row, no group and no defaults", () => {
+			const { groups, defaults } = new MapToolbar(stubMap()).build({
+				offer: offer(),
+				drawn: "pm25",
+				options: {},
+				hpiLabel: "Healthy Places Index",
+				hpiChoices: CHOICES
+			});
+			expect(ids(groups)).toEqual(["settings"]);
+			expect(defaults).not.toHaveProperty("hpi");
 		});
 	});
 });
