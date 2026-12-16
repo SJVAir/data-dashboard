@@ -153,15 +153,20 @@ test("with two strips the main plot keeps half the plot area", async () => {
 	await expect.poll(() => document.querySelectorAll("[data-strip] canvas").length).toBe(2);
 	const area = document.querySelector<HTMLElement>("[role=group] > .relative")!;
 	const main = () => document.querySelector<HTMLCanvasElement>("[role=group] canvas")!;
-	// Once laid out (the strips take their share, the main plot shrinks to the rest).
+	// The strips take their share of the area at once; the main plot redraws to the rest only
+	// once any resize animation is over. Wait until it has drawn at its plot's final height.
 	await expect
 		.poll(() => {
-			const strips = [...document.querySelectorAll<HTMLElement>("[data-strip]")];
-			const used = strips.reduce((sum, s) => sum + s.getBoundingClientRect().height, 0);
-			return Math.abs(main().getBoundingClientRect().height + used - area.clientHeight) < 16;
+			const canvas = main();
+			const plot = canvas.closest(".uplot")!.parentElement!;
+			return Math.round(canvas.getBoundingClientRect().height) === plot.clientHeight;
 		})
 		.toBe(true);
 	const height = main().getBoundingClientRect().height;
+	const strips = [...document.querySelectorAll<HTMLElement>("[data-strip]")];
+	const used = strips.reduce((sum, s) => sum + s.getBoundingClientRect().height, 0);
+	// The main plot and the strips (with their gaps) fill the area.
+	expect(Math.abs(height + used - area.clientHeight)).toBeLessThan(16);
 	console.log(
 		`main plot height with two strips, default size: ${height}px of ${area.clientHeight}px`
 	);
