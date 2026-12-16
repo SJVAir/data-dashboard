@@ -45,7 +45,9 @@
 		hpiFieldOf,
 		mapOptions
 	} from "$lib/widgets/map/options";
-	import { HPI, isHPIType } from "$lib/widgets/hpi-types";
+	import { HPI, HPI_RANKED_TYPE, isHPIType } from "$lib/widgets/hpi-types";
+	import { rankedOptions } from "$lib/widgets/hpi-ranked/options";
+	import LeastHealthySwitch from "$lib/widgets/hpi-ranked/LeastHealthySwitch.svelte";
 	import { dataTypes, getWidgetType, placeLimit, type WidgetType } from "$lib/widgets/registry";
 	import { offersNow } from "$lib/widgets/time";
 	import { DataWidget } from "$lib/widgets/shared/data-widget.svelte";
@@ -89,7 +91,14 @@
 		withArea,
 		type NowConversion
 	} from "./now";
-	import { fromHPI, hpiBase, toHPIDraft } from "./hpi-types";
+	import {
+		countyToCheck,
+		fromHPI,
+		hpiBase,
+		toHPIDraft,
+		toRankedDraft,
+		withoutCounty
+	} from "./hpi-types";
 	import { showAsDraft } from "./show-as";
 	import NowControls, { type NowAlert } from "./NowControls.svelte";
 	import {
@@ -320,11 +329,16 @@
 	/** A timeless type (the Neighborhood profile): no When, no Data resolution, never blocked. */
 	const timeless = $derived(type?.time === "none");
 	/**
-	 * The draft as added or saved: an HPI type keeps only what it uses, its place and the one HPI
-	 * layer (`toHPIDraft`), whatever an untrusted draft carried.
+	 * The draft as added or saved: an HPI type keeps only what it uses, whatever an untrusted draft
+	 * carried: a profile its place and the one HPI layer (`toHPIDraft`), Ranked tracts its areas,
+	 * its fields and its switch (`toRankedDraft`).
 	 */
 	const applied = $derived<Draft>(
-		type && isHPIType(plain.type) ? toHPIDraft(plain, type).draft : plain
+		type && isHPIType(plain.type)
+			? plain.type === HPI_RANKED_TYPE
+				? toRankedDraft(plain).draft
+				: toHPIDraft(plain, type).draft
+			: plain
 	);
 	const range = $derived<DateRangeSpec>(plain.data.dateRange ?? DEFAULT_RANGE);
 	const main = $derived(mainLayer(plain.data, known));
@@ -563,9 +577,11 @@
 	/**
 	 * What Where says with no places: "None" (nothing from Where), or that the searched monitors
 	 * show; a single-place widget takes one place or one monitor, so it asks for one, or says it
-	 * shows its monitor.
+	 * shows its monitor; Ranked tracts names the Valley (every tract).
 	 */
 	const whereEmptyText = $derived.by(() => {
+		// Ranked tracts with no areas lists every Valley tract.
+		if (plain.type === HPI_RANKED_TYPE) return m.hpi_ranked_valley();
 		const searched = widgetMonitors(plain.data).monitors.length > 0;
 		if (placeLimit(type) === 1) {
 			return searched ? m.get_data_where_one_monitor() : m.get_data_where_place_or_monitor();
@@ -749,9 +765,11 @@
 		const cap = placeLimit(getWidgetType(plain.type));
 		if (what.includes("places")) {
 			out.push(
-				cap > 1
-					? m.get_data_places_over_cap_left_out({ count: formatNumber(cap), countValue: cap })
-					: m.get_data_extra_places_left_out()
+				plain.type === HPI_RANKED_TYPE
+					? m.get_data_ranked_county_left_out()
+					: cap > 1
+						? m.get_data_places_over_cap_left_out({ count: formatNumber(cap), countValue: cap })
+						: m.get_data_extra_places_left_out()
 			);
 		}
 		if (what.includes("monitor-types")) out.push(m.get_data_monitor_types_left_out());
@@ -850,6 +868,11 @@
 		else delete draft.options;
 	}
 
+	/** Ranked tracts' switch: `{ leastHealthyOnly: true }` when on, no options when off. */
+	function setLeastHealthyOnly(on: boolean): void {
+		setPreviewOptions(on ? { leastHealthyOnly: true } : undefined);
+	}
+
 	/** Replaces the whole draft (a conversion between range and now types). */
 	function replaceDraft(next: Draft): void {
 		draft.type = next.type;
@@ -906,14 +929,16 @@
 
 	/**
 	 * A now type chosen from an HPI draft before the catalog was known: the draft became its base
-	 * (`hpiBase`), and the conversion once the catalog is known finishes as one from HPI (`fromHPI`).
+	 * (`hpiBase`), and the conversion once the catalog is known finishes as one from HPI (`fromHPI`,
+	 * from this HPI draft, whose first field the Map shades).
 	 */
-	let hpiOwed = false;
+	let hpiOwed: Draft | null = null;
 	/** `converted` finished as a conversion from HPI when one is owed (`hpiOwed`). */
 	function owedFromHPI(converted: NowConversion, to: WidgetType): NowConversion {
 		if (!hpiOwed) return converted;
-		hpiOwed = false;
-		return fromHPI(converted, to);
+		const from = hpiOwed;
+		hpiOwed = null;
+		return fromHPI(converted, to, from);
 	}
 
 	/** The draft as now type `next`, once its pollutant's scale has loaded. */
@@ -986,7 +1011,11 @@
 		const next = to.type;
 		guidelinesAsked = false;
 		locationGroupsAsked = false;
-		hpiOwed = false;
+		hpiOwed = null;
+		if (next === HPI_RANKED_TYPE) {
+			toRanked(to);
+			return;
+		}
 		if (isHPIType(next)) {
 			// To an HPI type: its first place and only HPI, with no scale to wait for.
 			++changeId;
@@ -1026,14 +1055,56 @@
 		// A now type chosen before the catalog is known is converted once it is (below); from an
 		// HPI type, from its base, finished as a conversion from HPI then.
 		else if (isHPIType(plain.type)) {
+			hpiOwed = $state.snapshot(draft) as Draft;
 			replaceDraft({ ...hpiBase(plain), type: next });
-			hpiOwed = true;
 		} else {
 			const moved = switchRange($state.snapshot(draft.data), type, to, now);
 			if (moved.dateRange) draft.data.dateRange = moved.dateRange;
 			if (!moved.timeSubRange) delete draft.data.timeSubRange;
 			draft.type = next;
 		}
+	}
+
+	/**
+	 * Show as Ranked tracts (`toRankedDraft`), with no scale to wait for. A school or point becomes
+	 * its area (as for a Chart: `areaToLookUp`, `withArea`); a profile's tract its county, once the
+	 * regions resolver finds it, else no area (every Valley tract) with a note (`withoutCounty`).
+	 */
+	function toRanked(to: WidgetType): void {
+		const id = ++changeId;
+		owed.clear();
+		const source = $state.snapshot(draft) as Draft;
+		const county = countyToCheck(source);
+		const school = areaToLookUp(source, to.type);
+		const finish = (converted: NowConversion) => {
+			if (id !== changeId) return;
+			replaceDraft(converted.draft);
+			noteConversion(converted);
+		};
+		if (county) {
+			void getResolvers()
+				.regions.resolve(county.type, county.code)
+				.catch((error: unknown) => {
+					report(error, { operation: "show-as-county" });
+					return null;
+				})
+				.then((found) => {
+					const converted = toRankedDraft(source);
+					finish(found && found !== "unsupported" ? converted : withoutCounty(converted));
+				});
+			return;
+		}
+		if (school) {
+			void import("$lib/starter/area")
+				.then(({ starterAreaOf }) => starterAreaOf(school))
+				.catch((error: unknown) => {
+					report(error, { operation: "show-as-area" });
+					return null;
+				})
+				.then((area) => finish(withArea(toRankedDraft(source), area)));
+			return;
+		}
+		finish(toRankedDraft(source));
 	}
 
 	/** Show as a range type: `area` stands in for a school or point the type can't show. */
@@ -1121,9 +1192,11 @@
 	 * points of interest and fill.
 	 */
 	const showTypeOptions = $derived(
-		plain.type === MAP_TYPE
-			? hasMapOptions(locationGroups, tickedLocations, fillTypes, mapOptions(plain).fill)
-			: !!type?.thresholds &&
+		plain.type === HPI_RANKED_TYPE
+			? true
+			: plain.type === MAP_TYPE
+				? hasMapOptions(locationGroups, tickedLocations, fillTypes, mapOptions(plain).fill)
+				: !!type?.thresholds &&
 					(isNow ? hasAlertLevels(nowAlerts) : hasLevelLine(shownLevels ?? undefined))
 	);
 	// The panel's last control gone (e.g. a dropped location type unticked): it closes, and focus,
@@ -1405,7 +1478,12 @@
 				</div>
 				{#if showTypeOptions && type?.optionsLabel}
 					<TypeOptionsButton label={type.optionsLabel()} bind:open={optionsOpen}>
-						{#if plain.type === MAP_TYPE}
+						{#if plain.type === HPI_RANKED_TYPE}
+							<LeastHealthySwitch
+								checked={rankedOptions(plain.options).leastHealthyOnly}
+								onchange={setLeastHealthyOnly}
+							/>
+						{:else if plain.type === MAP_TYPE}
 							<MapOptions
 								groups={locationGroups}
 								ticked={tickedLocations}
@@ -1460,6 +1538,7 @@
 					phone={phone.current}
 					onsize={(s) => (size = s)}
 					onoptions={setPreviewOptions}
+					onshowas={setType}
 				/>
 			{/if}
 		</div>

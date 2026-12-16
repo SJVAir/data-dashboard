@@ -3,13 +3,13 @@
  * conversion applies (`GetDataView`'s `switchType` and `convertToNow` call it).
  */
 import type { CatalogEntry, Level } from "$lib/data/metadata";
-import { isHPIType } from "$lib/widgets/hpi-types";
+import { HPI_RANKED_TYPE, isHPIType } from "$lib/widgets/hpi-types";
 import { MAP_TYPE } from "$lib/widgets/map/options";
 import { OUTSIDE_TYPE } from "$lib/widgets/outside";
 import { getWidgetType, type WidgetType } from "$lib/widgets/registry";
 import { offersNow } from "$lib/widgets/time";
 import type { Draft } from "./draft.svelte";
-import { fromHPI, hpiBase, toHPIDraft } from "./hpi-types";
+import { fromHPI, hpiBase, toHPIDraft, toRankedDraft } from "./hpi-types";
 import { fromMapDraft, isMapShaped, toMapDraft } from "./map";
 import { fromNowDraft, fromRangeDraft, isNowShaped, toNowDraft, type NowConversion } from "./now";
 
@@ -42,13 +42,15 @@ export function sourceType(draft: Draft, ctx: ShowAsContext): WidgetType | undef
 /**
  * `draft` as `to`: to the Map `toMapDraft`; to another now type `fromMapDraft` from a Map, else
  * `toNowDraft`; from a now type (the Map too) to a range type `fromMapDraft` or `fromNowDraft`;
- * between range types `fromRangeDraft`. To an HPI type `toHPIDraft`; from one, its place as a Chart
- * of the default layer (`hpiBase`) converted, with a note that HPI was left out, but to the Map,
- * which turns its HPI section on (the overall score). `dropped` says what was left out.
+ * between range types `fromRangeDraft`. To Ranked tracts `toRankedDraft`, to another HPI type
+ * `toHPIDraft`; from one, its places as a Chart of the default layer (`hpiBase`) converted, with a
+ * note that HPI was left out, but to the Map, which turns its HPI section on (Ranked tracts' first
+ * field, else the overall score). `dropped` says what was left out.
  */
 export function showAsDraft(draft: Draft, to: WidgetType, ctx: ShowAsContext): NowConversion {
+	if (to.type === HPI_RANKED_TYPE) return toRankedDraft(draft);
 	if (isHPIType(to.type)) return toHPIDraft(draft, to);
-	if (isHPIType(draft.type)) return fromHPI(showAsDraft(hpiBase(draft), to, ctx), to);
+	if (isHPIType(draft.type)) return fromHPI(showAsDraft(hpiBase(draft), to, ctx), to, draft);
 	const { catalog, allowed, levels, now } = ctx;
 	if (to.type === MAP_TYPE) return toMapDraft(draft, catalog, allowed, now);
 	const offered = to.type === OUTSIDE_TYPE ? allowed : undefined;

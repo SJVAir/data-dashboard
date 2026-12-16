@@ -133,17 +133,25 @@ vi.mock("$lib/data", () => ({
 	placeRegion: async () => fake.area
 }));
 vi.mock("$lib/data/now", () => ({ getNowClient: () => fake.now }));
+// Ranked tracts' preview lists no tracts (nothing asks the network).
+vi.mock("$lib/data/hpi-tracts", async (original) => ({
+	...(await original<typeof import("$lib/data/hpi-tracts")>()),
+	hpiTractsIn: async () => ({ tracts: [], missing: [] })
+}));
 const hpiFake = vi.hoisted(() => ({
 	/** The HPI meta's answer (set per test). */
 	meta: undefined as (() => Promise<unknown>) | undefined
 }));
-// The Data Portal reads only the meta; the rest are the Map's (never called here).
+// The Data Portal reads only the meta; the rest are the Map's and the profile's (never called here).
 vi.mock("$lib/data/hpi-meta", () => ({
 	HPI_OUTLINE: "outline",
 	resetHpiMeta: () => {},
 	hpiScale: () => null,
 	hpiValues: async () => {
 		throw new Error("no HPI values in the Data Portal");
+	},
+	hpiTract: async () => {
+		throw new Error("no HPI tract records in the Data Portal");
 	},
 	hpiMeta: async () => {
 		if (!hpiFake.meta) throw new Error("no HPI meta in this test");
@@ -3808,18 +3816,18 @@ describe("the Healthy Places Index section (Show as Map)", () => {
 		expect((await current()).data.layers.some((l) => l.dataset === "hpi")).toBe(false);
 	});
 
-	test("a Chart, a Data table and Current conditions grey the section out, Only for Neighborhood profile and Map", async () => {
+	test("a Chart, a Data table and Current conditions grey the section out, Only for the HPI types and Map", async () => {
 		const { current } = await show(monitorsDraft(["m1"]));
 		for (const type of ["Chart", "Data table", "Current conditions"]) {
 			await page.getByRole("radio", { name: type, exact: true }).click();
 			await expect.element(page.getByRole("radio", { name: type, exact: true })).toBeChecked();
 			const trigger = page.getByRole("button", { name: SECTION });
 			await expect.element(trigger).toBeDisabled();
-			await expect
-				.element(trigger)
-				.toHaveAccessibleDescription(
-					m.get_data_section_only_for({ types: formatList(["Neighborhood profile", "Map"]) })
-				);
+			await expect.element(trigger).toHaveAccessibleDescription(
+				m.get_data_section_only_for({
+					types: formatList(["Neighborhood profile", "Ranked tracts", "Map"])
+				})
+			);
 			expect(page.getByRole("switch", { name: SWITCH }).query()).toBeNull();
 		}
 		expect((await current()).data.layers.some((l) => l.dataset === "hpi")).toBe(false);
@@ -4045,6 +4053,171 @@ describe("the Healthy Places Index section (Show as Map)", () => {
 			expect(chart.data.place).toEqual({ kind: "region", type: "county", code: "06019" });
 			expect(chart.data.layers).toEqual([{ dataset: "air-quality", entryType: "pm25" }]);
 			expect(chart.data.dateRange).toEqual(DEFAULT_RANGE);
+		});
+	});
+
+	describe("Show as Ranked tracts", () => {
+		const RANKED = "Ranked tracts";
+		const SCORE = [{ dataset: "hpi", entryType: "hpi-score" }];
+		const OPTIONS = m.get_data_options_hpi_ranked();
+		const when = () => page.getByRole("heading", { name: m.get_data_when(), exact: true });
+		const resolution = () =>
+			page.getByRole("heading", { name: new RegExp(`^${m.get_data_resolution()}`) });
+		const optionsSwitch = () =>
+			page
+				.getByRole("dialog", { name: OPTIONS })
+				.getByRole("switch", { name: m.hpi_ranked_least_healthy_only() });
+
+		// The preview's table reads meta's texts (no tracts are listed: nothing is fetched).
+		beforeEach(() => {
+			hpiFake.meta = async () => ({
+				...HPI_META,
+				texts: {
+					estimates: "Estimates for 2015–2019.",
+					percentile: "Healthier than {percent}",
+					quartile: {},
+					no_value: "No value",
+					no_score_label: "Not scored"
+				}
+			});
+		});
+
+		test("Show as Ranked tracts offers no When, areas-only Where and the switch in its options", async () => {
+			const { current } = await show(areasDraft(["06019", "06029"], {}, ["aqi-forecast"]));
+			await expect.element(when()).toBeVisible();
+			await page.getByRole("radio", { name: RANKED, exact: true }).click();
+			await expect.element(page.getByRole("radio", { name: RANKED, exact: true })).toBeChecked();
+			await expect.element(when()).not.toBeInTheDocument();
+			expect(resolution().elements()).toHaveLength(0);
+			// Both areas kept (any number), clearable.
+			await expect
+				.element(page.getByTestId("where-summary"))
+				.toHaveTextContent(formatList(["Area 06019", "Area 06029"]));
+			await expect.element(page.getByRole("button", { name: "Clear places" })).toBeVisible();
+			await expect.element(page.getByText(m.get_data_dates_left_out())).toBeVisible();
+			expect(page.getByText(m.get_data_extra_places_left_out()).query()).toBeNull();
+			await openTypeOptions(OPTIONS);
+			await expect.element(optionsSwitch()).not.toBeChecked();
+			expect(await current()).toEqual({
+				type: "hpi-ranked",
+				data: {
+					selection: { kind: "regions", ids: ["county:06019", "county:06029"] },
+					layers: SCORE
+				}
+			});
+		});
+
+		test("a school becomes its area (Where holds areas only)", async () => {
+			fake.locations = { "schools:s1": "Roosevelt High" };
+			fake.regionNames["county:06019"] = "Fresno County";
+			fake.area = { type: "county", code: "06019" };
+			const { current } = await show({
+				type: "current-conditions",
+				data: {
+					place: { kind: "location", source: "schools", code: "s1" },
+					layers: [{ dataset: "air-quality", entryType: "pm25" }]
+				}
+			});
+			await expect.element(page.getByTestId("where-summary")).toHaveTextContent("Roosevelt High");
+			await page.getByRole("radio", { name: RANKED, exact: true }).click();
+			await expect.element(page.getByTestId("where-summary")).toHaveTextContent("Fresno County");
+			expect(await current()).toEqual({
+				type: "hpi-ranked",
+				data: { place: { kind: "region", type: "county", code: "06019" }, layers: SCORE }
+			});
+		});
+
+		test("clearing Where shows the Valley wording", async () => {
+			const { current } = await show(areasDraft(["06019", "06029"]));
+			await page.getByRole("radio", { name: RANKED, exact: true }).click();
+			await expect.element(page.getByRole("radio", { name: RANKED, exact: true })).toBeChecked();
+			await page.getByRole("button", { name: "Clear places" }).click();
+			await expect
+				.element(page.getByTestId("where-summary"))
+				.toHaveTextContent(m.hpi_ranked_valley());
+			expect(await current()).toEqual({ type: "hpi-ranked", data: { layers: SCORE } });
+		});
+
+		test("the switch saves with the widget on Add", async () => {
+			const { current } = await show(areasDraft(["06019"]));
+			await page.getByRole("radio", { name: RANKED, exact: true }).click();
+			await openTypeOptions(OPTIONS);
+			await optionsSwitch().click();
+			await expect.element(optionsSwitch()).toBeChecked();
+			expect((await current()).options).toEqual({ leastHealthyOnly: true });
+			await openTypeOptions(OPTIONS);
+			await optionsSwitch().click();
+			await expect.element(optionsSwitch()).not.toBeChecked();
+			expect((await current()).options).toBeUndefined();
+		});
+
+		test("a profile's tract becomes its county, checked with the regions resolver", async () => {
+			fake.regionNames["county:06019"] = "Fresno County";
+			const tract = { kind: "region", type: "tract", code: "06019000602" } as const;
+			const { current } = await show({
+				type: "hpi-profile",
+				data: { place: tract, layers: [{ dataset: "hpi" }] }
+			});
+			await page.getByRole("radio", { name: RANKED, exact: true }).click();
+			await expect.element(page.getByTestId("where-summary")).toHaveTextContent("Fresno County");
+			expect(await current()).toEqual({
+				type: "hpi-ranked",
+				data: { place: { kind: "region", type: "county", code: "06019" }, layers: SCORE }
+			});
+		});
+
+		test("a tract whose county isn't found lists every Valley tract, with a note", async () => {
+			const tract = { kind: "region", type: "tract", code: "06099000100" } as const;
+			const { current } = await show({
+				type: "hpi-profile",
+				data: { place: tract, layers: [{ dataset: "hpi" }] }
+			});
+			await page.getByRole("radio", { name: RANKED, exact: true }).click();
+			await expect.element(page.getByText(m.get_data_ranked_county_left_out())).toBeVisible();
+			await expect
+				.element(page.getByTestId("where-summary"))
+				.toHaveTextContent(m.hpi_ranked_valley());
+			expect(await current()).toEqual({ type: "hpi-ranked", data: { layers: SCORE } });
+		});
+
+		test("the profile's Show as Ranked tracts in the preview converts the draft", async () => {
+			fake.regionNames["county:06019"] = "Fresno County";
+			const { current } = await show({
+				type: "hpi-profile",
+				data: {
+					place: { kind: "region", type: "county", code: "06019" },
+					layers: [{ dataset: "hpi" }]
+				}
+			});
+			const preview = page.getByTestId("get-data-preview");
+			await preview.getByRole("button", { name: m.hpi_profile_show_ranked() }).click();
+			// The same path as Show as: its radio is the chosen type.
+			await expect.element(page.getByRole("radio", { name: RANKED, exact: true })).toBeChecked();
+			expect(await current()).toEqual({
+				type: "hpi-ranked",
+				data: { place: { kind: "region", type: "county", code: "06019" }, layers: SCORE }
+			});
+		});
+
+		test("Ranked tracts to a Chart keeps its areas", async () => {
+			const { current } = await show({
+				type: "hpi-ranked",
+				data: {
+					selection: { kind: "regions", ids: ["county:06019", "county:06029"] },
+					layers: SCORE
+				},
+				options: { leastHealthyOnly: true }
+			});
+			fake.regionNames["county:06029"] = "Kern County";
+			await page.getByRole("radio", { name: "Chart", exact: true }).click();
+			await expect.element(when()).toBeVisible();
+			const chart = await current();
+			expect(chart.type).toBe("chart");
+			expect(chart.data.selection).toEqual({
+				kind: "regions",
+				ids: ["county:06019", "county:06029"]
+			});
+			expect(chart.options).toBeUndefined();
 		});
 	});
 });

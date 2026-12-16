@@ -79,12 +79,18 @@ export const TILE_OPTIONS_PROBE_KEY = Symbol("tile-options-probe");
  * hands off to its copy). View: the view's `ViewerChanges`. Draft: the Data Portal's draft, whose
  * preview widget already shows the draft's options; `write` replaces them for the widget with
  * that id (the preview's), and does nothing for any other. The grid provides one stable object
- * whose fields are getters, so a widget reads it once; the preview provides its own.
+ * whose fields are getters, so a widget reads it once; the preview provides its own. In draft
+ * mode `showAs`, when present, converts the draft to another widget type as the Data Portal's
+ * Show as does (for the widget with that id; nothing for any other).
  */
 export type TileOptionsContext =
 	| { readonly mode: "edit"; session(): DocumentSession | null }
 	| { readonly mode: "view"; readonly changes: ViewerChanges }
-	| { readonly mode: "draft"; write(widgetId: string, next: Options | undefined): void };
+	| {
+			readonly mode: "draft";
+			write(widgetId: string, next: Options | undefined): void;
+			showAs?(widgetId: string, type: string): void;
+	  };
 
 /** The grid's tile-options context, if any. */
 export function useTileOptions(): TileOptionsContext | undefined {
@@ -98,6 +104,13 @@ export function useTileOptions(): TileOptionsContext | undefined {
  */
 export function isPreview(ctx: TileOptionsContext | undefined): boolean {
 	return !ctx || ctx.mode === "draft";
+}
+
+/** The Data Portal preview's Show as (draft mode, when it offers one): else `undefined`. */
+export function draftShowAs(
+	ctx: TileOptionsContext | undefined
+): ((widgetId: string, type: string) => void) | undefined {
+	return ctx?.mode === "draft" && ctx.showAs ? ctx.showAs.bind(ctx) : undefined;
 }
 
 /**

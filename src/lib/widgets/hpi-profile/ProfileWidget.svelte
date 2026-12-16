@@ -16,9 +16,10 @@
 	import { m } from "$lib/paraglide/messages.js";
 	import { report } from "$lib/safety/report";
 	import { useApp } from "$lib/store/app.svelte";
+	import { HPI_RANKED_TYPE } from "../hpi-types";
 	import { openRanked } from "../shared/hpi-hand-off";
 	import HpiCredit from "../shared/HpiCredit.svelte";
-	import { isPreview, useTileOptions } from "../shared/tile-options.svelte";
+	import { draftShowAs, isPreview, useTileOptions } from "../shared/tile-options.svelte";
 	import { PLACE_VIEWER_KEY, type PlaceViewer } from "../shared/viewer";
 	import WidgetState from "../shared/WidgetState.svelte";
 	import { setGeneratedTitle } from "../titles.svelte";
@@ -30,8 +31,13 @@
 	const app = useApp();
 	const editable = $derived(!!app.current.session && !app.current.session.readOnly);
 	const viewer = getContext<PlaceViewer | undefined>(PLACE_VIEWER_KEY) ?? "owner";
-	/** The Data Portal's preview (or no context): no Show as Ranked tracts (D23). */
-	const preview = isPreview(useTileOptions());
+	const tileOptionsContext = useTileOptions();
+	/**
+	 * Show as Ranked tracts: through the Data Portal, but in its preview (or with no context) only
+	 * when the preview offers its own Show as, which converts the draft (D23).
+	 */
+	const previewShowAs = draftShowAs(tileOptionsContext);
+	const offersRanked = !isPreview(tileOptionsContext) || !!previewShowAs;
 
 	/** What the tract shows: its profile, or the server's "no data" with the region's name. */
 	type Body =
@@ -137,11 +143,15 @@
 		openPlacePicker({ widgetId: widget.id });
 	}
 
-	/** The area as Ranked tracts, through the Data Portal. */
+	/** The area as Ranked tracts, through the Data Portal (in its preview, the draft converted). */
 	let openingRanked = false;
 	async function showRanked(): Promise<void> {
 		const place = widget.data.place;
 		if (place?.kind !== "region" || openingRanked) return;
+		if (previewShowAs) {
+			previewShowAs(widget.id, HPI_RANKED_TYPE);
+			return;
+		}
 		openingRanked = true;
 		try {
 			await openRanked(app, widget.id, place);
@@ -171,14 +181,14 @@
 {#snippet placeNote(text: string, ranked = false)}
 	<div class="flex h-full flex-col items-center justify-center gap-2 px-2 text-center">
 		<p class="text-muted-foreground text-sm">{text}</p>
-		{#if editable || (ranked && !preview)}
+		{#if editable || (ranked && offersRanked)}
 			<div class="flex flex-wrap items-center justify-center gap-2">
 				{#if editable}
 					<Button size="sm" variant="outline" onclick={choose}>
 						{m.hpi_profile_change_place()}
 					</Button>
 				{/if}
-				{#if ranked && !preview && widget.data.place?.kind === "region"}
+				{#if ranked && offersRanked && widget.data.place?.kind === "region"}
 					<Button size="sm" variant="outline" onclick={() => void showRanked()}>
 						{m.hpi_profile_show_ranked()}
 					</Button>

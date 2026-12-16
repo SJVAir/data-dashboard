@@ -16,6 +16,7 @@ import { registerWidgetType, type WidgetType } from "$lib/widgets/registry";
 import { FORECASTS_ENTRY, PM25_LEVELS } from "$lib/widgets/shared/test-harness/fake-data";
 import { dataTableType } from "$lib/widgets/table";
 import { hpiProfileType } from "$lib/widgets/hpi-profile";
+import { hpiRankedType } from "$lib/widgets/hpi-ranked";
 import { DraftSchema, type Draft } from "./draft.svelte";
 import type { NowDropped } from "./now";
 import { typeBlock } from "./offer";
@@ -383,6 +384,67 @@ describe("Show as from a Neighborhood profile", () => {
 	it("any type to the profile keeps the first place and only HPI", () => {
 		const c = convert(rich(CHART), hpiProfileType);
 		expect(c.draft.data).toEqual({ place: COUNTY, layers: [{ dataset: "hpi" }] });
+		expect(c.dropped).toContain("dates");
+	});
+});
+
+describe("Show as from Ranked tracts", () => {
+	const SELECTION = { kind: "regions" as const, ids: ["county:06019", "county:06029"] };
+	const ranked = (): Draft => ({
+		type: hpiRankedType.type,
+		data: {
+			selection: structuredClone(SELECTION),
+			layers: [
+				{ dataset: "hpi", entryType: "hpi-economic" },
+				{ dataset: "hpi", entryType: "hpi-score" }
+			]
+		},
+		options: { leastHealthyOnly: true }
+	});
+	beforeAll(() => {
+		registerWidgetType(hpiProfileType);
+		registerWidgetType(hpiRankedType);
+	});
+
+	it("Ranked tracts to a profile keeps the first area", () => {
+		const c = convert(ranked(), hpiProfileType);
+		expect(c.draft).toEqual({
+			type: "hpi-profile",
+			data: { place: COUNTY, layers: [{ dataset: "hpi" }] }
+		});
+		expect(c.dropped).toEqual(["places"]);
+	});
+
+	it("to the Map shades the first field", () => {
+		const c = convert(ranked(), mapType);
+		expect(c.draft.data.layers.filter((l) => l.dataset === "hpi")).toEqual([{ dataset: "hpi" }]);
+		expect(c.draft.options).toEqual(expect.objectContaining({ hpiField: "hpi-economic" }));
+		expect(c.dropped).not.toContain("hpi");
+		// The overall score first is the Map's default, stored as none.
+		const score = ranked();
+		score.data.layers.reverse();
+		const d = convert(score, mapType);
+		expect(d.draft.options && "hpiField" in d.draft.options).toBeFalsy();
+		expect(d.draft.data.layers.some((l) => l.dataset === "hpi")).toBe(true);
+	});
+
+	it("to a Chart keeps the areas", () => {
+		const c = convert(ranked(), chartType);
+		expect(c.draft.data).toEqual({
+			selection: SELECTION,
+			layers: [{ dataset: "air-quality", entryType: "pm25" }],
+			dateRange: { kind: "trailing", amount: 30, unit: "day" }
+		});
+		expect(c.draft.options).toBeUndefined();
+		expect(c.dropped).toEqual(["hpi"]);
+	});
+
+	it("any type to Ranked tracts keeps its areas, with the overall score", () => {
+		const c = convert(rich(CHART), hpiRankedType);
+		expect(c.draft.data).toEqual({
+			place: COUNTY,
+			layers: [{ dataset: "hpi", entryType: "hpi-score" }]
+		});
 		expect(c.dropped).toContain("dates");
 	});
 });

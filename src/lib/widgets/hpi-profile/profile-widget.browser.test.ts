@@ -127,7 +127,11 @@ function profile(place?: PlaceRef): WidgetInstance {
 	};
 }
 
-async function show(widget: WidgetInstance, mode?: "edit" | "draft" | "view") {
+async function show(
+	widget: WidgetInstance,
+	mode?: "edit" | "draft" | "view",
+	showAs?: (widgetId: string, type: string) => void
+) {
 	const platform = createMemoryPlatform();
 	const app = await initApp(platform, { channel: createMemoryTabHub().channel(), tabId: "t1" });
 	const id = await app.index.createBlank();
@@ -149,7 +153,11 @@ async function show(widget: WidgetInstance, mode?: "edit" | "draft" | "view") {
 		const ctx: TileOptionsContext = { mode: "view", changes: new ViewerChanges() };
 		context.set(TILE_OPTIONS_KEY, ctx);
 	} else if (mode === "draft") {
-		const ctx: TileOptionsContext = { mode: "draft", write: () => {} };
+		const ctx: TileOptionsContext = {
+			mode: "draft",
+			write: () => {},
+			...(showAs ? { showAs } : {})
+		};
 		context.set(TILE_OPTIONS_KEY, ctx);
 	}
 	return render(ProfileWidget, { props: { widget }, context });
@@ -204,6 +212,16 @@ test("not in the preview", async () => {
 	const bare = await show(profile(place));
 	await expect.element(bare.getByText(m.hpi_profile_area_note())).toBeVisible();
 	expect(bare.getByRole("button", { name: m.hpi_profile_show_ranked() }).query()).toBeNull();
+});
+
+test("in a preview that offers Show as, it converts the draft instead of opening the Portal", async () => {
+	fake.profileTract = async () => ({ kind: "area" });
+	const place = { kind: "region", type: "county", code: "06019" } as const;
+	const asked: [string, string][] = [];
+	const screen = await show(profile(place), "draft", (id, type) => asked.push([id, type]));
+	await screen.getByRole("button", { name: m.hpi_profile_show_ranked() }).click();
+	expect(asked).toEqual([["p1", "hpi-ranked"]]);
+	expect(fake.ranked).toEqual([]);
 });
 
 test("a point outside every tract shows the no-tract note", async () => {

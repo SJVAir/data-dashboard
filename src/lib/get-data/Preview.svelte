@@ -29,7 +29,8 @@
 		gridWidth,
 		phone,
 		onsize,
-		onoptions
+		onoptions,
+		onshowas
 	}: {
 		/**
 		 * The draft as a widget: it's in no dashboard. Changes made inside it (the Map's toolbar)
@@ -45,14 +46,23 @@
 		onsize: (size: PreviewSize) => void;
 		/** The widget's options changed from inside it: the draft's options become `next`. */
 		onoptions: (next: WidgetInstance["options"]) => void;
+		/**
+		 * The widget asked to be shown as widget type `type` (the profile's "Show as Ranked
+		 * tracts"): the draft converts as Show as converts it.
+		 */
+		onshowas?: (type: string) => void;
 	} = $props();
 
 	// A tile's own changes (the Map's toolbar) edit the draft, as the same control edits saved
 	// options on a dashboard, with no undo of their own: the draft is applied or discarded whole.
+	// A tile's "Show as" (the profile's Show as Ranked tracts) converts the draft.
 	setContext<TileOptionsContext>(TILE_OPTIONS_KEY, {
 		mode: "draft",
 		write: (widgetId, next) => {
 			if (widgetId === widget.id) onoptions(next);
+		},
+		showAs: (widgetId, type) => {
+			if (widgetId === widget.id) onshowas?.(type);
 		}
 	});
 
