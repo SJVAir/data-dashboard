@@ -32,6 +32,15 @@ async function importFile(page: Page, path: string): Promise<void> {
 	await (await chooser).setFiles(path);
 }
 
+/**
+ * Stops `page`'s clock, so a toast stays up until the test has read it: a toast closes after 4 s,
+ * and on a busy machine the test can take that long to look.
+ */
+async function holdToasts(page: Page): Promise<void> {
+	await page.clock.install();
+	await page.clock.pauseAt(Date.now() + 1000);
+}
+
 async function freshPage(
 	newWatchedContext: (options?: BrowserContextOptions) => Promise<BrowserContext>
 ): Promise<{ page: Page; close: () => Promise<void> }> {
@@ -49,6 +58,7 @@ test("backup, delete everything, restore brings the same ids back", async ({
 
 	const other = await freshPage(newWatchedContext);
 	try {
+		await holdToasts(other.page);
 		await importFile(other.page, path);
 		await expect(other.page).toHaveURL(/\/workspace\/dashboards\/?$/);
 		await expect(other.page.getByText("Restored 2 dashboards.")).toBeVisible();
@@ -74,6 +84,7 @@ test("restoring twice keeps everything as it is", async ({ page, newWatchedConte
 
 	const other = await freshPage(newWatchedContext);
 	try {
+		await holdToasts(other.page);
 		await importFile(other.page, path);
 		await expect(other.page.getByText("Restored 2 dashboards.")).toBeVisible();
 
@@ -100,6 +111,7 @@ test("backup, Clear browser data, restore in the same browser brings everything 
 	await page.goto("./dashboards");
 	await expect(page.getByText("You don't have any dashboards yet.")).toBeVisible();
 
+	await holdToasts(page);
 	await importFile(page, path);
 	await expect(page.getByText("Restored 2 dashboards.")).toBeVisible();
 	await expect(page.getByRole("list").getByRole("link")).toHaveCount(2);
