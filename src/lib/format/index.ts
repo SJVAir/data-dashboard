@@ -1,6 +1,7 @@
 import { TZDate } from "@date-fns/tz";
 import { m } from "$lib/paraglide/messages.js";
-import { addHours, startOfWeek } from "date-fns";
+import { addHours } from "date-fns/addHours";
+import { startOfWeek } from "date-fns/startOfWeek";
 
 export const TIME_ZONE = "America/Los_Angeles";
 export const WEEK_STARTS_ON = 0;

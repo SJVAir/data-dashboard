@@ -1,4 +1,5 @@
-import { addDays as addDaysTo, differenceInCalendarDays } from "date-fns";
+import { addDays as addDaysTo } from "date-fns/addDays";
+import { differenceInCalendarDays } from "date-fns/differenceInCalendarDays";
 import { WEEK_STARTS_ON, pacificDay, parseDateKey, startOfPacificWeek, toKey } from "./index";
 
 /** The Pacific date `n` days after `date` (before, if negative). */
