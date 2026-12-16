@@ -556,8 +556,11 @@ async function madeMap(): Promise<FakeMap> {
 
 /**
  * Lets the tile finish the work it has already started: Svelte's updates and every promise
- * already settled or settling (the fakes here answer at once) run before the next task. Frames,
- * observers, timers and answers still to come need their own waits (below).
+ * already settled or settling (the fakes here answer at once) run before the next task. It can
+ * run ahead of anything that arrives as a task of its own: frames, observers, timers, IndexedDB
+ * callbacks, BroadcastChannel or MessageChannel messages, fetch, an uncached dynamic import(),
+ * and answers still to come. A check after any of those passes without testing anything; wait on
+ * the thing itself (below).
  */
 const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
