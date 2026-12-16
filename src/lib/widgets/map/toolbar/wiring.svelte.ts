@@ -35,7 +35,9 @@ import {
 	LOCATION_PREFIX,
 	NOTICES_KEY,
 	toOptions,
+	HPI_FIELD_KEY,
 	HPI_KEY,
+	HPI_OUTLINE_KEY,
 	USE_KEY,
 	type HPIChoice,
 	type MapOffer,
@@ -305,6 +307,18 @@ export class MapToolbarWiring {
 		);
 		if (!MapOptionsSchema.safeParse(options).success) return;
 		const keys = optionKeys(changed);
+		// Acting on the field or the outline while the HPI is hidden shows it again, when that
+		// leaves something to draw (the hide may be automatic or the person's own).
+		if (
+			this.offer.hpi &&
+			options.hpiShown === false &&
+			!changed.includes(HPI_KEY) &&
+			(changed.includes(HPI_FIELD_KEY) || changed.includes(HPI_OUTLINE_KEY)) &&
+			((options.hpiField ?? "") !== "none" || options.hpiOutline)
+		) {
+			delete options.hpiShown;
+			keys.push("hpiShown");
+		}
 		if (ctx?.mode !== "view") {
 			// A saved HPI never draws nothing (field None, no outline): it is hidden in the same
 			// change, and showing it again brings the score back.

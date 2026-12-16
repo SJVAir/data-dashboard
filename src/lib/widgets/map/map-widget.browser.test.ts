@@ -5757,6 +5757,37 @@ describe("Healthy Places Index", () => {
 		await expect.poll(() => optionsOf() ?? {}).toEqual({});
 	});
 
+	test("from the hidden state, ticking the outline or picking a field shows the HPI; undo hides it again", async () => {
+		const screen = await showLive(hpiMap({ hpiField: "none", hpiShown: false }), editing());
+		const map = await madeMap();
+		map.ready = true;
+		await expect.poll(() => hpiSelect()).not.toBeNull();
+		await screen.getByRole("checkbox", { name: m.map_hpi_outline() }).click();
+		await expect.poll(() => optionsOf()).toEqual({ hpiField: "none", hpiOutline: true });
+		await expect.poll(() => pluginIds(map)).toContain("hpi-outline");
+		app().current.session!.undo();
+		await expect.poll(() => optionsOf()).toEqual({ hpiField: "none", hpiShown: false });
+		await screen.getByRole("combobox", { name: m.map_hpi_field() }).selectOptions("hpi-pm25");
+		await expect.poll(() => optionsOf()).toEqual({ hpiField: "hpi-pm25" });
+		await expect.poll(() => pluginIds(map)).toContain("hpi");
+		app().current.session!.undo();
+		await expect.poll(() => optionsOf()).toEqual({ hpiField: "none", hpiShown: false });
+	});
+
+	test("a viewer acting on a hidden HPI sees it for the visit", async () => {
+		const widget = hpiMap({ hpiShown: false });
+		const changes = new ViewerChanges();
+		const screen = await showViewer(widget, changes);
+		const map = await madeMap();
+		map.ready = true;
+		await expect.poll(() => hpiSelect()).not.toBeNull();
+		await screen.getByRole("combobox", { name: m.map_hpi_field() }).selectOptions("hpi-pm25");
+		await expect.poll(() => pluginIds(map)).toContain("hpi");
+		await screen.getByRole("button", { name: mapMessages("mapsdk_options_reset") }).click();
+		await expect.poll(() => changes.get(widget.id)).toBeUndefined();
+		expect(optionsOf()).toEqual({ hpiShown: false });
+	});
+
 	test("a viewer's HPI changes are held for the visit and Reset restores them", async () => {
 		const widget = hpiMap({ hpiField: "hpi-pm25" });
 		const changes = new ViewerChanges();
