@@ -1,9 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@sjvair/sdk", () => ({ getHPIMeta: vi.fn(), getHPIValues: vi.fn() }));
+vi.mock("@sjvair/sdk", () => ({
+	getHPIMeta: vi.fn(),
+	getHPITract: vi.fn(),
+	getHPIValues: vi.fn()
+}));
 
-import { getHPIMeta, getHPIValues, type HPIMeta, type HPIValues } from "@sjvair/sdk";
-import { hpiMeta, hpiScale, hpiValues, resetHpiMeta } from "./hpi-meta";
+import {
+	getHPIMeta,
+	getHPITract,
+	getHPIValues,
+	type HPIMeta,
+	type HPITract,
+	type HPIValues
+} from "@sjvair/sdk";
+import { hpiMeta, hpiScale, hpiTract, hpiValues, resetHpiMeta } from "./hpi-meta";
 
 const fake = {
 	scales: { "hpi-pm25": { levels: [{ key: "a" }] } },
@@ -14,6 +25,7 @@ beforeEach(() => {
 	resetHpiMeta();
 	vi.mocked(getHPIMeta).mockReset();
 	vi.mocked(getHPIValues).mockReset();
+	vi.mocked(getHPITract).mockReset();
 });
 
 describe("hpiMeta", () => {
@@ -65,5 +77,39 @@ describe("hpiValues", () => {
 		controller.abort();
 		await expect(aborted).rejects.toThrow();
 		await expect(other).resolves.toBe(score);
+	});
+});
+
+describe("hpiTract", () => {
+	const record = { code: "06019000602" } as unknown as HPITract;
+
+	it("memoises per code", async () => {
+		vi.mocked(getHPITract).mockResolvedValue(record);
+		await Promise.all([hpiTract("06019000602"), hpiTract("06019000602"), hpiTract("06019000100")]);
+		expect(getHPITract).toHaveBeenCalledTimes(2);
+	});
+
+	it("reads a 404 as null, and remembers it", async () => {
+		const missing = new Error("not found", { cause: { result: { status: 404 } } });
+		vi.mocked(getHPITract).mockRejectedValue(missing);
+		await expect(hpiTract("06019000600")).resolves.toBeNull();
+		await expect(hpiTract("06019000600")).resolves.toBeNull();
+		expect(getHPITract).toHaveBeenCalledTimes(1);
+	});
+
+	it("retries after a failure", async () => {
+		const down = new Error("down", { cause: { result: { status: 500 } } });
+		vi.mocked(getHPITract).mockRejectedValueOnce(down).mockResolvedValue(record);
+		await expect(hpiTract("06019000602")).rejects.toThrow("down");
+		await expect(hpiTract("06019000602")).resolves.toBe(record);
+		expect(getHPITract).toHaveBeenCalledTimes(2);
+	});
+
+	it("resetHpiMeta forgets it", async () => {
+		vi.mocked(getHPITract).mockResolvedValue(record);
+		await hpiTract("06019000602");
+		resetHpiMeta();
+		await hpiTract("06019000602");
+		expect(getHPITract).toHaveBeenCalledTimes(2);
 	});
 });
