@@ -31,7 +31,13 @@ export default defineConfig({
 			dependencies: ["chromium"],
 			workers: 1
 		},
-		{ name: "firefox", use: { ...devices["Desktop Firefox"] }, testIgnore: PERF },
+		// In CI, Firefox keeps a trace of each failed test (in the uploaded HTML report): a click in
+		// "A Chart and a Data table…" was lost there once and never reproduced locally (DEFERRED.md).
+		{
+			name: "firefox",
+			use: { ...devices["Desktop Firefox"], trace: process.env.CI ? "retain-on-failure" : "off" },
+			testIgnore: PERF
+		},
 		// WebKit at 1x, like the Chrome and Firefox devices: "Desktop Safari" draws at 2x, and in CI's
 		// software rendering on shared CPUs a 2x frame took 0.5-2.5 s, so anything waiting on frames
 		// (a dialog's close animation, Playwright's "stable" check, the map) ran out of time.
