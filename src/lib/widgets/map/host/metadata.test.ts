@@ -320,3 +320,18 @@ describe("mapMetadata pesticide use refs", () => {
 		expect(await md.entryType(ref)).toMatchObject({ label: "Pounds applied", precision: 0 });
 	});
 });
+
+describe("mapMetadata HPI refs", () => {
+	it("returns the field's scale and the outline's for a dataset hpi ref", async () => {
+		const field = { id: "hpi-pm25", levels: [] };
+		const outline = { id: "outline", levels: [] };
+		const md = mapMetadata(
+			stub({
+				serverScale: async (dataset, entryType) =>
+					dataset === "hpi" ? (entryType === "outline" ? outline : field) : null
+			})
+		);
+		expect(await md.scale({ dataset: "hpi", entryType: "hpi-pm25" })).toBe(field);
+		expect(await md.scale({ dataset: "hpi", entryType: "outline" })).toBe(outline);
+	});
+});
