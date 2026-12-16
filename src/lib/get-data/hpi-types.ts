@@ -13,6 +13,7 @@ import { CHART_TYPE } from "$lib/widgets/chart";
 import { DEFAULT_LAYER, DEFAULT_RANGE } from "$lib/widgets/defaults";
 import type { WidgetType } from "$lib/widgets/registry";
 import { MAP_TYPE } from "$lib/widgets/map/options";
+import { LIMITS } from "$lib/data/schema";
 import type { Draft } from "./draft.svelte";
 import { setHPI, setHPIField } from "./map";
 import type { NowConversion, NowDropped } from "./now";
@@ -50,7 +51,7 @@ export function toHPIDraft(draft: Draft, to: WidgetType): NowConversion {
 }
 
 /** Ranked tracts' most fields (its layers). */
-const MAX_RANKED_FIELDS = 8;
+const MAX_RANKED_FIELDS = LIMITS.LAYERS_MAX;
 
 /** A Ranked tracts draft's HPI fields, in column order: unique, at most 8. */
 function rankedFields(data: Draft["data"]): string[] {
@@ -170,4 +171,26 @@ export function hpiBase(draft: Draft): Draft {
 			dateRange: structuredClone(DEFAULT_RANGE)
 		}
 	};
+}
+
+/** Adds HPI field `id` as the last column of a Ranked tracts draft; a duplicate or a ninth is ignored. */
+export function addHPIField(draft: Draft, id: string): void {
+	const { layers } = draft.data;
+	if (layers.length >= MAX_RANKED_FIELDS || layers.some((l) => l.entryType === id)) return;
+	layers.push({ dataset: HPI, entryType: id });
+}
+
+/** Removes the field at `index`; the last field stays (a table needs a column). */
+export function removeHPIField(draft: Draft, index: number): void {
+	const { layers } = draft.data;
+	if (layers.length <= 1 || index < 0 || index >= layers.length) return;
+	layers.splice(index, 1);
+}
+
+/** Moves the field at `index` one place earlier (`-1`) or later (`1`); a no-op at the ends. */
+export function moveHPIField(draft: Draft, index: number, by: -1 | 1): void {
+	const { layers } = draft.data;
+	const to = index + by;
+	if (index < 0 || index >= layers.length || to < 0 || to >= layers.length) return;
+	[layers[index], layers[to]] = [layers[to], layers[index]];
 }

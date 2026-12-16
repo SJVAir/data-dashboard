@@ -28,8 +28,9 @@
 	import AirQualitySection from "./AirQualitySection.svelte";
 	import { PESTICIDE_FILTER_NAMES } from "./filter-names";
 	import { canAddLayer, WEATHER, type EntryPick } from "./layers";
-	import { isHPIType } from "$lib/widgets/hpi-types";
+	import { HPI_RANKED_TYPE, isHPIType } from "$lib/widgets/hpi-types";
 	import { hpiChoicesOf } from "$lib/widgets/map/hpi-choices";
+	import HPIFieldList from "./HPIFieldList.svelte";
 	import HPIFieldPicker from "./HPIFieldPicker.svelte";
 	import { hasHPI, hasNotices, hasSmokeAndFire, hasUse, mapPesticideFilters } from "./map";
 	import { nowPollutants } from "./now";
@@ -70,7 +71,8 @@
 		onfilters,
 		onstation,
 		blocked,
-		map
+		map,
+		ranked
 	}: {
 		/** The draft's widget type. */
 		type: WidgetType;
@@ -112,6 +114,12 @@
 		 * offers); undefined while loading.
 		 */
 		guidelines?: EntryTypeMeta[];
+		/** Ranked tracts' field edits (the HPI section's list). */
+		ranked?: {
+			onadd: (id: string) => void;
+			onremove: (index: number) => void;
+			onmove: (index: number, by: -1 | 1) => void;
+		};
 		/** The Map's own sections' state and edits. */
 		map: {
 			/** The pollutants the Map offers, in order (the monitors meta's `available_pollutants`). */
@@ -154,6 +162,8 @@
 	const isMap = $derived(type.type === MAP_TYPE);
 	/** An HPI type (the Neighborhood profile): only the HPI section, always on. */
 	const isHPI = $derived(isHPIType(type.type));
+	/** Ranked tracts: the HPI section is its field list (the profile shows every field). */
+	const isRanked = $derived(type.type === HPI_RANKED_TYPE);
 	const list = $derived(
 		whatSections(catalog, sections, data.layers).filter((s) => !isHPI || s.key === HPI)
 	);
@@ -589,7 +599,9 @@
 {#snippet hpiSection(section: WhatSection)}
 	{@const name = labelOf(section)}
 	{@render description(section.entry?.description)}
-	{#if isHPI}
+	{#if isRanked}
+		<!-- Ranked tracts: its fields are its columns, chosen and ordered below. -->
+	{:else if isHPI}
 		<!-- The profile shows every field: nothing to switch or pick. -->
 		<p class="text-muted-foreground text-xs">{m.get_data_section_always_shown()}</p>
 	{:else}
@@ -619,6 +631,15 @@
 			>
 		</div>
 	{:else if hpiKnown}
+		{#if isRanked && ranked}
+			<HPIFieldList
+				fields={data.layers.flatMap((l) => (l.entryType ? [l.entryType] : []))}
+				choices={hpiChoicesOf(hpiKnown, section.entry?.entryTypes ?? [])}
+				onadd={ranked.onadd}
+				onremove={ranked.onremove}
+				onmove={ranked.onmove}
+			/>
+		{/if}
 		{#if hpi && !isHPI}
 			<HPIFieldPicker
 				choices={hpiChoicesOf(hpiKnown, section.entry?.entryTypes ?? [])}

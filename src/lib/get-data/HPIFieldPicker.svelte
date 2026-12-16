@@ -15,7 +15,10 @@
 		choices,
 		value,
 		summary,
-		onchange
+		onchange,
+		label = m.getdata_hpi_shade_by(),
+		none = true,
+		placeholder
 	}: {
 		/** The fields after None, in meta's group order (`hpiChoicesOf`). */
 		choices: readonly HPIChoice[];
@@ -24,6 +27,12 @@
 		/** The chosen field's one-line summary (meta's), if any. */
 		summary?: string;
 		onchange: (field: string) => void;
+		/** The picker's label (default "Shade tracts by"). */
+		label?: string;
+		/** Offers None first (default); false for a picker that only adds a field. */
+		none?: boolean;
+		/** Shown when `value` is none of the choices (a picker that adds). */
+		placeholder?: string;
 	} = $props();
 
 	const uid = $props.id();
@@ -46,7 +55,9 @@
 	const grouped = $derived(runs.filter((r) => r.group !== undefined));
 
 	const selectedLabel = $derived(
-		value === HPI_NONE ? m.map_hpi_none() : (choices.find((c) => c.id === value)?.label ?? value)
+		none && value === HPI_NONE
+			? m.map_hpi_none()
+			: (choices.find((c) => c.id === value)?.label ?? placeholder ?? value)
 	);
 </script>
 
@@ -70,7 +81,7 @@
 
 <div class="flex flex-col gap-1">
 	<label id={labelId} for={triggerId} class="text-muted-foreground text-xs">
-		{m.getdata_hpi_shade_by()}
+		{label}
 	</label>
 	<Select.Root type="single" {value} onValueChange={(next) => next && onchange(next)}>
 		<Select.Trigger
@@ -89,7 +100,7 @@
 			>
 				<Select.Viewport>
 					<Select.Group>
-						{@render item(HPI_NONE, m.map_hpi_none(), false)}
+						{#if none}{@render item(HPI_NONE, m.map_hpi_none(), false)}{/if}
 						{#each ungrouped as choice (choice.id)}
 							{@render item(choice.id, choice.label, false)}
 						{/each}

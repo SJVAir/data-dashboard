@@ -92,9 +92,12 @@
 		type NowConversion
 	} from "./now";
 	import {
+		addHPIField,
 		countyToCheck,
 		fromHPI,
 		hpiBase,
+		moveHPIField,
+		removeHPIField,
 		toHPIDraft,
 		toRankedDraft,
 		withoutCounty
@@ -1426,6 +1429,11 @@
 						onfilters={setFilters}
 						onstation={setStation}
 						blocked={datasetReason}
+						ranked={{
+							onadd: (id) => addHPIField(draft, id),
+							onremove: (index) => removeHPIField(draft, index),
+							onmove: (index, by) => moveHPIField(draft, index, by)
+						}}
 						guidelines={guidelinePollutants && known
 							? offeredPollutants(known, guidelinePollutants)
 							: undefined}

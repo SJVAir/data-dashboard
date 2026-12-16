@@ -5,7 +5,16 @@ import { hpiRankedType } from "$lib/widgets/hpi-ranked";
 import { DEFAULT_LAYER, DEFAULT_RANGE } from "$lib/widgets/defaults";
 import { registerWidgetType } from "$lib/widgets/registry";
 import { DraftSchema, type Draft } from "./draft.svelte";
-import { countyToCheck, hpiBase, toHPIDraft, toRankedDraft, withoutCounty } from "./hpi-types";
+import {
+	addHPIField,
+	countyToCheck,
+	hpiBase,
+	moveHPIField,
+	removeHPIField,
+	toHPIDraft,
+	toRankedDraft,
+	withoutCounty
+} from "./hpi-types";
 
 const SCHOOL = { kind: "location", source: "schools", code: "s1" } as const;
 const TRACT = { kind: "region", type: "tract", code: "06019000602" } as const;
@@ -256,5 +265,45 @@ describe("DraftSchema options", () => {
 		expect(DraftSchema.parse({ ...draft({ overlayFor }), type: "chart" }).options).toEqual({
 			overlayFor
 		});
+	});
+});
+
+describe("Ranked tracts' field ops", () => {
+	const ranked = (...ids: string[]): Draft => ({
+		type: "hpi-ranked",
+		data: { layers: ids.map((entryType) => ({ dataset: "hpi", entryType })) }
+	});
+	const fieldsOf = (d: Draft) => d.data.layers.map((l) => l.entryType);
+
+	it("add appends, skips duplicates and the ninth", () => {
+		const d = ranked("a");
+		addHPIField(d, "b");
+		addHPIField(d, "a");
+		expect(fieldsOf(d)).toEqual(["a", "b"]);
+		expect(d.data.layers[1]).toEqual({ dataset: "hpi", entryType: "b" });
+		for (const id of ["c", "d", "e", "f", "g", "h", "i", "j"]) addHPIField(d, id);
+		expect(fieldsOf(d)).toEqual(["a", "b", "c", "d", "e", "f", "g", "h"]);
+	});
+
+	it("remove never leaves zero", () => {
+		const d = ranked("a", "b");
+		removeHPIField(d, 0);
+		expect(fieldsOf(d)).toEqual(["b"]);
+		removeHPIField(d, 0);
+		expect(fieldsOf(d)).toEqual(["b"]);
+		removeHPIField(d, 5);
+		expect(fieldsOf(d)).toEqual(["b"]);
+	});
+
+	it("move swaps and stops at the ends", () => {
+		const d = ranked("a", "b", "c");
+		moveHPIField(d, 1, -1);
+		expect(fieldsOf(d)).toEqual(["b", "a", "c"]);
+		moveHPIField(d, 0, -1);
+		expect(fieldsOf(d)).toEqual(["b", "a", "c"]);
+		moveHPIField(d, 2, 1);
+		expect(fieldsOf(d)).toEqual(["b", "a", "c"]);
+		moveHPIField(d, 1, 1);
+		expect(fieldsOf(d)).toEqual(["b", "c", "a"]);
 	});
 });
