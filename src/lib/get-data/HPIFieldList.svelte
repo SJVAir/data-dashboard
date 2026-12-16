@@ -31,7 +31,6 @@
 		onmove: (index: number, by: -1 | 1) => void;
 	} = $props();
 
-	const uid = $props.id();
 	const labelOf = (id: string) => choices.find((c) => c.id === id)?.label ?? id;
 	const unchosen = $derived(choices.filter((c) => !fields.includes(c.id)));
 	const full = $derived(fields.length >= LIMITS.LAYERS_MAX);
@@ -48,7 +47,20 @@
 					)
 				: null;
 		if (el && !el.disabled) el.focus();
-		else root?.querySelector<HTMLElement>("[data-add] button")?.focus();
+		else {
+			// The add picker, or (every field chosen) the list's first enabled control.
+			(
+				root?.querySelector<HTMLElement>("[data-add] button") ??
+				root?.querySelector<HTMLElement>("[data-field] button:not(:disabled)")
+			)?.focus();
+		}
+	}
+
+	/** Announces `text`; the same text again is cleared first, so it is read again. */
+	async function announce(text: string) {
+		status = "";
+		await tick();
+		status = text;
 	}
 
 	async function move(index: number, by: -1 | 1) {
@@ -56,11 +68,13 @@
 		onmove(index, by);
 		await tick();
 		const position = fields.indexOf(id);
-		status = m.get_data_hpi_field_moved({
-			field: labelOf(id),
-			position: formatNumber(position + 1),
-			count: formatNumber(fields.length)
-		});
+		announce(
+			m.get_data_hpi_field_moved({
+				field: labelOf(id),
+				position: formatNumber(position + 1),
+				count: formatNumber(fields.length)
+			})
+		);
 		// Keep the same button; at an end it's now disabled, so the other move button.
 		const same = by < 0 ? "up" : "down";
 		const other = by < 0 ? "down" : "up";
@@ -74,7 +88,7 @@
 		const id = fields[index];
 		onremove(index);
 		await tick();
-		status = m.get_data_hpi_field_removed({ field: labelOf(id) });
+		announce(m.get_data_hpi_field_removed({ field: labelOf(id) }));
 		// The field that took its place, else the one before it.
 		const next = fields[Math.min(index, fields.length - 1)];
 		focusControl(next, "remove");
@@ -85,12 +99,14 @@
 		await tick();
 		const position = fields.indexOf(id);
 		if (position < 0) return;
-		status = m.get_data_hpi_field_added({
-			field: labelOf(id),
-			position: formatNumber(position + 1)
-		});
-		// The picker hides at the most: keep focus in the list, on the new field.
-		if (full) focusControl(id, "up");
+		announce(
+			m.get_data_hpi_field_added({
+				field: labelOf(id),
+				position: formatNumber(position + 1)
+			})
+		);
+		// The picker hides at the most, or when every field is chosen: keep focus in the list.
+		if (full || !unchosen.length) focusControl(id, "up");
 	}
 </script>
 
@@ -137,7 +153,7 @@
 		{/each}
 	</ol>
 	{#if full}
-		<p class="text-muted-foreground text-xs" id="{uid}-full">
+		<p class="text-muted-foreground text-xs">
 			{m.get_data_hpi_fields_full({ max: formatNumber(LIMITS.LAYERS_MAX) })}
 		</p>
 	{:else if unchosen.length}

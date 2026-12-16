@@ -599,12 +599,11 @@
 {#snippet hpiSection(section: WhatSection)}
 	{@const name = labelOf(section)}
 	{@render description(section.entry?.description)}
-	{#if isRanked}
-		<!-- Ranked tracts: its fields are its columns, chosen and ordered below. -->
-	{:else if isHPI}
+	{#if isHPI && !isRanked}
 		<!-- The profile shows every field: nothing to switch or pick. -->
 		<p class="text-muted-foreground text-xs">{m.get_data_section_always_shown()}</p>
-	{:else}
+	{:else if !isRanked}
+		<!-- Ranked tracts: its fields are its columns, chosen and ordered below. -->
 		<label class="flex min-h-6 items-center gap-2 text-sm">
 			<input
 				type="checkbox"

@@ -111,3 +111,34 @@ test("every control is reachable by keyboard", async () => {
 	await userEvent.tab();
 	expect(document.activeElement).toBe(up("Economic").element());
 });
+
+test("adding the last unchosen field keeps focus in the list", async () => {
+	await render(HPIFieldListHarness, { fields: ["hpi-score"], choices: CHOICES.slice(0, 2) });
+	const trigger = page.getByRole("button", { name: new RegExp(m.get_data_hpi_add_field()) });
+	await trigger.click();
+	await userEvent.keyboard("{Enter}");
+	expect(items()).toEqual(["HPI score", "Economic"]);
+	expect(trigger.query()).toBeNull();
+	expect(document.activeElement).toBe(up("Economic").element());
+});
+
+test("the same announcement is read again", async () => {
+	await render(HPIFieldListHarness, {
+		fields: ["hpi-score", "hpi-economic", "hpi-employed"],
+		choices: CHOICES
+	});
+	const status = page.getByRole("status").element();
+	const seen: string[] = [];
+	new MutationObserver(() => seen.push(status.textContent ?? "")).observe(status, {
+		childList: true,
+		characterData: true,
+		subtree: true
+	});
+	up("Economic").element().focus();
+	await userEvent.keyboard("{Enter}");
+	await userEvent.keyboard("{Enter}");
+	// Move up, then (now first) Move down on the same row: different text, then back: the
+	// same text as the first must be set again after a clear.
+	await userEvent.keyboard("{Enter}");
+	await expect.poll(() => seen.filter((t) => t === "").length).toBeGreaterThan(1);
+});
