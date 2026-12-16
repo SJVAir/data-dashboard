@@ -1777,6 +1777,10 @@ Release 1's Foundations step (a fresh start). Its deferred follow-ups are in `DE
     wall clock, not load), the keyboard resize (73c94e9), and the resize-animation redraw (178c87b).
   - The "CI and dependency loose ends" entry, whose last open item (Playwright retries) the rule
     rules out.
+  - The notice card's fixed 50 ms waits before negative checks, and about 30 more in the Map widget's
+    tests (a7d8e60, 78ce2dd): each now waits on what would make it fail (the meta's arrival, the
+    camera's fit, the browser's intersection report, the answers a path follows), with a proof that
+    the old check passed against a broken app made late.
   - Still open, with findings: the drag performance check (the drag got slower: a forced layout
     inside the pointer handler; next, on its own branch), "A Chart and a Data table…" in Firefox CI
     (not reproduced; Firefox CI now keeps a trace, fce0beb) and the default-zone schools test (not

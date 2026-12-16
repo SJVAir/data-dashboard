@@ -1196,7 +1196,6 @@ parentheses; search for its title.
     - The MapWidget wiring tests cover only the pinned path (the fake map has no `focusedKey`);
       E2E covers focus.
     - The list-form axe run doesn't wait for the meta (E2E's axe run covers the full card).
-    - Fixed 50 ms waits before negative assertions in the notice card tests.
     - E2E: `featureList()` leaves focus on the List button; `toContain("2026-11-14")` is met by
       Now's prefetch (the list assertion carries the proof); asserting the only dated request is
       the prefetch ties the test to prefetch internals; `toListRow` has bounded loops with
