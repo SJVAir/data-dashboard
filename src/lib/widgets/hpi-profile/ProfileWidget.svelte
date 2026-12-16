@@ -46,6 +46,7 @@
 	/** Which place led to the tract, in words; `null` for a tract place. */
 	async function viaText(via: ChosenPlace | null, signal: AbortSignal): Promise<string | null> {
 		if (!via || via.kind === "region") return null;
+		if (via.kind === "point" && via.label) return m.hpi_profile_via({ place: via.label });
 		if (via.kind === "point") {
 			return viewer === "shared"
 				? m.hpi_profile_via_point_shared()
@@ -100,7 +101,10 @@
 		return () => abort.abort();
 	});
 
-	/** The generated title: the tract's HPI name (the region's name when HPI has no row). */
+	/**
+	 * The generated title: the tract's HPI name (the region's name when HPI has no row); the type's
+	 * own title for any other state, so a tract's name never outlives it.
+	 */
 	$effect(() => {
 		const name =
 			body?.kind === "covered"
@@ -109,6 +113,9 @@
 					? body.name
 					: null;
 		if (name) setGeneratedTitle(widget.id, name);
+		else if (tract && tract.kind !== "tract") {
+			setGeneratedTitle(widget.id, m.widget_hpi_profile_title());
+		}
 	});
 
 	/** The shared states: idle (no place), an error, loading. */
@@ -122,6 +129,13 @@
 
 	function choose(): void {
 		openPlacePicker({ widgetId: widget.id });
+	}
+
+	/** A quartile in meta's words; empty when meta has no words for it. */
+	function quartileText(meta: HPIMeta, quartile: number): string {
+		const words: Record<string, string> = meta.texts.quartile;
+		const key = String(quartile);
+		return Object.hasOwn(words, key) ? words[key] : "";
 	}
 
 	/** The context fields' sources, once each ("Census figures: As published with HPI 3.0"). */
@@ -177,21 +191,23 @@
 						<p class="text-muted-foreground text-xs">{meta.texts.no_value}</p>
 					{/if}
 					{#if profile.quartile !== null}
-						<p class="text-xs">{meta.texts.quartile[String(profile.quartile) as "1"]}</p>
+						<p class="text-xs">{quartileText(meta, profile.quartile)}</p>
 					{/if}
 				</section>
 			{/if}
-			{#if profile.lifeExpectancy}
-				{@const leb = profile.lifeExpectancy}
-				<section class="flex flex-col" data-profile-life-expectancy>
-					<h4 class="font-medium">{leb.label}</h4>
-					{@render value(meta, leb)}
-					{#if leb.value !== null && leb.percentile !== null}
-						<span class="text-muted-foreground text-xs">{percentileText(meta, leb.percentile)}</span
-						>
-					{/if}
-				</section>
-			{/if}
+		{/if}
+		<!-- Life expectancy isn't part of the HPI score: an unscored tract still shows a value. -->
+		{#if profile.lifeExpectancy && (profile.scored || profile.lifeExpectancy.value !== null)}
+			{@const leb = profile.lifeExpectancy}
+			<section class="flex flex-col" data-profile-life-expectancy>
+				<h4 class="font-medium">{leb.label}</h4>
+				{@render value(meta, leb)}
+				{#if leb.value !== null && leb.percentile !== null}
+					<span class="text-muted-foreground text-xs">{percentileText(meta, leb.percentile)}</span>
+				{/if}
+			</section>
+		{/if}
+		{#if profile.scored}
 			<ul class="flex flex-col gap-3">
 				{#each profile.areas as area (area.key)}
 					<AreaRow {meta} {area} />

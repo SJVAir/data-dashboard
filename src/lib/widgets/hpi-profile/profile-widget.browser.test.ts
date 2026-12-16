@@ -37,6 +37,7 @@ type Fakes = {
 	lookup: (...args: unknown[]) => Promise<unknown[]>;
 	lookups: number;
 	locates: number;
+	hpiTractCalls: number;
 };
 const fake = vi.hoisted(() => ({}) as Fakes);
 
@@ -101,6 +102,7 @@ beforeEach(() => {
 	];
 	fake.lookups = 0;
 	fake.locates = 0;
+	fake.hpiTractCalls = 0;
 });
 
 function profile(place?: PlaceRef): WidgetInstance {
@@ -277,6 +279,10 @@ test("unscored tract shows the reason and its context", async () => {
 	const screen = await show(profile(TRACT_PLACE));
 	await expect.element(screen.getByText(META.texts.not_scored)).toBeVisible();
 	await expect.element(screen.getByText("1,612 people")).toBeVisible();
+	// Life expectancy isn't part of the HPI score: it still shows, with its rank in words.
+	const leb = await textOf(screen, "[data-profile-life-expectancy]");
+	expect(leb).toContain("70.4 years");
+	expect(leb).toContain(percentileText(META, TRACT.leb_p!));
 	await expect
 		.element(screen.getByRole("heading", { name: META.groups.at(-1)!.label }))
 		.toBeVisible();
@@ -319,7 +325,7 @@ test("a tract place needs no lookup", async () => {
 test("a stale answer never replaces the new place's", async () => {
 	let first!: (tract: HPITract) => void;
 	fake.hpiTract = (code) =>
-		code === "06019000602"
+		++fake.hpiTractCalls && code === "06019000602"
 			? new Promise((resolve) => (first = resolve))
 			: Promise.resolve({ ...TRACT, tract: code, name: "Census Tract 9, Fresno County" });
 	const screen = await show(profile(TRACT_PLACE));
@@ -331,7 +337,9 @@ test("a stale answer never replaces the new place's", async () => {
 		.element(screen.getByRole("heading", { name: "Census Tract 9, Fresno County" }))
 		.toBeVisible();
 	first(TRACT);
-	await new Promise((resolve) => setTimeout(resolve, 50));
+	// Let the old answer settle: several macrotasks, so every await after it has run.
+	for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve));
+	await expect.poll(() => fake.hpiTractCalls).toBe(2);
 	expect(
 		screen.getByRole("heading", { name: "Census Tract 6.02, Fresno County" }).query()
 	).toBeNull();
@@ -369,4 +377,18 @@ test("the bar's accessible name carries the level label and the percentile words
 			})
 		)
 		.toBeVisible();
+});
+
+test("a labelled point names itself in the via line", async () => {
+	const screen = await show(profile({ kind: "point", lat: 36.731, lon: -119.771, label: "Home" }));
+	await expect.element(screen.getByText(m.hpi_profile_via({ place: "Home" }))).toBeVisible();
+	expect(screen.getByText(m.hpi_profile_via_point_mine()).query()).toBeNull();
+});
+
+test("leaving a tract puts the type's own title back", async () => {
+	const screen = await show(profile(TRACT_PLACE));
+	await expect.poll(() => generatedTitle("p1")).toBe("Census Tract 6.02, Fresno County");
+	await screen.rerender({ widget: profile({ kind: "region", type: "county", code: "fresno" }) });
+	await expect.element(screen.getByText(m.hpi_profile_area_note())).toBeVisible();
+	await expect.poll(() => generatedTitle("p1")).toBe(m.widget_hpi_profile_title());
 });
