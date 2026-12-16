@@ -1,11 +1,19 @@
 # TODO / Current Status
 
-Last updated: 2026-12-14
+Last updated: 2026-12-15
 
 ## Start here
 
-**Now (2026-12-14):** the dashboard is live at sjvair.com `/workspace/` (since 2026-11-25), at
-**v1.1.0**. No dashboard code work is in progress.
+**Now (2026-12-15):** the dashboard is live at sjvair.com `/workspace/` (since 2026-11-25), at
+**v1.1.0**. The Healthy Places Index (HPI) is being built on the branch `feature/hpi`
+(design `docs/superpowers/specs/2026-12-15-hpi-design.md`), which merges into `main` once, at the
+end, with the user's yes.
+
+- **HPI spec 2 is done** (2026-12-15): the Data Portal's HPI section and HPI on the Map (tract
+  shading, the least-healthy outline, the tract card, the toolbar), on `@sjvair/sdk` `5.2.0` and
+  `@sjvair/map-sdk` `1.2.0`.
+- **Next on the branch:** HPI spec 3 (the Neighborhood profile widget), then spec 4 (Ranked
+  tracts).
 
 - **v1.1.0** (2026-12-09, PR #82, tag only) added the welcome tour, a Data Portal tour, a viewer tour on
   live share links, Help → "How do I…", Add widget → Map through the Data Portal, and "Clear browser

@@ -345,6 +345,13 @@ now inside the dataset sections.
   elsewhere the pesticide layers) then **Notices** (its switch; greyed "Only for Map" on the
   Chart and Data table), then, on the Map, the one shared filter set below both while either is
   on. Types that show neither grey the whole section. Closed, it names what's chosen in both.
+- **Healthy Places Index section** (HPI spec 2, 2026-12-15). One of the Map's own sections, in
+  catalog order (other types grey it out, "Only for Map"; the Neighborhood profile and Ranked tracts
+  types join in HPI specs 3 and 4): a switch, "Shade tracts by" (a grouped Select in meta's groups,
+  with "None"; the chosen field's summary below it), the outline checkbox, and the credit and
+  licence with the full notice in a toggletip. Turned on, it is the score with no outline; it
+  can't stay on with both None and no outline. It edits the same Map options as the toolbar (see
+  "Map SDK" → "Healthy Places Index").
 - **Right:** a large live preview with a **Show as** switch (Chart | Data table today), then the
   type's own options (below), and a
   **"Dashboard size"** switch that shows it at the size it will land (the type's `defaultSize`).
@@ -2799,6 +2806,22 @@ for the data that tile holds.
     (`map.pin`), while the townships plugin lists the township.
   - **Failures.** A failed load shows the note banner with Retry; a gone filter makes the sources
     `unavailable` (`filter-gone`), with the banner and the reason in the legend.
+- **Healthy Places Index** (HPI spec 2, built 2026-12-15,
+  `docs/superpowers/specs/2026-12-15-hpi-spec-2-portal-and-map-design.md`). The catalog's `hpi`,
+  a context layer with no dates (see "Datasets line up"). It is stored as the place-less layer
+  `{ dataset: "hpi" }` and three Map options, all toolbar keys: `hpiField` (the shaded field, or
+  `"none"` for the outline only; missing means `hpi-score`, and a field the catalog no longer
+  lists draws `hpi-score`), `hpiOutline` (only `true` stored) and `hpiShown` (only `false`
+  stored). `HPIBlock` (`data/hpi-block.svelte.ts`) loads HPI meta, the field's values, the score's
+  and life expectancy's (each once a page) and every current tract's shape, and joins them by
+  tract code; it never polls. `HPILayers.svelte` draws every Valley tract shaded by the field's
+  percentile on meta's scale (below the fill), and the least healthy 25% as an outline (above
+  the fill, not pickable, on meta's `outline` scale), each with its own legend section; a tract
+  with no figure is one "No HPI score" row, with the server's reason in its accessible name and
+  tooltip. A tract's card (`HPITractCard.svelte`) shows the field, the overall rank and quartile
+  and life expectancy, in meta's words. The toolbar has a Layers row and an HPI group (the field,
+  in meta's groups, and the outline). The Map frames on its places and takes its main input from
+  the pollutant layer, never HPI.
 - **Schools and child care** (step 5 spec 7c, built 2026-11-22; spec
   `docs/superpowers/specs/2026-11-21-step-5-spec-7-data-portal-design.md`). The locations layer
   is drawn with map-sdk's schools preset.

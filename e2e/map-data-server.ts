@@ -1227,3 +1227,93 @@ export async function routeMapLocations(context: BrowserContext): Promise<URLSea
 	);
 	return requests;
 }
+
+const HPI_META = /\/api\/2\.0\/hpi\/3\.0\/meta\/$/;
+const HPI_VALUES = /\/api\/2\.0\/hpi\/3\.0\/values\/$/;
+
+/**
+ * The HPI fixture tracts (made-up squares inside Fresno County's fixture outline, real-looking
+ * codes): the first is in the least healthy 25%, the second isn't, and the third is unscored (too
+ * few residents), so it has no figure in any field.
+ */
+export const HPI_TRACTS = [
+	{ id: "trct1", code: "06019000101", name: "Census Tract 1.01, Fresno County", lon: -119.9 },
+	{ id: "trct2", code: "06019000200", name: "Census Tract 2, Fresno County", lon: -119.7 },
+	{ id: "trct3", code: "06019000300", name: "Census Tract 3, Fresno County", lon: -119.5 }
+];
+
+/** The scored tracts' percentiles and figures (the same for every field), by tract code. */
+const HPI_FIGURES: Record<string, { value: number; percentile: number }> = {
+	"06019000101": { value: 0.12, percentile: 0.1 },
+	"06019000200": { value: 0.81, percentile: 0.7 }
+};
+
+/** One field's values for the fixture tracts, as `hpi/3.0/values/?field=` answers. */
+function hpiValuesOf(field: string) {
+	const score = field === "hpi-score";
+	const tracts = Object.fromEntries(
+		HPI_TRACTS.map(({ code, name }) => {
+			const figure = HPI_FIGURES[code];
+			const row = figure
+				? { name, ...figure, scored: true }
+				: { name, value: null, percentile: null, scored: false };
+			if (!score) return [code, row];
+			const quartile = figure ? Math.floor(figure.percentile * 4) + 1 : null;
+			return [code, { ...row, quartile, least_healthy: quartile === null ? null : quartile === 1 }];
+		})
+	);
+	return { data: { field, tracts } };
+}
+
+/**
+ * The Healthy Places Index, as the server has it (sjvair.com#370, `@sjvair/sdk` `5.2.0`):
+ * `routeMapMeta`'s dataset catalog plus the catalog's `hpi` entry (`fixtures/hpi-catalog.json`,
+ * the server's 43 fields; route `routeMapMeta` first, for the monitors meta; this catalog wins);
+ * `hpi/3.0/meta/` (`fixtures/hpi-meta.json`, the SDK's `5.2.0` fixture, the real response);
+ * `hpi/3.0/values/?field=` for `HPI_TRACTS`; and the tracts' shapes
+ * (`regions/geojson/?type=tract`, no `external_id`). Returns the fields whose values were asked.
+ */
+export async function routeMapHPI(context: BrowserContext): Promise<string[]> {
+	const entry = (await json<Catalog["data"]["datasets"][number]>(FIXTURES + "hpi-catalog.json"))!;
+	await context.route(
+		(url) => CATALOG.test(url.pathname),
+		async (route) => {
+			const catalog = await mapCatalog();
+			catalog.data.datasets.push(entry);
+			await route.fulfill({ json: catalog });
+		}
+	);
+	const meta = await readFile(FIXTURES + "hpi-meta.json", "utf8");
+	await context.route(
+		(url) => HPI_META.test(url.pathname),
+		(route) => route.fulfill({ contentType: "application/json", body: meta })
+	);
+	const fields: string[] = [];
+	await context.route(
+		(url) => HPI_VALUES.test(url.pathname),
+		(route) => {
+			const field = new URL(route.request().url()).searchParams.get("field") ?? "";
+			fields.push(field);
+			return route.fulfill({ json: hpiValuesOf(field) });
+		}
+	);
+	await context.route(
+		(url) =>
+			GEOJSON.test(url.pathname) &&
+			url.searchParams.get("type") === "tract" &&
+			!url.searchParams.has("external_id"),
+		(route) =>
+			route.fulfill({
+				json: {
+					type: "FeatureCollection",
+					features: HPI_TRACTS.map(({ id, code, name, lon }) => ({
+						type: "Feature",
+						id,
+						geometry: square([lon, 36.55, lon + 0.15, 36.68]),
+						properties: { id, name, slug: id, type: "tract", external_id: code, retired: null }
+					}))
+				}
+			})
+	);
+	return fields;
+}

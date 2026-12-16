@@ -3808,6 +3808,21 @@ describe("the Healthy Places Index section (Show as Map)", () => {
 		expect((await current()).data.layers.some((l) => l.dataset === "hpi")).toBe(false);
 	});
 
+	test("a Chart, a Data table and Current conditions grey the section out, Only for Map", async () => {
+		const { current } = await show(monitorsDraft(["m1"]));
+		for (const type of ["Chart", "Data table", "Current conditions"]) {
+			await page.getByRole("radio", { name: type, exact: true }).click();
+			await expect.element(page.getByRole("radio", { name: type, exact: true })).toBeChecked();
+			const trigger = page.getByRole("button", { name: SECTION });
+			await expect.element(trigger).toBeDisabled();
+			await expect
+				.element(trigger)
+				.toHaveAccessibleDescription(m.get_data_section_only_for({ types: "Map" }));
+			expect(page.getByRole("switch", { name: SWITCH }).query()).toBeNull();
+		}
+		expect((await current()).data.layers.some((l) => l.dataset === "hpi")).toBe(false);
+	});
+
 	test("the full notice is a keyboard-reachable toggletip", async () => {
 		await show(monitorsDraft(["m1"], { type: "map" }));
 		await openSection(SECTION);

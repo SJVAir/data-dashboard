@@ -2944,6 +2944,14 @@ parentheses; search for its title.
   the dashboard and the Data Portal. **Why deferred:** Analysis (Release 3) isn't built.
   **Revisit when** the Analysis view ships (add a chapter on the same step engine, and its
   questions to "How do I…").
+- **An open Select's trigger carries `aria-activedescendant`, which axe flags.** _Deferred
+  2026-12-15 (HPI spec 2 reviews)._ In `bits-ui` 2.19.2 the Select trigger (a button) sets
+  `aria-activedescendant` to the highlighted option while its list is open, an attribute axe
+  doesn't allow on a button. The Data Portal's Selects (the HPI "Shade tracts by" picker among
+  them) work with the keyboard and screen readers name the options, so every axe check in
+  `get-data` runs with the Selects closed. **Why deferred:** it's inside bits-ui, and upgrading it
+  is held back ("Upgrading `bits-ui` past 2.19.2" above). **Revisit when** bits-ui changes this
+  (check at the next upgrade), or if a screen-reader check finds an open Select confusing.
 
 ## Legacy Monitors-tab follow-ups
 
