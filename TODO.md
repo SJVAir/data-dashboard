@@ -1759,6 +1759,29 @@ Release 1's Foundations step (a fresh start). Its deferred follow-ups are in `DE
 
 ## Done
 
+- [x] **Every flaky test in `DEFERRED.md` fixed or explained** (2026-12-16, on `feature/hpi`; the user:
+      "if there was an error, fix the error", now the no-flakes rule in `CLAUDE.md`). Each fix was
+      proven with a forced reproduction (a pause, a held animation, a slowed load) that failed before
+      and passes after. Removed from `DEFERRED.md`:
+  - Fixed now: the starter-Map Data Portal tests (`animationsSettled` waited on a skeleton's endless
+    pulse; 73c94e9), "only the resized widget animates its size" (73c94e9), the starter's first-edit
+    hand-off in `app.test.ts` (the real types loader; 83aa99b), the registry's Map test (a cold import
+    inside the test, in `src/lib/widgets/registry.test.ts`, not the path the entry gave; 36a3ec6, and
+    3dfe1c0 imports date-fns per function: 605 → 95 ms), PlaceBar's first test (886fd17), "restoring
+    twice" (082d777), the live region's gap (e0ae8af), the toast before a dialog closes (74e68f6),
+    autoscroll's frames and the phone breakpoint's slide (fe7ce52), the two-strip chart size
+    (e511893), and the strips' cursors, an app bug: a cursor moved before a strip was laid out
+    stayed hidden (607cc7b).
+  - Already fixed, entries never closed: the phone breakpoint's stray animation (c69a9ec), fullscreen
+    then Escape (eb55a8e: Chromium caps `history.length` at 50), the day-refresh test (5486f96: the
+    wall clock, not load), the keyboard resize (73c94e9), and the resize-animation redraw (178c87b).
+  - The "CI and dependency loose ends" entry, whose last open item (Playwright retries) the rule
+    rules out.
+  - Still open, with findings: the drag performance check (the drag got slower: a forced layout
+    inside the pointer handler; next, on its own branch), "A Chart and a Data table…" in Firefox CI
+    (not reproduced; Firefox CI now keeps a trace, fce0beb) and the default-zone schools test (not
+    reproduced).
+
 - [x] **22 finished entries closed in the 2026-12-14 clean-up,** each checked against the code, its PR or
       the deploy record. Removed from `DEFERRED.md`:
   - The production deploy of sjvair.com (2026-11-25; all post-deploy steps done 2026-12-12), and what

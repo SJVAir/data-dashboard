@@ -364,22 +364,6 @@ parentheses; search for its title.
   could pin a dummy token and `BAM_MIRROR_ENABLED = False` so the suite runs the same
   everywhere. **Revisit with** the next sjvair.com test or settings change. Needs an
   approved sjvair.com plan.
-- **CI and dependency loose ends.** _Deferred 2026-10-20 (Foundations spec 1 review)._ None
-  affects what ships: Playwright runs with no retries in CI. (Resolved in the design pass: the
-  inert `--duration-*` `@theme` aliases became `--transition-duration-*`, so `duration-fast` and
-  `duration-base` work. Resolved in spec 7a Task 1: three timing-based browser tests that flaked
-  in CI (keyboard resize animation, keyboard stepping of strip cursors, resize-animation redraw)
-  now wait on state instead of time. Resolved in spec 5a: the inlang plugin is a named exception in
-  the license check; sharp's install script is allowed, see the Task 7 commit, because it is
-  dev-only through `@sveltejs/enhanced-img` and needs the script to fetch its binary.)
-  Two more CI flakes were seen and left: "nothing animates across the phone breakpoint"
-  (`arranging.browser.test.ts`, run 42939425655: a stray animation found) and "on the routed page,
-  fullscreen then Escape goes back" (`shared-page.browser.test.ts`, run 42434218844: expected 50 to
-  be 51). Neither has recurred in the runs since, and a fix without a reproduction would be a
-  guess. **Revisit when** either fails in CI again (then make it wait on state, as the three fixed
-  in 7a Task 1 do), or when Playwright retries are considered. One E2E flake was seen locally
-  (step 5 spec 7a, 2026-11-22): `backup.spec` "restoring twice keeps everything as it is" failed
-  once under machine load and passed 4 of 4 alone; same revisit.
 - **sjvair.com: `ensure_csrf_cookie` on the map page.** _Deferred 2026-10-21 (monitor-map
   SDK 4.7 design)._ The subscribe button's `X-CSRFToken` relies on the `csrftoken` cookie
   that Django sets at login (1-year cookie vs. a 2-week session), so the page doesn't set it
@@ -1213,8 +1197,6 @@ parentheses; search for its title.
       E2E covers focus.
     - The list-form axe run doesn't wait for the meta (E2E's axe run covers the full card).
     - Fixed 50 ms waits before negative assertions in the notice card tests.
-    - The day-refresh browser test ("a final past day isn't asked for again") is timing-sensitive
-      under machine load (passes alone).
     - E2E: `featureList()` leaves focus on the List button; `toContain("2026-11-14")` is met by
       Now's prefetch (the list assertion carries the proof); asserting the only dated request is
       the prefetch ties the test to prefetch internals; `toListRow` has bounded loops with
@@ -1717,12 +1699,6 @@ parentheses; search for its title.
   `drawsAnything` still counts it, so the Map shows a blank map instead of the "add layers" prompt.
   That matches how a hidden pesticide use layer already behaves. **Revisit when** someone finds the
   blank map confusing, or the "add layers" rule is next changed (change both layers together).
-- **The registry's Map unit test times out under heavy machine load.** _Found 2026-12-15 (HPI spec
-  2, Task 11)._ `src/lib/data/adapters/registry.test.ts`'s Map test hit its 5 s limit twice when the
-  unit and browser projects ran together on a loaded machine (load ~8.7), and passes alone. It isn't
-  HPI-specific. **Revisit when** it fails in CI or runs locally at normal load: raise its limit or
-  find what makes it slow.
-
 - **A new widget's pollutant from the monitors meta's `default_pollutant`.** _Deferred 2026-11-22
   (spec 7c brainstorm, the user's call)._ A new widget, the starter dashboard, a Map added from the
   Add menu, the Forecast strip's monitor search and the Where pickers use PM2.5 from
@@ -2023,8 +1999,13 @@ parentheses; search for its title.
     `sentence_join`, the typed-title branch `map_label_marks_hidden`, so the two could drift.
     **Revisit with** the next change to `map-title.svelte.ts`.
   - **A default-zone E2E flake: "Show as Chart from a Map with schools notes them left out"**
-    (T6b-c). It flaked in a default-zone run and passed when run alone (twice). **Revisit if** it
-    fails again in CI.
+    (T6b-c). It flaked in a default-zone run and passed when run alone (twice). _Not reproduced
+    2026-12-16 (flake fixes on `feature/hpi`):_ CPU throttling at 4x and 8x, 200–2000 ms delays on
+    every endpoint and two whole default-zone runs of `map.spec.ts` (98 passed) never failed it. The
+    only failure came from adding 2 s to every request, which ran the school's area lookup past the
+    5 s check: a slow network, not a lost click. **Why open:** a fix without a reproduction would be
+    a guess (the user, 2026-12-16). **Revisit if** it fails again: the failure's output (and, in
+    Firefox, its trace) is the evidence to start from.
 - **WebKit's worker CSP violations aren't seen by the check.** _Deferred 2026-11-23 (step 6 spec 2,
   ruling T2-b)._ Playwright's WebKit exposes no worker CSP event and no worker console message, so
   the CSP walk can't see a violation raised inside a worker there. Workers are covered on Chromium
@@ -2699,6 +2680,17 @@ parentheses; search for its title.
   is 116–152 ms on the throttled profile, under the 200 ms mark, and 224 ms on the local stack's
   saved dashboard. Still open for the real Chromebook._
   _Flaked again in CI on 2026-11-24 (step 6 spec 2, run 45470864704, Chromium; passed on rerun)._
+  _Looked at 2026-12-16 (flake fixes on `feature/hpi`): the check measures correctly; the drag got
+  slower._ Calibration lands at 3.7–4.2x. Locally the p95 was 33.3 ms in 4 of 5 runs (one frame step
+  from the 34 ms limit), against 16.7 ms and no dropped frames at the 2026-10-28 baseline. Each drag
+  of about 75 frames has 4–5 frames of 33–50 ms: each time the dragged widget's target cell changes,
+  `pointer-drag.svelte.ts`'s move handler calls `retarget()` → `arrangement.moveTo`, then
+  `flushSync()`, then reads `frame.offsetLeft/offsetTop`, which forces a layout of the whole
+  dashboard inside the event (29–32 ms of the 34–50 ms at 4x). Idle frames, warm-up and the throttle
+  reset don't cause the failures. **Why deferred:** a performance fix to the app's drag code, not HPI
+  work, and it shouldn't hold up the HPI PR (the user, 2026-12-16). **Do next, on its own branch
+  after the HPI PR merges:** find what made laying out the dashboard this costly since October, and
+  stop forcing it inside the pointer handler; the check should then pass with frames to spare.
 - **Pen long-press still opens the context menu.** _Deferred 2026-10-28 (step 2, spec 2a)._ Only
   touch is blocked. **Revisit if** pen users report it.
 - **Screen-reader check of keyboard arranging (NVDA/JAWS browse mode, VoiceOver).** _Deferred
@@ -2740,48 +2732,6 @@ parentheses; search for its title.
   tolerances; the perf check's throttle reset not in `finally` and idle frames in its sample;
   engine calls with unknown ids; and `items.test` not unregistering its test widget type.
   **Revisit when** touching each area, or if any of these tests flakes.
-- **"The live region is polite and announces" flakes under full-suite load.** _Noted 2026-11-05
-  (step 4 spec 2 final checks)._ `src/lib/components/dashboard/dashboard.browser.test.ts`
-  checks the region is still empty two animation frames after a repeated `announce`, assuming
-  both frames land inside `ANNOUNCE_GAP_MS` (100 ms). Under a loaded full `npm run test` run
-  they sometimes don't, so the text is already back; it failed in 2 of 4 local full runs and
-  passes alone (3/3). Neither the test nor the announcer changed in spec 2; the suite just grew.
-  **Revisit when** it flakes in CI, or when touching the announcer: assert against the gap with
-  fake timers instead of frames.
-- **Two more browser tests flake under full-suite load.** _Noted 2026-11-08 (step 4 spec 3b)._
-  Each failed once in six back-to-back local `npm run test` runs and passed in the rest; neither
-  file changed in spec 3b:
-  - `src/lib/components/dashboard/arranging.browser.test.ts`, "a keyboard resize animates the
-    frame's size, not under reduced motion": the 200 ms width animation can finish before the
-    poll first sees it (0 animations, not 1).
-  - `src/lib/components/a11y/live-region.browser.test.ts`, "a toast shown just before its dialog
-    closes is read once, from the page": the page region was still empty when checked.
-
-  **Revisit when** either flakes in CI, or when touching that test: check the animation is
-  started with a paused or longer-running animation, and wait on the announcement rather than a
-  fixed moment.
-
-- **Some browser tests flake under full-suite load.** _Noted 2026-11-11 (step 5 spec 1)._ In
-  full local `npm run test` runs on a busy machine (other sessions' checks plus the local
-  stack's heavy :40 window), one or two of these failed per run and each passed alone:
-  `src/lib/widgets/chart/chart-size.browser.test.ts` ("with two strips the main plot keeps half
-  the plot area"), `src/lib/components/dashboard/PlaceBar.browser.test.ts` ("the starter shows
-  Showing Fresno County · Change place") and `src/lib/components/dashboard/arranging.browser.test.ts`
-  ("a keyboard resize animates the frame's size, not under reduced motion"). They're timing
-  checks (sizes after layout, an animation), not wrong behaviour. **Revisit when** one fails in
-  CI, or when touching the test: wait on the settled state (a poll on the final size, or the
-  animation's end) instead of a fixed moment.
-- **An arranging test flakes in CI under full-suite load.** _Noted 2026-11-22 (step 5 spec 7c,
-  Task 1)._ On `step-5-spec-7c-flake`, whose `ci.yml` ran `npm test` three times per run,
-  `src/lib/components/dashboard/arranging.browser.test.ts`, "autoscroll asks for animation frames
-  only while the pointer is in the edge zone" failed in one pass ("expected 0 to be greater than
-  0": no frame was asked for in its 150 ms in the edge zone), in run 45099112411. Not fixed in spec
-  7c: a timing check, likely starved by the load. **Revisit when** it fails in CI again, or when
-  touching that test: wait on the autoscroll's first frame rather than counting frames in a fixed
-  150 ms. _The same file's "a pointer resize animates the frame's size as it snaps" failed in CI
-  again on 2026-11-24 (step 6 spec 2) and was fixed: it counts size animations as they start
-  (`Element.prototype.animate`), not while they run._
-
 - **WebKit E2E runs at 1x, so it doesn't cover drawing at 2x.** _Noted 2026-11-22 (step 5,
   WebKit E2E fix)._ The WebKit project now sets `deviceScaleFactor: 1` (`playwright.config.ts`),
   like the Chrome and Firefox devices. Playwright's "Desktop Safari" device draws at 2x, and in
@@ -2801,25 +2751,12 @@ parentheses; search for its title.
   baseline runs), `e2e/widgets.spec.ts` failed in Firefox: the Data Portal's heading was still
   visible 5 s after the save that should close it. It passed in the other two runs and in every
   Chromium run. Why deferred: a single failure outside the WebKit task, with nothing yet to go on.
-  **Revisit when** it fails again: keep a trace on failure for the Firefox job and look at what
-  holds the Data Portal open.
-- **"A resize animation redraws once, after it ends" flaked in CI.** _Noted 2026-11-12 (step 5
-  spec 2, PR #56)._ `src/lib/charts/time-chart.browser.test.ts` failed once with "expected 640 to
-  be less than 640" (the frame's width read before the 640 → 400 px animation's first frame had
-  moved it) and passed on rerun. Neither the test nor the chart changed in spec 2. The user
-  decided 2026-11-12 to leave it here rather than fix it before merging #56. The fix: pause the
-  animation at its midpoint (`animation.pause()`, set `currentTime`) instead of a fixed 120 ms
-  wait, check the frame shrank and the canvas didn't redraw, then let it finish. **Revisit
-  when** it fails again, or with the next change to the charts (a small PR into `main`, as #55).
-- **"Keyboard stepping moves the strips' cursors with the main one" flaked in CI.** _Noted
-  2026-11-14 (step 5 spec 3, PR #57)._ `src/lib/charts/time-chart.browser.test.ts` failed once in
-  #57's first CI run (run 43532224724, Chromium) with "expected 0 to be greater than 0" ("Matcher
-  did not succeed in time"), passed 22/22 run alone locally, and passed on rerun. The branch
-  changed nothing under `src/lib/charts`. A full local `npm run test` under load on 2026-11-13 also
-  failed once in this file, probably the same test (not confirmed). It's a timing check like the
-  resize one above: the poll gave up before the strips' cursors had moved. **Revisit when** it
-  fails again, or with the next change to the charts: wait on the cursors' settled position
-  rather than a fixed poll window.
+  _Not reproduced 2026-12-16 (flake fixes on `feature/hpi`):_ the CI log puts the failure at the
+  second "Add to …" click, 1.9 s into the test, so the click seems lost; it passed 10 and 36 times in
+  Firefox locally (12 workers), and a probe showed the button there at once, enabled and still.
+  Since then Firefox CI keeps a trace of each failed test, in the HTML report the job uploads
+  (`playwright.config.ts`, the user's okay 2026-12-16). **Why open:** a fix without a reproduction
+  would be a guess. **Revisit when** it fails again: open the trace and see what took the click.
 - **The WebKit E2E job is slow on CI.** _Noted 2026-11-10 (the `step-4` → `main` PR, #50)._ The
   `e2e-full (webkit)` job takes 10–13 minutes on GitHub's runner, against about 4 for Chromium
   and 6 for Firefox, and about 2 minutes for the same suite locally in the same Playwright image
