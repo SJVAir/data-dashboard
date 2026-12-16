@@ -244,6 +244,21 @@ Decided 2026-09-28.
   2026-11-03** (PR #26), and **sync spec 4 (recovery) on 2026-11-03** (PR #29), and **the design pass on 2026-11-04** (PR #33, with its stacked PR #34), each with the user's approval. Each Foundations spec was a PR into the `foundations` branch first. Later
   steps branch from `main` the same way (e.g. a step branch, with stacked spec PRs into it).
 
+## Working notes (HPI, 2026-12-15)
+
+- **The Data Portal's preview Map toolbar works** (the user, 2026-12-16). `TileOptionsContext` has a
+  `"draft"` mode (`src/lib/widgets/shared/tile-options.svelte.ts`) that `Preview.svelte` provides:
+  toolbar changes go into the draft's options, saved on apply. A widget type with its own toolbar
+  options should honour all three modes (edit, view, draft).
+- **HPI's server shapes:** a policy area's own field is the group's `entry_type`, not one of its
+  `entry_types`; rank scales have no units; `outline` is a top-level meta scale. Check the built
+  sjvair.com code (`camp/apps/hpi/fields.py`), not spec examples.
+- **E2E fakes for Map data live in `e2e/map-data-server.ts`** (`routeMapHPI` for HPI), next to the
+  other Map fakes; `e2e/fixtures/hpi-meta.json` copies the SDK's fixture.
+- **Subagent briefs** carry the shared-stack rule word for word: "NEVER start, stop, restart,
+  recreate or rebuild any shared container or image (sjvair db, redis, sjvaircom_*); if the stack
+  is down, stop and report." Ask reviewers whether each new test would fail on wrong behaviour.
+
 ## Code Style
 
 - **Tabs** for indentation (not spaces)

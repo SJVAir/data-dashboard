@@ -1701,6 +1701,22 @@ parentheses; search for its title.
 
 ## Widgets
 
+- **The Map's card helpers repeat the focused-or-pinned rule.** _Deferred 2026-12-15 (HPI spec 2,
+  Task 8 review)._ `use-tooltip.ts`, `notice-tooltip.ts` and `hpi-tooltip.ts` each decide the same
+  way when a card is the static hover form or the interactive pinned/focused one. Three copies are
+  still easy to keep in step, and extracting one now would touch two finished features. **Revisit
+  when** a fourth card helper is added, or one of the three changes that rule.
+- **An HPI-only Map that draws nothing shows an empty map, not "add layers".** _Deferred 2026-12-15
+  (HPI spec 2, Task 7 review)._ When the HPI layer is hidden, or its field is None with no outline,
+  `drawsAnything` still counts it, so the Map shows a blank map instead of the "add layers" prompt.
+  That matches how a hidden pesticide use layer already behaves. **Revisit when** someone finds the
+  blank map confusing, or the "add layers" rule is next changed (change both layers together).
+- **The registry's Map unit test times out under heavy machine load.** _Found 2026-12-15 (HPI spec
+  2, Task 11)._ `src/lib/data/adapters/registry.test.ts`'s Map test hit its 5 s limit twice when the
+  unit and browser projects ran together on a loaded machine (load ~8.7), and passes alone. It isn't
+  HPI-specific. **Revisit when** it fails in CI or runs locally at normal load: raise its limit or
+  find what makes it slow.
+
 - **A new widget's pollutant from the monitors meta's `default_pollutant`.** _Deferred 2026-11-22
   (spec 7c brainstorm, the user's call)._ A new widget, the starter dashboard, a Map added from the
   Add menu, the Forecast strip's monitor search and the Where pickers use PM2.5 from
