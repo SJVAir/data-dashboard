@@ -1,5 +1,8 @@
 /** HPI widget type ids, in the initial bundle: imports nothing. */
 
+/** The Healthy Places Index dataset's id (the catalog's, and its layers'). */
+export const HPI = "hpi";
+
 /** The Neighborhood profile: one census tract's Healthy Places Index data. */
 export const HPI_PROFILE_TYPE = "hpi-profile";
 

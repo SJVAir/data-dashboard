@@ -7,14 +7,14 @@
  * Kept free of the SDK and adapters, so it can be unit-tested and stays out of the initial bundle.
  */
 import { fromWhere, toWhere } from "$lib/places/selection";
+import { HPI } from "$lib/widgets/hpi-types";
 import { CHART_TYPE } from "$lib/widgets/chart";
 import { DEFAULT_LAYER, DEFAULT_RANGE } from "$lib/widgets/defaults";
 import type { WidgetType } from "$lib/widgets/registry";
+import { MAP_TYPE } from "$lib/widgets/map/options";
 import type { Draft } from "./draft.svelte";
+import { setHPI } from "./map";
 import type { NowConversion, NowDropped } from "./now";
-
-/** The HPI dataset's id. */
-const HPI = "hpi";
 
 /** `data`'s first place, as a Where (any kind: a school, a point, a tract or another area). */
 function firstPlace(data: Draft["data"]): Pick<Draft["data"], "place"> {
@@ -45,6 +45,20 @@ export function toHPIDraft(draft: Draft, to: WidgetType): NowConversion {
 		dropped,
 		...(data.timeSubRange ? { selection: structuredClone(data.timeSubRange) } : {})
 	};
+}
+
+/**
+ * `converted`, the conversion of an HPI draft's base (`hpiBase`) to `to`, finished: the base's
+ * dates dropped are nothing to note (the profile had none); the Map turns its HPI section on (the
+ * overall score); any other type notes that HPI was left out (`"hpi"`).
+ */
+export function fromHPI(converted: NowConversion, to: WidgetType): NowConversion {
+	const out = { ...converted, dropped: converted.dropped.filter((d) => d !== "dates") };
+	if (to.type === MAP_TYPE) {
+		setHPI(out.draft, true);
+		return out;
+	}
+	return { ...out, dropped: [...out.dropped, "hpi"] };
 }
 
 /**

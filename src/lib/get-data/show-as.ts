@@ -9,8 +9,8 @@ import { OUTSIDE_TYPE } from "$lib/widgets/outside";
 import { getWidgetType, type WidgetType } from "$lib/widgets/registry";
 import { offersNow } from "$lib/widgets/time";
 import type { Draft } from "./draft.svelte";
-import { hpiBase, toHPIDraft } from "./hpi-types";
-import { fromMapDraft, isMapShaped, setHPI, toMapDraft } from "./map";
+import { fromHPI, hpiBase, toHPIDraft } from "./hpi-types";
+import { fromMapDraft, isMapShaped, toMapDraft } from "./map";
 import { fromNowDraft, fromRangeDraft, isNowShaped, toNowDraft, type NowConversion } from "./now";
 
 /** What a conversion reads besides the draft. */
@@ -48,16 +48,7 @@ export function sourceType(draft: Draft, ctx: ShowAsContext): WidgetType | undef
  */
 export function showAsDraft(draft: Draft, to: WidgetType, ctx: ShowAsContext): NowConversion {
 	if (isHPIType(to.type)) return toHPIDraft(draft, to);
-	if (isHPIType(draft.type)) {
-		const based = showAsDraft(hpiBase(draft), to, ctx);
-		// The profile had no dates: the base's default range dropped is nothing to note.
-		const converted = { ...based, dropped: based.dropped.filter((d) => d !== "dates") };
-		if (to.type === MAP_TYPE) {
-			setHPI(converted.draft, true);
-			return converted;
-		}
-		return { ...converted, dropped: [...converted.dropped, "hpi"] };
-	}
+	if (isHPIType(draft.type)) return fromHPI(showAsDraft(hpiBase(draft), to, ctx), to);
 	const { catalog, allowed, levels, now } = ctx;
 	if (to.type === MAP_TYPE) return toMapDraft(draft, catalog, allowed, now);
 	const offered = to.type === OUTSIDE_TYPE ? allowed : undefined;

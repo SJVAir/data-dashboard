@@ -45,7 +45,7 @@
 		hpiFieldOf,
 		mapOptions
 	} from "$lib/widgets/map/options";
-	import { isHPIType } from "$lib/widgets/hpi-types";
+	import { HPI, isHPIType } from "$lib/widgets/hpi-types";
 	import { dataTypes, getWidgetType, placeLimit, type WidgetType } from "$lib/widgets/registry";
 	import { offersNow } from "$lib/widgets/time";
 	import { DataWidget } from "$lib/widgets/shared/data-widget.svelte";
@@ -89,7 +89,7 @@
 		withArea,
 		type NowConversion
 	} from "./now";
-	import { hpiBase } from "./hpi-types";
+	import { fromHPI, hpiBase, toHPIDraft } from "./hpi-types";
 	import { showAsDraft } from "./show-as";
 	import NowControls, { type NowAlert } from "./NowControls.svelte";
 	import {
@@ -319,6 +319,13 @@
 	const nowOnly = $derived(type?.time === "now");
 	/** A timeless type (the Neighborhood profile): no When, no Data resolution, never blocked. */
 	const timeless = $derived(type?.time === "none");
+	/**
+	 * The draft as added or saved: an HPI type keeps only what it uses, its place and the one HPI
+	 * layer (`toHPIDraft`), whatever an untrusted draft carried.
+	 */
+	const applied = $derived<Draft>(
+		type && isHPIType(plain.type) ? toHPIDraft(plain, type).draft : plain
+	);
 	const range = $derived<DateRangeSpec>(plain.data.dateRange ?? DEFAULT_RANGE);
 	const main = $derived(mainLayer(plain.data, known));
 	const picks = $derived(fromWhere(plain.data));
@@ -798,7 +805,7 @@
 		if (what.includes("fill")) out.push(m.getdata_note_fill_dropped());
 		if (what.includes("alert")) out.push(m.get_data_level_left_out());
 		if (what.includes("hpi")) {
-			const hpi = known?.find((d) => d.id === "hpi")?.label;
+			const hpi = known?.find((d) => d.id === HPI)?.label;
 			out.push(hpi ? m.get_data_hpi_left_out({ dataset: hpi }) : m.get_data_hpi_left_out_unnamed());
 		}
 		const days = dropped.conversion.selection;
@@ -897,6 +904,18 @@
 		return t.type === MAP_TYPE ? isMapShaped(d, now, known) : isNowShaped(d, t);
 	}
 
+	/**
+	 * A now type chosen from an HPI draft before the catalog was known: the draft became its base
+	 * (`hpiBase`), and the conversion once the catalog is known finishes as one from HPI (`fromHPI`).
+	 */
+	let hpiOwed = false;
+	/** `converted` finished as a conversion from HPI when one is owed (`hpiOwed`). */
+	function owedFromHPI(converted: NowConversion, to: WidgetType): NowConversion {
+		if (!hpiOwed) return converted;
+		hpiOwed = false;
+		return fromHPI(converted, to);
+	}
+
 	/** The draft as now type `next`, once its pollutant's scale has loaded. */
 	async function convertToNow(next: WidgetType, catalog: CatalogEntry[]): Promise<void> {
 		const id = ++changeId;
@@ -906,19 +925,23 @@
 			const allowed = await loadMapPollutants();
 			if (id !== changeId) return;
 			mapPollutants = allowed;
-			const converted = showAsDraft($state.snapshot(draft) as Draft, next, {
-				catalog,
-				allowed,
-				levels: "unavailable",
-				now
-			});
+			const converted = owedFromHPI(
+				showAsDraft($state.snapshot(draft) as Draft, next, {
+					catalog,
+					allowed,
+					levels: "unavailable",
+					now
+				}),
+				next
+			);
 			owed.clear();
 			replaceDraft(converted.draft);
 			noteConversion(converted);
 			return;
 		}
-		// From a Map, its pollutant is the one that converts.
-		const base = (d: Draft) => (d.type === MAP_TYPE ? mapShowingOnly(d, catalog).draft : d);
+		// From a Map, its pollutant is the one that converts; from an HPI type, its base's.
+		const base = (d: Draft) =>
+			isHPIType(d.type) ? hpiBase(d) : d.type === MAP_TYPE ? mapShowingOnly(d, catalog).draft : d;
 		// "Can we go outside?" offers only the pollutants with school guidelines; while they can't be
 		// loaded, any pollutant (the draft keeps its own).
 		const guidelines = next.type === OUTSIDE_TYPE ? await loadGuidelinePollutants() : undefined;
@@ -937,12 +960,15 @@
 		if (nowPollutant(base(fresh), next, catalog, offered) !== pollutant) {
 			return convertToNow(next, catalog);
 		}
-		const converted = showAsDraft(fresh, next, {
-			catalog,
-			allowed: offered ?? [],
-			levels,
-			now
-		});
+		const converted = owedFromHPI(
+			showAsDraft(fresh, next, {
+				catalog,
+				allowed: offered ?? [],
+				levels,
+				now
+			}),
+			next
+		);
 		owed.clear();
 		const owing = converted.defaultOwed ? nowEntryType(converted.draft) : undefined;
 		if (owing) owed.add(owing);
@@ -960,6 +986,7 @@
 		const next = to.type;
 		guidelinesAsked = false;
 		locationGroupsAsked = false;
+		hpiOwed = false;
 		if (isHPIType(next)) {
 			// To an HPI type: its first place and only HPI, with no scale to wait for.
 			++changeId;
@@ -996,8 +1023,12 @@
 			return;
 		}
 		if (!offersNow(to)) convertRange(to, null);
-		// A now type chosen before the catalog is known is converted once it is (below).
-		else {
+		// A now type chosen before the catalog is known is converted once it is (below); from an
+		// HPI type, from its base, finished as a conversion from HPI then.
+		else if (isHPIType(plain.type)) {
+			replaceDraft({ ...hpiBase(plain), type: next });
+			hpiOwed = true;
+		} else {
 			const moved = switchRange($state.snapshot(draft.data), type, to, now);
 			if (moved.dateRange) draft.data.dateRange = moved.dateRange;
 			if (!moved.timeSubRange) delete draft.data.timeSubRange;
@@ -1027,7 +1058,7 @@
 	$effect(() => {
 		const to = type;
 		if (!known || !to || !offersNow(to)) return;
-		if (!untrack(() => shaped(plain, to))) void convertToNow(to, known);
+		if (hpiOwed || !untrack(() => shaped(plain, to))) void convertToNow(to, known);
 	});
 
 	// The alert level: the pollutant's scale (the one on the draft's layer once it's shaped).
@@ -1454,8 +1485,8 @@
 			selected: add.selected,
 			others: add.others,
 			busy: add.busy,
-			onadd: (targetId) => add.onAdd(targetId, plain)
+			onadd: (targetId) => add.onAdd(targetId, applied)
 		}}
-		onsave={onSave && (() => onSave(plain))}
+		onsave={onSave && (() => onSave(applied))}
 	/>
 </div>

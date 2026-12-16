@@ -3808,7 +3808,7 @@ describe("the Healthy Places Index section (Show as Map)", () => {
 		expect((await current()).data.layers.some((l) => l.dataset === "hpi")).toBe(false);
 	});
 
-	test("a Chart, a Data table and Current conditions grey the section out, Only for Map", async () => {
+	test("a Chart, a Data table and Current conditions grey the section out, Only for Neighborhood profile and Map", async () => {
 		const { current } = await show(monitorsDraft(["m1"]));
 		for (const type of ["Chart", "Data table", "Current conditions"]) {
 			await page.getByRole("radio", { name: type, exact: true }).click();
@@ -3928,12 +3928,106 @@ describe("the Healthy Places Index section (Show as Map)", () => {
 				.not.toBeDisabled();
 			document.querySelector("[data-get-data-host]")?.remove();
 
-			// A profile draft carrying a resolution (untrusted input) is added as it is.
+			// A profile draft carrying what the type doesn't use (untrusted input) is added, keeping
+			// only its place and the one HPI layer.
 			const draft = profileDraft();
 			draft.data.resolution = "hour";
+			draft.data.dateRange = { kind: "trailing", amount: 7, unit: "day" };
+			draft.data.layers.push({ dataset: "air-quality", entryType: "pm25" });
+			draft.thresholds = [{ level: "moderate" }];
 			const { current } = await show(draft);
 			await expect.element(page.getByRole("button", { name: "Add to Home" })).not.toBeDisabled();
-			expect((await current()).type).toBe("hpi-profile");
+			expect(await current()).toEqual(profileDraft());
+		});
+
+		test("profile to Current conditions takes the converted pollutant's scale for its alert level", async () => {
+			// Ozone is offered first, so only the converted draft's PM2.5 has a scale (the fixture's).
+			const [air, ...rest] = CATALOG;
+			const pm25 = air.entryTypes.find((e) => e.id === "pm25")!;
+			const reordered = { ...air, entryTypes: [...air.entryTypes.filter((e) => e !== pm25), pm25] };
+			fake.metadata = fixtureMetadata({
+				catalog: async () => [reordered, ...rest, HPI_ENTRY],
+				guidelinePollutants: async () => ["pm25"]
+			});
+			makeClient();
+			const { latest } = await show(profileDraft());
+			await page.getByRole("radio", { name: "Current conditions", exact: true }).click();
+			await expect
+				.element(page.getByText(m.get_data_hpi_left_out({ dataset: "Healthy Places Index" })))
+				.toBeVisible();
+			await expect
+				.poll(() => latest().thresholds)
+				.toEqual([expect.objectContaining({ entryType: "pm25" })]);
+			expect(latest().type).toBe("current-conditions");
+			expect(latest().data).toEqual({
+				place: { kind: "region", type: "county", code: "06019" },
+				layers: [{ dataset: "air-quality", entryType: "pm25" }]
+			});
+		});
+
+		test("profile to Map turns on its HPI section", async () => {
+			const { latest } = await show(profileDraft());
+			await page.getByRole("radio", { name: "Map", exact: true }).click();
+			await expect.element(page.getByRole("radio", { name: "Map", exact: true })).toBeChecked();
+			await openSection(SECTION);
+			await expect.element(page.getByRole("switch", { name: SWITCH })).toBeChecked();
+			expect(latest().data.place).toEqual({ kind: "region", type: "county", code: "06019" });
+			expect(latest().data.layers.filter((l) => l.dataset === "hpi")).toEqual([{ dataset: "hpi" }]);
+			await expect
+				.element(page.getByText(m.get_data_hpi_left_out({ dataset: "Healthy Places Index" })))
+				.not.toBeInTheDocument();
+		});
+
+		test("a now type chosen before the catalog loads converts from the profile", async () => {
+			let release!: () => void;
+			const gate = new Promise<void>((resolve) => (release = resolve));
+			fake.metadata = fixtureMetadata({
+				catalog: async () => {
+					await gate;
+					return [...CATALOG, HPI_ENTRY];
+				},
+				guidelinePollutants: async () => ["pm25"]
+			});
+			makeClient();
+			const { latest } = await show(profileDraft());
+			const radio = page.getByRole("radio", { name: "Current conditions", exact: true });
+			await radio.click();
+			await expect.element(radio).toBeChecked();
+			release();
+			await expect
+				.element(page.getByText(m.get_data_hpi_left_out({ dataset: "Healthy Places Index" })))
+				.toBeVisible();
+			expect(page.getByText(m.get_data_overlays_left_out()).query()).toBeNull();
+			expect(page.getByText(m.get_data_dates_left_out()).query()).toBeNull();
+			await expect
+				.poll(() => latest().data)
+				.toEqual({
+					place: { kind: "region", type: "county", code: "06019" },
+					layers: [{ dataset: "air-quality", entryType: "pm25" }]
+				});
+		});
+
+		test("a profile at a school becomes a Chart at the school's area", async () => {
+			fake.locations = { "schools:s1": "Roosevelt High" };
+			fake.regionNames["county:06019"] = "Fresno County";
+			fake.area = { type: "county", code: "06019" };
+			const { latest } = await show({
+				type: "hpi-profile",
+				data: {
+					place: { kind: "location", source: "schools", code: "s1" },
+					layers: [{ dataset: "hpi" }]
+				}
+			});
+			await expect.element(page.getByTestId("where-summary")).toHaveTextContent("Roosevelt High");
+			await page.getByRole("radio", { name: "Chart", exact: true }).click();
+			await expect.element(page.getByTestId("where-summary")).toHaveTextContent("Fresno County");
+			expect(latest().type).toBe("chart");
+			expect(latest().data.place).toEqual({ kind: "region", type: "county", code: "06019" });
+			expect(latest().data.layers).toEqual([{ dataset: "air-quality", entryType: "pm25" }]);
+			await expect
+				.element(page.getByText(m.get_data_hpi_left_out({ dataset: "Healthy Places Index" })))
+				.toBeVisible();
+			expect(page.getByText(m.get_data_school_point_left_out()).query()).toBeNull();
 		});
 
 		test("switching back to a Chart offers When again", async () => {

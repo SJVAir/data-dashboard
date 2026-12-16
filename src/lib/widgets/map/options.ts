@@ -3,6 +3,7 @@ import type { CatalogEntry } from "$lib/data/metadata";
 import { SafeIdSchema, type Layer, type WidgetDataConfig } from "$lib/data/schema";
 import type { WidgetInstance } from "$lib/documents/schema";
 import { z } from "$lib/zod";
+import { HPI } from "../hpi-types";
 import { USE_FIELDS } from "./data/use-fields";
 
 export const MAP_TYPE = "map";
@@ -18,8 +19,8 @@ export const PESTICIDE_NOTICES = "pesticide-notices";
 export const LOCATIONS = "locations";
 /** The Map's pesticide use layer: place-less, drawn over the whole map. */
 export const PESTICIDE_USE = "pesticide-use";
-/** The Map's Healthy Places Index layer: place-less, drawn over the whole map. */
-export const HPI = "hpi";
+/** The Map's Healthy Places Index layer: place-less, drawn over the whole map (`hpi-types`' id). */
+export { HPI };
 /** The HPI field value that shades nothing (the outline alone). */
 export const HPI_NONE = "none";
 /** The HPI field of the overall score: the default, stored as missing. */
