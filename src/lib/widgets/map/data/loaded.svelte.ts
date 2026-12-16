@@ -75,6 +75,8 @@ export type MapDataInput = {
 	hpiOutline: boolean;
 	/** Whether the HPI is shown (a Layers row can hide it). */
 	hpiShown: boolean;
+	/** The shaded field's units (the catalog's), for a number field's value text. */
+	hpiUnits?: string;
 };
 
 /**
@@ -292,6 +294,9 @@ export class MapData {
 			},
 			get outline() {
 				return getInput().hpiOutline;
+			},
+			get units() {
+				return getInput().hpiUnits;
 			}
 		}));
 

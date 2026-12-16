@@ -5541,7 +5541,13 @@ describe("Healthy Places Index", () => {
 	const values = (field: string) => ({
 		field,
 		tracts: {
-			"001": { name: "001", value: 1, percentile: 0.5, scored: true, least_healthy: true },
+			"001": {
+				name: "Census Tract 1, Fresno County",
+				value: 1,
+				percentile: 0.5,
+				scored: true,
+				least_healthy: true
+			},
 			"002": { name: "002", value: null, percentile: null, scored: false, least_healthy: null }
 		}
 	});
@@ -5598,6 +5604,10 @@ describe("Healthy Places Index", () => {
 		await expect
 			.poll(() => shading.options.source.features?.features.map((f) => f.properties.value))
 			.toEqual([0.5, null]);
+		// Named as HPI names them, not by the tract's code.
+		expect(shading.options.source.features?.features[0].properties.name).toBe(
+			"Census Tract 1, Fresno County"
+		);
 		const outline = pluginOf(map, "hpi-outline")!;
 		expect(outline.options).toMatchObject({
 			layerLabel: "Least healthy 25%",

@@ -10,7 +10,8 @@ import type { HPIMeta, HPITractValue, HPIValues, RegionFeature } from "@sjvair/s
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { getMetadata, getResolvers } from "$lib/data";
 import { HPI_OUTLINE, hpiMeta, hpiValues } from "$lib/data/hpi-meta";
-import { formatNumber } from "$lib/format";
+import { formatNumber, formatValue } from "$lib/format";
+import { m } from "$lib/paraglide/messages.js";
 import { directoryFor } from "$lib/places/host";
 import { HPI } from "../options";
 import { regionTypeShapes } from "../regions";
@@ -32,6 +33,8 @@ export type HPIBlockInput = {
 	field: string;
 	/** Whether the least healthy 25% of tracts are outlined. */
 	outline: boolean;
+	/** The field's units (the catalog's), for a number field's value text. */
+	units?: string;
 };
 
 export type HPIState = "loading" | "ready" | "error";
@@ -114,16 +117,51 @@ export function percentileText(meta: HPIMeta, percentile: number): string {
 }
 
 /**
+ * A field's value in words, as HPI meta's `format` and `precision` say: a share (0–1) as a percent
+ * ("42%"), a number with the catalog's units ("4,254 people"), or dollars.
+ */
+export function valueText(
+	info: { format: "percent" | "number" | "currency"; precision: number } | undefined,
+	value: number,
+	units: string
+): string {
+	const precision = info?.precision ?? 0;
+	const digits = { minimumFractionDigits: precision, maximumFractionDigits: precision };
+	if (info?.format === "percent") return formatNumber(value, { style: "percent", ...digits });
+	if (info?.format === "currency")
+		return formatNumber(value, { style: "currency", currency: "USD", ...digits });
+	const number = formatValue(value, precision);
+	return units ? m.map_hpi_value({ value: number, units }) : number;
+}
+
+/**
+ * A tract's name as HPI's rows give it ("Census Tract 1, Fresno County"), else as the regions
+ * name it (a tract HPI has no row for).
+ */
+function tractName(
+	held: Pick<Held, "name" | "score" | "leb" | "values">,
+	code: string,
+	shape: RegionFeature | undefined
+): string | undefined {
+	for (const values of [held.values, held.score, held.leb]) {
+		if (values && Object.hasOwn(values.tracts, code)) return values.tracts[code].name;
+	}
+	return shape ? held.name({ type: TRACT, name: shape.properties.name }) : undefined;
+}
+
+/**
  * The shaded tracts: every current tract with a code, ref `region:tract:<code>`, its figure the
  * field's percentile (a context field's value, which has none), or none with the server's reason:
  * no row (`not_covered`), not scored (`not_scored`), or scored with the field blank (`no_value`).
  */
 export function shadingFeatures(
-	held: Pick<Held, "meta" | "shapes" | "name" | "values">
+	held: Pick<Held, "meta" | "shapes" | "name" | "values" | "score" | "leb">,
+	units = ""
 ): FeatureCollection<Geometry, HPIProps> {
-	const { meta, shapes, name, values } = held;
+	const { meta, shapes, values } = held;
 	if (!values) return collection([]);
-	const byPercentile = meta.fields[values.field]?.percentile ?? false;
+	const info = Object.hasOwn(meta.fields, values.field) ? meta.fields[values.field] : undefined;
+	const byPercentile = info?.percentile ?? false;
 	const features: Feature<Geometry, HPIProps>[] = [];
 	for (const shape of shapes) {
 		const code = shape.properties.external_id;
@@ -134,14 +172,17 @@ export function shadingFeatures(
 		const figure = row?.scored ? (byPercentile ? row.percentile : row.value) : null;
 		const props: HPIProps = {
 			refKey: encodeRef({ kind: "region", type: TRACT, code }),
-			name: name({ type: TRACT, name: shape.properties.name }),
+			name: tractName(held, code, shape)!,
 			code,
 			value: figure ?? null
 		};
 		if (!row) props.detail = meta.texts.not_covered;
 		else if (!row.scored) props.detail = meta.texts.not_scored;
 		else if (figure === null || figure === undefined) props.detail = meta.texts.no_value;
-		else if (byPercentile) props.valueText = percentileText(meta, figure);
+		else
+			props.valueText = byPercentile
+				? percentileText(meta, figure)
+				: valueText(info, figure, units);
 		features.push({ type: "Feature", geometry: shape.geometry as Geometry, properties: props });
 	}
 	return collection(features);
@@ -149,9 +190,9 @@ export function shadingFeatures(
 
 /** The least healthy 25% of tracts (`hpi-score`'s `least_healthy`), each on the outline's one level. */
 export function outlineFeatures(
-	held: Pick<Held, "shapes" | "name" | "score">
+	held: Pick<Held, "shapes" | "name" | "score" | "leb" | "values">
 ): FeatureCollection<Geometry, HPIProps> {
-	const { shapes, name, score } = held;
+	const { shapes, score } = held;
 	const features: Feature<Geometry, HPIProps>[] = [];
 	for (const shape of shapes) {
 		const code = shape.properties.external_id;
@@ -162,7 +203,7 @@ export function outlineFeatures(
 			geometry: shape.geometry as Geometry,
 			properties: {
 				refKey: encodeRef({ kind: "region", type: TRACT, code }),
-				name: name({ type: TRACT, name: shape.properties.name }),
+				name: tractName(held, code, shape)!,
 				code,
 				// The outline scale's one level (a category scale's value).
 				value: 1
@@ -213,9 +254,12 @@ export class HPIBlock {
 	readonly #on = $derived.by(() => this.#getInput().on);
 	readonly #field = $derived.by(() => this.#getInput().field);
 	readonly #outlined = $derived.by(() => this.#getInput().outline);
+	readonly #units = $derived.by(() => this.#getInput().units ?? "");
 	/** What's held, when it's for the field asked for. */
 	readonly #current = $derived(this.#held && this.#held.field === this.#field ? this.#held : null);
-	readonly #shading = $derived.by(() => (this.#current ? shadingFeatures(this.#current) : null));
+	readonly #shading = $derived.by(() =>
+		this.#current ? shadingFeatures(this.#current, this.#units) : null
+	);
 	readonly #outline = $derived.by(() =>
 		this.#held && this.#outlined ? outlineFeatures(this.#held) : null
 	);
@@ -269,10 +313,7 @@ export class HPIBlock {
 		const leb = row(held.leb);
 		const field = row(held.values);
 		const shape = held.shapes.find((s) => s.properties.external_id === code);
-		// As the map names it (its list row and tooltip), else as HPI does.
-		const name = shape
-			? held.name({ type: TRACT, name: shape.properties.name })
-			: (score?.name ?? field?.name);
+		const name = tractName(held, code, shape);
 		if (name === undefined) return undefined;
 		return {
 			name,

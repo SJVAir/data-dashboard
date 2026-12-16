@@ -527,14 +527,18 @@
 		},
 		get hpiShown() {
 			return shown.hpiShown !== false;
+		},
+		get hpiUnits() {
+			return hpiFieldInfo?.units;
 		}
 	};
 	// The Healthy Places Index: the field shaded (never written back) and its labels.
 	const hpiField = $derived(hpiFieldOf(shown, known));
 	/** The shaded field's label, from the catalog; none with no field shaded or no catalog entry. */
-	const hpiFieldLabel = $derived(
-		known?.find((d) => d.id === HPI)?.entryTypes.find((t) => t.id === hpiField)?.label
+	const hpiFieldInfo = $derived(
+		known?.find((d) => d.id === HPI)?.entryTypes.find((t) => t.id === hpiField)
 	);
+	const hpiFieldLabel = $derived(hpiFieldInfo?.label);
 	// Pesticide use: the figure and period drawn (never written back), its query, and the zoom
 	// that switches townships to sections.
 	const useFigureId = $derived(wiring.useFigure);

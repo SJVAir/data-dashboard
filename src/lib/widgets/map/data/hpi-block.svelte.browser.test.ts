@@ -39,7 +39,8 @@ const META = {
 	fields: {
 		"hpi-score": { percentile: true },
 		"hpi-pm25": { percentile: true },
-		"hpi-white": { percentile: false }
+		"hpi-white": { percentile: false, format: "percent", precision: 0 },
+		"hpi-population": { percentile: false, format: "number", precision: 0 }
 	},
 	texts: TEXTS,
 	vintage: { data_years: "2015–2019", published: 2022, tract_year: 2020 },
@@ -48,7 +49,7 @@ const META = {
 } as unknown as HPIMeta;
 
 const row = (r: Partial<HPITractValue>): HPITractValue => ({
-	name: "row name",
+	name: "HPI name",
 	value: null,
 	percentile: null,
 	scored: true,
@@ -79,6 +80,10 @@ const VALUES: Record<string, HPIValues> = {
 	"hpi-white": {
 		field: "hpi-white",
 		tracts: { A: row({ value: 0.42, percentile: null }), D: row({ value: 0.1, percentile: null }) }
+	},
+	"hpi-population": {
+		field: "hpi-population",
+		tracts: { A: row({ value: 4254, percentile: null }) }
 	}
 };
 
@@ -126,7 +131,7 @@ describe("HPIBlock", () => {
 		expect([...props.keys()]).toEqual(CODES);
 		expect(props.get("A")).toMatchObject({
 			refKey: encodeRef({ kind: "region", type: "tract", code: "A" }),
-			name: "Tract A",
+			name: "HPI name",
 			value: 0.35,
 			valueText: "Healthier conditions than 35% of California census tracts"
 		});
@@ -134,17 +139,28 @@ describe("HPIBlock", () => {
 		// Not scored: no figure even with a value.
 		expect(props.get("B")).toMatchObject({ value: null, detail: "Not scored." });
 		expect(props.get("B")?.valueText).toBeUndefined();
-		expect(props.get("C")).toMatchObject({ value: null, detail: "Not covered." });
+		// No HPI row: named as the regions name it.
+		expect(props.get("C")).toMatchObject({
+			name: "Tract C",
+			value: null,
+			detail: "Not covered."
+		});
 		expect(props.get("D")).toMatchObject({ value: null, detail: "No value." });
 	});
 
-	it("shades a context field (no percentile) by its value, with no percentile words", async () => {
-		const { block } = make({ on: true, field: "hpi-white", outline: false });
+	it("shades a share field by its value, reading as a percent", async () => {
+		const { block } = make({ on: true, field: "hpi-white", outline: false, units: "%" });
 		await settle();
 		const props = byCode(block);
 		expect(props.get("A")?.value).toBe(0.42);
-		expect(props.get("A")?.valueText).toBeUndefined();
+		expect(props.get("A")?.valueText).toBe("42%");
 		expect(props.get("B")).toMatchObject({ value: null, detail: "Not covered." });
+	});
+
+	it("reads a number field with the catalog's units", async () => {
+		const { block } = make({ on: true, field: "hpi-population", outline: false, units: "people" });
+		await settle();
+		expect(byCode(block).get("A")?.valueText).toBe("4,254 people");
 	});
 
 	it("outlines only the least healthy tracts, on the outline's scale", async () => {
@@ -157,7 +173,7 @@ describe("HPIBlock", () => {
 		expect(outline?.scale).toEqual({ dataset: "hpi", entryType: "outline" });
 		const features = outline?.features?.features ?? [];
 		expect(features.map((f) => f.properties.code)).toEqual(["A"]);
-		expect(features[0].properties.value).toBe(1);
+		expect(features[0].properties).toMatchObject({ value: 1, name: "HPI name" });
 	});
 
 	it("draws only the outline with no field shaded, never fetching a field", async () => {
@@ -206,7 +222,7 @@ describe("HPIBlock", () => {
 		expect(block.tract("A")).toBeUndefined();
 		await settle();
 		expect(block.tract("A")).toEqual({
-			name: "Tract A",
+			name: "HPI name",
 			field: { value: 12.3, percentile: 0.35 },
 			score: { percentile: 0.2, quartile: 1, least_healthy: true },
 			leb: { value: 78.5 },
