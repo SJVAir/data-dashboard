@@ -16,13 +16,14 @@ import type { Draft } from "./draft.svelte";
 import { setHPI } from "./map";
 import type { NowConversion, NowDropped } from "./now";
 
-/** `data`'s first place, as a Where (any kind: a school, a point, a tract or another area). */
+/**
+ * `data`'s first place, as a Where (any kind: a school, a point, a tract or another area). A
+ * starter's `default-place` reads as no picks, but it's kept as the one place, as the now types
+ * keep it (`toNowDraft`).
+ */
 function firstPlace(data: Draft["data"]): Pick<Draft["data"], "place"> {
-	return toWhere(
-		fromWhere(data)
-			.slice(0, 1)
-			.map((p) => structuredClone(p))
-	);
+	if (data.place) return { place: structuredClone(data.place) };
+	return toWhere(fromWhere(data).slice(0, 1));
 }
 
 /**

@@ -54,6 +54,24 @@ describe("toHPIDraft", () => {
 		expect(c.dropped).toEqual([]);
 	});
 
+	it("a starter's default place is kept, as the now types keep it", () => {
+		const draft: Draft = {
+			type: "chart",
+			data: {
+				dateRange: { kind: "trailing", amount: 30, unit: "day" },
+				place: { kind: "default-place" },
+				layers: [{ dataset: "air-quality", entryType: "pm25" }]
+			}
+		};
+		const c = toHPIDraft(draft, hpiProfileType);
+		expect(c.draft.data).toEqual({
+			place: { kind: "default-place" },
+			layers: [{ dataset: "hpi" }]
+		});
+		expect(c.dropped).toEqual(["dates"]);
+		expect(hpiBase(c.draft).data.place).toEqual({ kind: "default-place" });
+	});
+
 	it("a day selection is noted with its days", () => {
 		const days = { start: "2026-11-01", end: "2026-11-03" };
 		const draft: Draft = {
