@@ -435,21 +435,36 @@ async function listedTracts(map: Locator): Promise<Locator> {
 test("a Map's HPI shades only the tracts of its Where", async ({ page, context }) => {
 	const lists: URLSearchParams[] = [];
 	await routeMapHPI(context, lists);
+	// Madera County's tract list (its server id, `4fjmg`) answers with one of the Map's tracts,
+	// 06019000100 (the list fixture's record); routed after `routeMapHPI`, so this wins.
+	const page1 = JSON.parse(
+		await readFile(new URL("./fixtures/hpi-tracts-page.json", import.meta.url), "utf8")
+	) as { data: { tract: string }[] };
+	const one = page1.data.filter((t) => t.tract === "06019000100");
+	await context.route(
+		(url) => HPI_LIST_PATH.test(url.pathname) && url.searchParams.get("region_id") === "4fjmg",
+		(route) => {
+			lists.push(new URL(route.request().url()).searchParams);
+			return route.fulfill({
+				json: {
+					page: 1,
+					count: one.length,
+					pages: 1,
+					has_next_page: false,
+					has_previous_page: false,
+					data: one
+				}
+			});
+		}
+	);
 	// Side by side: the city of Fresno, whose tracts the list fixture has (all three of the Map's),
-	// and Madera County, which has none there. Every region's outline is Fresno County's in the
-	// fixtures, so the Madera map's view holds the same three tract shapes.
+	// and Madera County, answered with one of them. Every region's outline is Fresno County's in
+	// the fixtures, so the Madera map's view holds the same three tract shapes.
 	const doc = profileDoc({ kind: "region", type: "city", code: "0627000" });
 	doc.body.widgets = [
 		hpiMapWidget("w0", 0, { kind: "region", type: "city", code: "0627000" }),
 		hpiMapWidget("w1", 6, { kind: "region", type: "county", code: "06039" })
 	] as never;
-	// Madera County's tract list answered (its server id, `4fjmg`).
-	const maderaList = page.waitForResponse((response) => {
-		const url = new URL(response.url());
-		return HPI_LIST_PATH.test(url.pathname) && url.searchParams.get("region_id") === "4fjmg";
-	});
-	// Without WebGL no map loads and the test skips: never an unhandled rejection at page close.
-	maderaList.catch(() => {});
 	await openDoc(page, doc, 2);
 	const fresno = "PM2.5 map · Fresno";
 	const madera = "PM2.5 map · Madera County";
@@ -466,19 +481,13 @@ test("a Map's HPI shades only the tracts of its Where", async ({ page, context }
 		)
 	).toBeVisible();
 	await expect(await listedTracts(city)).toHaveCount(3);
-	// Madera County's: none, though the three shapes are in its view. Counted only once its own
-	// lookup has answered and its shading is ready (the legend says "Loading" until then, and
-	// shows the field's section with meta's note after), so a 0 never comes from a pending lookup.
-	await maderaList;
+	// Madera County's: only the one its list names, though all three shapes are in its view. A
+	// count of exactly 1 is reached only once its own lookup has answered (0 before), and never by
+	// drawing every tract (3).
 	const county = page.getByRole("region", { name: madera, exact: true });
-	const toggle = county.getByRole("button", { name: "Legend", exact: true });
-	if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
-	await expect(
-		county
-			.getByRole("region", { name: "Legend", exact: true })
-			.getByText("Data years: 2015–2019", { exact: true })
-	).toBeVisible();
-	await expect(await listedTracts(county)).toHaveCount(0);
+	const tracts = await listedTracts(county);
+	await expect(tracts).toHaveCount(1);
+	await expect(tracts).toHaveAccessibleName(/^Census Tract 1, Fresno County/);
 
 	// Looked up as Ranked tracts looks each up: by server id, tracts overlapping a city and
 	// contained in a county; never every Valley tract.
