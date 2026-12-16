@@ -3,6 +3,7 @@ import type { ChosenPlace } from "$lib/data/schema";
 import type { Dashboard, WidgetInstance } from "$lib/documents/schema";
 import { readingOrder } from "$lib/layout/engine";
 import { CHART_TYPE } from "$lib/widgets/chart";
+import { onlyTracts } from "$lib/widgets/hpi-types";
 import { DATA_TABLE_TYPE } from "$lib/widgets/table";
 import { sameRef } from "./types";
 
@@ -11,9 +12,13 @@ export function areasOnly(type: string): boolean {
 	return type === CHART_TYPE || type === DATA_TABLE_TYPE;
 }
 
-/** Whether `widget` can show `to`: a school or point never goes to an areas-only widget. */
+/**
+ * Whether `widget` can show `to`: a school or point never goes to an areas-only widget, nor an
+ * area other than a tract to a tracts-only one (a Neighborhood profile).
+ */
 function canShow(widget: WidgetInstance, to: ChosenPlace): boolean {
-	return !(areasOnly(widget.type) && (to.kind === "location" || to.kind === "point"));
+	if (areasOnly(widget.type) && (to.kind === "location" || to.kind === "point")) return false;
+	return !(onlyTracts(widget.type) && to.kind === "region" && to.type !== "tract");
 }
 
 /**
@@ -41,7 +46,8 @@ function moved(widget: WidgetInstance, to: ChosenPlace): WidgetInstance {
 /**
  * Widgets at `from` (and, with `others`, every single-place widget) switch to `to`. Mixed
  * widgets and Notes never change, nor do widgets already at `to`, nor a Chart or Table when `to`
- * is a school or point (they hold areas only and keep their own Where). The bar moves when it is at
+ * is a school or point (they hold areas only and keep their own Where), nor a Neighborhood profile
+ * when `to` is an area other than a tract (it keeps its own place). The bar moves when it is at
  * `from`. `doc` itself when nothing moves (`from` is `to` without `others`), so it gives no
  * change; with `others`, picking the bar's own place brings the other widgets to it.
  */
@@ -66,7 +72,7 @@ export function replacePlace(
 
 /**
  * Single-place widgets at a place other than `place`; with `to`, only those `to` would change (a
- * school or point leaves Charts and Tables alone).
+ * school or point leaves Charts and Tables alone, an area other than a tract leaves a profile).
  */
 export function othersCount(doc: Dashboard, place: ChosenPlace, to?: ChosenPlace): number {
 	return doc.body.widgets.filter((w) => {

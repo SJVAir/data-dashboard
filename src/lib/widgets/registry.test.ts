@@ -199,3 +199,21 @@ describe("every widget type", () => {
 		expect(entries[0].direct).toBe(false);
 	});
 });
+
+describe("the Neighborhood profile type", () => {
+	test("the profile is a timeless one-place HPI data type", async () => {
+		const { hpiProfileType } = await import("./hpi-profile");
+		registerWidgetType(hpiProfileType);
+		const t = getWidgetType("hpi-profile");
+		expect(t?.time).toBe("none");
+		expect(t?.accepts?.datasets).toEqual(["hpi"]);
+		expect(placeLimit(t)).toBe(1);
+		expect(t?.downloadable).toBe(true);
+		expect(t?.analyzable).toBe(false);
+		expect(t?.placePicker).toBe(true);
+		expect(t?.thresholds).toBe(false);
+		expect(t!.defaultSize.w).toBeGreaterThanOrEqual(t!.minSize.w);
+		expect(t!.defaultSize.h).toBeGreaterThanOrEqual(t!.minSize.h);
+		expect(dataTypes().map((d) => d.type)).toContain("hpi-profile");
+	});
+});

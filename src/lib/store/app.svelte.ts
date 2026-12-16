@@ -29,6 +29,7 @@ import { chartType } from "$lib/widgets/chart";
 import { currentType } from "$lib/widgets/current";
 import { forecastType } from "$lib/widgets/forecast";
 import { outsideType } from "$lib/widgets/outside";
+import { hpiProfileType } from "$lib/widgets/hpi-profile";
 import { dataTableType } from "$lib/widgets/table";
 import { mapType } from "$lib/widgets/map";
 import { loadMonitorTypesResult } from "$lib/widgets/map/start";
@@ -665,6 +666,7 @@ export async function initApp(platform: Platform, options: AppOptions = {}): Pro
 	registerWidgetType(currentType);
 	registerWidgetType(forecastType);
 	registerWidgetType(outsideType);
+	registerWidgetType(hpiProfileType);
 	registerWidgetType(dataTableType);
 	registerWidgetType(mapType);
 	registerWidgetType(noteType);

@@ -1,0 +1,14 @@
+/** HPI widget type ids, in the initial bundle: imports nothing. */
+
+/** The Neighborhood profile: one census tract's Healthy Places Index data. */
+export const HPI_PROFILE_TYPE = "hpi-profile";
+
+/** Whether `type` is one of the HPI widget types. */
+export function isHPIType(type: string): boolean {
+	return type === HPI_PROFILE_TYPE;
+}
+
+/** Whether a widget of `type` shows one tract only, so it can't show an area. */
+export function onlyTracts(type: string): boolean {
+	return type === HPI_PROFILE_TYPE;
+}
