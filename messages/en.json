@@ -645,7 +645,7 @@
 	"map_empty_add_layers": "Choose what this map shows in Edit data.",
 	"map_empty_add_place": "Choose a place for this map in Edit data.",
 	"map_sites_need_place": "Add a place to show {layers}.",
-	"map_sites_need_place_view": "{layers} aren't shown: this map has no place.",
+	"map_sites_need_place_view": "This map has no place, so {layers} can't be shown.",
 	"widget_state_empty": "No data for this range.",
 	"widget_state_error": "Couldn't load this data.",
 	"widget_state_retry": "Retry",

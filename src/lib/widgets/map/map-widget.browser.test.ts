@@ -5780,6 +5780,29 @@ describe("Healthy Places Index", () => {
 		expect(getHPITracts).not.toHaveBeenCalled();
 	});
 
+	test("on a view-only dashboard, the note says why HPI can't be shown", async () => {
+		const widget = noPollutant({ monitorTypes: [] }, [
+			{ dataset: "hpi" },
+			{ dataset: "hms-smoke" },
+			{ dataset: "hms-fire" }
+		]);
+		const session = await openSession(widget);
+		session.readOnly = "invalid";
+		const screen = await render(MapWidget, {
+			target: frame,
+			props: { widget },
+			context: new Map<unknown, unknown>([[APP_CONTEXT_KEY, app()]])
+		});
+		await madeMap();
+		await expect
+			.element(
+				screen.getByText("This map has no place, so Healthy Places Index can't be shown.", {
+					exact: true
+				})
+			)
+			.toBeVisible();
+	});
+
 	test("with no Where, ticked sites and HPI share one note naming both", async () => {
 		const widget = noPollutant({ monitorTypes: [] }, [
 			{ dataset: "hpi" },
