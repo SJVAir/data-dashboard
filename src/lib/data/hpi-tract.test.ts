@@ -24,6 +24,23 @@ describe("tractAt", () => {
 		await expect(tractAt(36.1, -119.1, undefined, deps([]))).resolves.toBeNull();
 	});
 
+	it("is null when only a 2010 tract is listed", async () => {
+		const d = deps([tract("06019000600", "2010")]);
+		await expect(tractAt(36.2, -119.2, undefined, d)).resolves.toBeNull();
+	});
+
+	it("rejects only the caller whose signal aborts", async () => {
+		const d = deps();
+		const controller = new AbortController();
+		const aborted = tractAt(36.3, -119.3, controller.signal, d);
+		const other = tractAt(36.3, -119.3, undefined, d);
+		controller.abort();
+		await expect(aborted).rejects.toThrow();
+		await expect(other).resolves.toBe("06019000602");
+		expect(d.lookup).toHaveBeenCalledTimes(1);
+		expect(d.lookup).toHaveBeenCalledWith(36.3, -119.3);
+	});
+
 	it("looks up once per rounded point", async () => {
 		const d = deps();
 		await tractAt(36.7371, -119.7871, undefined, d);

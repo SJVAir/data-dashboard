@@ -89,12 +89,35 @@ describe("hpiTract", () => {
 		expect(getHPITract).toHaveBeenCalledTimes(2);
 	});
 
-	it("reads a 404 as null, and remembers it", async () => {
-		const missing = new Error("not found", { cause: { result: { status: 404 } } });
-		vi.mocked(getHPITract).mockRejectedValue(missing);
-		await expect(hpiTract("06019000600")).resolves.toBeNull();
-		await expect(hpiTract("06019000600")).resolves.toBeNull();
-		expect(getHPITract).toHaveBeenCalledTimes(1);
+	it("reads a real 404 from the SDK as null, and remembers it", async () => {
+		const actual = await vi.importActual<typeof import("@sjvair/sdk")>("@sjvair/sdk");
+		vi.mocked(getHPITract).mockImplementation(actual.getHPITract);
+		const fetcher = vi.fn(
+			async () =>
+				new Response("{}", {
+					status: 404,
+					headers: { "content-type": "application/json" }
+				})
+		);
+		vi.stubGlobal("fetch", fetcher);
+		try {
+			await expect(hpiTract("06019000600")).resolves.toBeNull();
+			await expect(hpiTract("06019000600")).resolves.toBeNull();
+			expect(fetcher).toHaveBeenCalledTimes(1);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
+	it("rejects only the caller whose signal aborts", async () => {
+		vi.mocked(getHPITract).mockResolvedValue(record);
+		const controller = new AbortController();
+		const aborted = hpiTract("06019000602", controller.signal);
+		const other = hpiTract("06019000602");
+		controller.abort();
+		await expect(aborted).rejects.toThrow();
+		await expect(other).resolves.toBe(record);
+		expect(getHPITract).toHaveBeenCalledWith("06019000602");
 	});
 
 	it("retries after a failure", async () => {
