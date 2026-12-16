@@ -16,7 +16,7 @@ import type { PlaceViewer } from "$lib/widgets/shared/viewer";
 import { placeLabel } from "$lib/widgets/title";
 import { calendarInput } from "$lib/calendars/input";
 import { isCalendarType } from "$lib/calendars/types";
-import { isHPIType } from "$lib/widgets/hpi-types";
+import { HPI_RANKED_TYPE, isHPIType } from "$lib/widgets/hpi-types";
 import { entryMeta, widgetInputs, widgetPlaceKind } from "$lib/widgets/shared/input";
 import { overlayInputsFor, overlayLayers, pairsByKey } from "$lib/widgets/shared/overlays";
 import { getMetadata, getQueryClient } from "./index";
@@ -296,6 +296,10 @@ export async function downloadDataCsv(
 	options?: unknown
 ): Promise<CsvResult> {
 	// A Neighborhood profile's file is its own layout; its code stays out of the other chunks.
+	if (type === HPI_RANKED_TYPE) {
+		const { downloadRankedCsv } = await import("$lib/hpi/ranked-csv");
+		return downloadRankedCsv(config, save, options);
+	}
 	if (type !== undefined && isHPIType(type)) {
 		const { downloadProfileCsv } = await import("$lib/hpi/profile-csv");
 		return downloadProfileCsv(config, save);

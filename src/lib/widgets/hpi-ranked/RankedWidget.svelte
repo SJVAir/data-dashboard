@@ -10,7 +10,7 @@
 	import type { CatalogEntry } from "$lib/data/metadata";
 	import type { QueryState } from "$lib/data/types";
 	import type { WidgetInstance } from "$lib/documents/schema";
-	import { formatList, formatNumber } from "$lib/format";
+	import { formatNumber } from "$lib/format";
 	import {
 		defaultSort,
 		rankedColumns,
@@ -19,7 +19,13 @@
 		type RankedSort
 	} from "$lib/hpi/ranked";
 	import { m } from "$lib/paraglide/messages.js";
-	import { fromWhere } from "$lib/places/selection";
+	import {
+		areasInWords,
+		missingAreasNote,
+		rankedAreaNames,
+		rankedAreas,
+		rankedNotArea
+	} from "$lib/hpi/ranked-areas";
 	import { report } from "$lib/safety/report";
 	import { useApp } from "$lib/store/app.svelte";
 	import { HPI } from "../hpi-types";
@@ -49,23 +55,14 @@
 	const editable = $derived(!!app.current.session && !app.current.session.readOnly);
 	const viewer = getContext<PlaceViewer | undefined>(PLACE_VIEWER_KEY) ?? "owner";
 
-	type Area = { type: string; code: string };
-
 	/** The chosen areas (a Chart's `place` or `selection`); none is every Valley tract. */
-	const areas = $derived<Area[]>(
-		fromWhere(widget.data).flatMap((p) =>
-			p.kind === "region" ? [{ type: p.type, code: p.code }] : []
-		)
-	);
+	const areas = $derived(rankedAreas(widget.data));
 	const areasKey = $derived(JSON.stringify(areas));
 	/**
 	 * A school or point (which the Data Portal turns into its area): not an area, so it lists
 	 * nothing and says so, never every Valley tract.
 	 */
-	const notArea = $derived.by(() => {
-		const place = widget.data.place;
-		return place?.kind === "location" || place?.kind === "point" ? place : null;
-	});
+	const notArea = $derived(rankedNotArea(widget.data));
 	const notAreaKey = $derived(JSON.stringify(notArea));
 	/** The school's or point's name; `undefined` while resolving. */
 	let notAreaName = $state.raw<string | undefined>();
@@ -88,8 +85,6 @@
 	let listFailure = $state.raw<{ error: unknown } | null>(null);
 	const failure = $derived(baseFailure ?? listFailure);
 	let tries = $state(0);
-
-	const areaKey = (area: Area) => `${area.type}:${area.code}`;
 
 	$effect(() => {
 		void tries;
@@ -139,15 +134,8 @@
 		const abort = new AbortController();
 		const { signal } = abort;
 		names = undefined;
-		Promise.all(
-			list.map(async (area) => {
-				const found = await getResolvers()
-					.regions.resolve(area.type, area.code, signal)
-					.catch(() => null);
-				return [areaKey(area), found && found !== "unsupported" ? found.name : area.code] as const;
-			})
-		).then((pairs) => {
-			if (!signal.aborted) names = new Map(pairs);
+		rankedAreaNames(list, signal).then((found) => {
+			if (!signal.aborted) names = found;
 		});
 		return () => abort.abort();
 	});
@@ -178,7 +166,7 @@
 	const areasText = $derived.by(() => {
 		if (areas.length === 0) return m.hpi_ranked_valley();
 		if (!names) return null;
-		return formatList(areas.map((area) => names!.get(areaKey(area)) ?? area.code));
+		return areasInWords(areas, names);
 	});
 
 	$effect(() => {
@@ -212,14 +200,7 @@
 	const rows = $derived(listed ? rankedRows(listed.tracts, columns) : []);
 	const counts = $derived(rankedCounts(rows));
 	const edge = $derived(areas.some((area) => withinMode(area.type) === "overlaps"));
-	const missingText = $derived(
-		listed && listed.missing.length > 0
-			? m.hpi_ranked_missing({
-					areas: formatList(listed.missing.map((a) => names?.get(areaKey(a)) ?? a.code)),
-					count: listed.missing.length
-				})
-			: null
-	);
+	const missingText = $derived(listed ? missingAreasNote(listed.missing, names) : null);
 
 	/** The shared states: an error, loading, nothing to show. */
 	const shared = $derived.by<QueryState | null>(() => {

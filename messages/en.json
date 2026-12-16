@@ -355,6 +355,7 @@
 	"file_backup_stem": "sjvair-dashboards-backup",
 	"file_data_stem": "data",
 	"file_hpi_profile_stem": "neighborhood-profile",
+	"file_hpi_ranked_stem": "ranked-tracts",
 	"file_places": "{count} places",
 	"widget_download_csv": "Download data (CSV)",
 	"widget_change_place": "Change place",
@@ -1703,6 +1704,7 @@
 			}
 		}
 	],
+	"hpi_ranked_csv_least_healthy_only": "Only tracts in California's least healthy 25% are listed.",
 	"hpi_ranked_none": "No tracts match",
 	"hpi_ranked_none_least_healthy": "None of these tracts is in the least healthy 25%",
 	"outside_heat_today": "Heat today",

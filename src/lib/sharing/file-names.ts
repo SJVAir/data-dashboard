@@ -48,3 +48,9 @@ export function profileFileName(tractName: string): string {
 	const slug = dataSlug(tractName);
 	return `${m.file_hpi_profile_stem()}${slug ? `-${slug}` : ""}.csv`;
 }
+
+/** `ranked-tracts-<slug of the areas>.csv`: a ranking has no dates. */
+export function rankedFileName(areasLabel: string): string {
+	const slug = dataSlug(areasLabel);
+	return `${m.file_hpi_ranked_stem()}${slug ? `-${slug}` : ""}.csv`;
+}

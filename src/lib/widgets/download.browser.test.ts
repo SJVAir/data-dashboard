@@ -40,6 +40,12 @@ vi.mock("$lib/data/hpi-meta", () => ({
 	hpiTract: async () => tractFixture.data
 }));
 
+// Ranked tracts' list: the tract fixture, listed for any area.
+vi.mock("$lib/data/hpi-tracts", async (orig) => ({
+	...(await orig<object>()),
+	hpiTractsIn: async () => ({ tracts: [tractFixture.data], missing: [] })
+}));
+
 let requests: AdapterRequest[];
 
 beforeEach(async () => {
@@ -234,5 +240,42 @@ test("a profile's menu downloads its CSV through the platform", async () => {
 	expect(credit.startsWith("Data: ")).toBe(true);
 	expect(lines[0]).toBe(`"${credit.replaceAll('"', '""')}"`);
 	expect(lines).toContain("tract,tract_name,group,entry_type,field,value,unit,percentile");
+	expect(saved.contents).toContain(tract.tract);
+});
+
+test("Ranked tracts' menu downloads its CSV through the platform", async () => {
+	const meta = metaFixture.data as unknown as HPIMeta;
+	const tract = tractFixture.data as unknown as HPITract;
+	const catalog = [
+		...FIXTURE_CATALOG,
+		{
+			id: "hpi",
+			label: "Healthy Places Index",
+			geographies: [],
+			entryTypes: [{ id: "hpi-score", label: "Healthy Places Index score", units: "score" }]
+		}
+	] as unknown as typeof FIXTURE_CATALOG;
+	fake.metadata = fixtureMetadata({ catalog: async () => catalog });
+	const platform = await show([
+		{
+			id: "r1",
+			type: "hpi-ranked",
+			title: "Ranked",
+			rect: { x: 0, y: 0, w: 6, h: 10 },
+			data: { layers: [{ dataset: "hpi", entryType: "hpi-score" }] }
+		}
+	]);
+	await page.getByRole("button", { name: "Actions for Ranked" }).click();
+	await page.getByRole("menuitem", { name: m.widget_download_csv() }).click();
+	await expect.poll(() => platform.files.saved.length).toBe(1);
+	const saved = platform.files.saved[0];
+	expect(saved.type).toBe("text/csv");
+	expect(saved.name).toBe("ranked-tracts-san-joaquin-valley.csv");
+	const lines = saved.contents.split("\r\n");
+	const credit = m.hpi_profile_credit({ credit: meta.attribution.credit });
+	expect(lines[0]).toBe(`"${credit.replaceAll('"', '""')}"`);
+	expect(lines).toContain(
+		"tract,tract_name,least_healthy_25pct,hpi-score_value,hpi-score_unit,hpi-score_percentile"
+	);
 	expect(saved.contents).toContain(tract.tract);
 });
