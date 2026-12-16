@@ -8,22 +8,19 @@ import { canonicalJson } from "$lib/sharing/fingerprint";
 import type { DocumentSession } from "$lib/store/document-session.svelte";
 import { getWidgetType } from "$lib/widgets/registry";
 import { HPI_RANKED_TYPE } from "$lib/widgets/hpi-types";
-import { LIMITS } from "$lib/data/schema";
 import type { Draft } from "./draft.svelte";
+import { toRankedDraft } from "./hpi-types";
 
 /** The draft Edit data starts from: the widget's type, data, options and thresholds. */
 export function editDraft(widget: WidgetInstance): Draft {
 	const data = structuredClone(widget.data);
-	// A saved document can carry a repeated or field-less layer (a hand-edited or shared one):
-	// a Ranked tracts draft starts with one layer per field, as the Data Portal's own edits keep it.
+	// A saved document can carry a repeated, field-less or non-HPI layer (a hand-edited or shared
+	// one): a Ranked tracts draft starts with the layers `toRankedDraft` keeps (HPI fields, unique,
+	// at most 8, the overall score when none), as the Data Portal's own edits keep it.
 	if (widget.type === HPI_RANKED_TYPE) {
-		const seen = new Set<string>();
-		const layers = data.layers.filter((l) => {
-			if (!l.entryType || seen.has(l.entryType)) return false;
-			seen.add(l.entryType);
-			return true;
-		});
-		if (layers.length > 0) data.layers = layers.slice(0, LIMITS.LAYERS_MAX);
+		const { layers } = toRankedDraft({ type: widget.type, data, options: widget.options as never })
+			.draft.data;
+		data.layers = layers;
 	}
 	return {
 		type: widget.type,
