@@ -1,10 +1,10 @@
 # TODO / Current Status
 
-Last updated: 2026-12-15
+Last updated: 2026-12-16
 
 ## Start here
 
-**Now (2026-12-15):** the dashboard is live at sjvair.com `/workspace/` (since 2026-11-25), at
+**Now (2026-12-16):** the dashboard is live at sjvair.com `/workspace/` (since 2026-11-25), at
 **v1.1.0**. The Healthy Places Index (HPI) is being built on the branch `feature/hpi`
 (design `docs/superpowers/specs/2026-12-15-hpi-design.md`), which merges into `main` once, at the
 end, with the user's yes.
@@ -16,7 +16,14 @@ end, with the user's yes.
   the Data Portal, a school's or point's 2020 tract, the policy areas and their indicators, the CSV
   with HPI's attribution, "Open as Neighborhood profile" on the Map's tract card, and a shared
   point swapped for its tract; on `@sjvair/sdk` `5.3.0`.
-- **Next on the branch:** HPI spec 4 (Ranked tracts).
+- **HPI spec 4 is done** (2026-12-16): the Ranked tracts widget (`hpi-ranked`): an area's census
+  tracts (or every Valley tract) ranked by up to 8 HPI fields, sortable, with the least-healthy flag
+  and the "Least healthy 25% only" switch; `within_mode` `contained` for a county or tract,
+  `overlaps` (with the edge note) for other areas; fields chosen and ordered in the Data Portal;
+  tract names opening their profile; the profile's area note opening Ranked tracts; the CSV with
+  HPI's attribution and the notes that apply, following the options the tile shows.
+- **Next on the branch:** the HPI branch's final review, then its PR into `main` (the merge needs
+  the user's yes).
 
 - **v1.1.0** (2026-12-09, PR #82, tag only) added the welcome tour, a Data Portal tour, a viewer tour on
   live share links, Help → "How do I…", Add widget → Map through the Data Portal, and "Clear browser

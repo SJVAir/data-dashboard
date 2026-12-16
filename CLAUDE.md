@@ -262,8 +262,21 @@ Decided 2026-09-28.
   Portal's Show as conversions (`get-data/show-as.ts`), and `places/replace.ts` (what the
   change-place bar may move it to; `onlyTracts` keeps a profile off areas).
 - **`isHPIType`** (`src/lib/widgets/hpi-types.ts`) marks the timeless HPI widget types (the
-  Neighborhood profile; spec 4 adds Ranked tracts there, and to `onlyTracts` only if it shows one
-  tract). Their Data Portal conversions live in `src/lib/get-data/hpi-types.ts`.
+  Neighborhood profile and Ranked tracts); `onlyTracts` is the profile alone, and Ranked tracts is
+  in `areasOnly` (`places/replace.ts`). Their Data Portal conversions live in
+  `src/lib/get-data/hpi-types.ts`.
+- **Tile options helpers** (`src/lib/widgets/shared/tile-options.svelte.ts`): `isPreview(ctx)` is
+  true in the Data Portal's preview or with no context, where a widget offers nothing that acts on
+  a dashboard (hand-offs); read-only and share views keep them. `shownWidget(ctx, widget)` is the
+  widget with a viewer's held options over the saved ones: pass it to anything that reads options
+  for output (downloads), so a file matches the screen.
+- **The HPI hand-offs** (`openProfile`, `openRanked`) live in
+  `src/lib/widgets/shared/hpi-hand-off.ts`, light so no widget imports the Map's chunk for them.
+- **`routeMapHPI` also serves the tract list** (`hpi/3.0/`): `e2e/fixtures/hpi-tracts-page.json`
+  (six real tracts of the city of Fresno, one unscored, one with no score but a life expectancy, two
+  least healthy) for Fresno County or the city of Fresno (`r6phe`, `njyup`), none for other regions,
+  `least_healthy_25pct=true` filtering, four to a page so paging is read. Pass a
+  `URLSearchParams[]` as its second argument to see the requests (`region_id`, `within_mode`).
 - **Subagent briefs** carry the shared-stack rule word for word: "NEVER start, stop, restart,
   recreate or rebuild any shared container or image (sjvair db, redis, sjvaircom_*); if the stack
   is down, stop and report." Ask reviewers whether each new test would fail on wrong behaviour.

@@ -1231,6 +1231,7 @@ export async function routeMapLocations(context: BrowserContext): Promise<URLSea
 const HPI_META = /\/api\/2\.0\/hpi\/3\.0\/meta\/$/;
 const HPI_VALUES = /\/api\/2\.0\/hpi\/3\.0\/values\/$/;
 const HPI_TRACT = /\/api\/2\.0\/hpi\/3\.0\/(\d{11})\/$/;
+const HPI_LIST = /\/api\/2\.0\/hpi\/3\.0\/$/;
 const LOOKUP = /\/api\/2\.0\/regions\/places\/lookup\/$/;
 
 /**
@@ -1290,6 +1291,28 @@ export const HPI_TRACTS = [
 	{ id: "trct3", code: "06019000300", name: "Census Tract 3, Fresno County", lon: -119.5 }
 ];
 
+type HPIListTract = { tract: string; name: string; least_healthy_25pct: boolean | null };
+
+/**
+ * The tract list's records (`fixtures/hpi-tracts-page.json`: six of the local stack's tracts for
+ * `hpi/3.0/?region_id=<Fresno>&within_mode=overlaps`, in its order). 06019000100 is unscored (no
+ * figure at all), 06019000702 has no score but a life expectancy, 06019001409 and 06019001412
+ * aren't in the least healthy 25%, and the other two are; 06019000602 is `HPI_RECORD_TRACT`.
+ */
+export const HPI_LIST_TRACTS = JSON.parse(
+	readFileSync(FIXTURES + "hpi-tracts-page.json", "utf8")
+).data.map((t: HPIListTract) => ({ code: t.tract, name: t.name })) as {
+	code: string;
+	name: string;
+}[];
+
+/**
+ * The regions (server ids, `fixtures/api/2.0/regions.json`) whose tracts the list answers with
+ * the fixture page: Fresno County and the city of Fresno. Any other region has none.
+ */
+const HPI_LIST_REGIONS = ["r6phe", "njyup"];
+const HPI_LIST_PAGE_SIZE = 4;
+
 /** The scored tracts' percentiles and figures (the same for every field), by tract code. */
 const HPI_FIGURES: Record<string, { value: number; percentile: number }> = {
 	"06019000101": { value: 0.12, percentile: 0.1 },
@@ -1323,9 +1346,14 @@ function hpiValuesOf(field: string) {
  * `fixtures/hpi-tract.json`, also served as the first of `HPI_TRACTS` under its code and name; a
  * 404 for any other code); the tract point lookup (`LOOKUP_TRACTS`
  * for any point; other lookups go on to the fixture file); and the tract regions
- * (`regions/?type=tract&external_id=`). Returns the fields whose values were asked.
+ * (`regions/?type=tract&external_id=`); and the tract list (`hpi/3.0/`, see `HPI_LIST_TRACTS`),
+ * each request's query string pushed onto `lists` when given. Returns the fields whose values
+ * were asked.
  */
-export async function routeMapHPI(context: BrowserContext): Promise<string[]> {
+export async function routeMapHPI(
+	context: BrowserContext,
+	lists?: URLSearchParams[]
+): Promise<string[]> {
 	const entry = (await json<Catalog["data"]["datasets"][number]>(FIXTURES + "hpi-catalog.json"))!;
 	await context.route(
 		(url) => CATALOG.test(url.pathname),
@@ -1375,6 +1403,32 @@ export async function routeMapHPI(context: BrowserContext): Promise<string[]> {
 			const codes = url.searchParams.get("external_id")?.split(",") ?? [];
 			const data = codes.flatMap((code) => tractRegion(code) ?? []);
 			return route.fulfill({ json: { data } });
+		}
+	);
+	const page = (await json<{ data: HPIListTract[] }>(FIXTURES + "hpi-tracts-page.json"))!;
+	await context.route(
+		(url) => HPI_LIST.test(url.pathname),
+		(route) => {
+			const params = new URL(route.request().url()).searchParams;
+			lists?.push(params);
+			const region = params.get("region_id");
+			let data = region === null || HPI_LIST_REGIONS.includes(region) ? page.data : [];
+			if (params.get("least_healthy_25pct") === "true") {
+				data = data.filter((t) => t.least_healthy_25pct === true);
+			}
+			// Paged as the server pages (its envelope), a few to a page so every page is read.
+			const pages = Math.max(1, Math.ceil(data.length / HPI_LIST_PAGE_SIZE));
+			const at = Math.min(Math.max(1, Number(params.get("page") ?? "1") || 1), pages);
+			return route.fulfill({
+				json: {
+					page: at,
+					count: data.length,
+					pages,
+					has_next_page: at < pages,
+					has_previous_page: at > 1,
+					data: data.slice((at - 1) * HPI_LIST_PAGE_SIZE, at * HPI_LIST_PAGE_SIZE)
+				}
+			});
 		}
 	);
 	const fields: string[] = [];

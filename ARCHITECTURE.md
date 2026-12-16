@@ -346,9 +346,14 @@ now inside the dataset sections.
   Chart and Data table), then, on the Map, the one shared filter set below both while either is
   on. Types that show neither grey the whole section. Closed, it names what's chosen in both.
 - **Healthy Places Index section** (HPI spec 2, 2026-12-15). One of the Map's own sections, in
-  catalog order (other types grey it out, "Only for Neighborhood profile and Map"; Ranked tracts
-  joins in HPI spec 4). For the Neighborhood profile (HPI spec 3) it is the only section, with its
+  catalog order (other types grey it out, "Only for Neighborhood profile, Ranked tracts, and
+  Map"). For the Neighborhood profile (HPI spec 3) it is the only section, with its
   description and attribution and no switch, picker or outline (the profile shows every field).
+  For Ranked tracts (HPI spec 4) it is the only section too, with the fields as a list
+  (`HPIFieldList.svelte`, "Columns, in order"): each a row with Move up, Move down and Remove
+  (named for the field; Remove disabled on the last one), then "Add a field" (spec 2's grouped
+  picker, leaving out the chosen fields, hidden at 8). Each change is announced in a status
+  region and focus stays on a sensible control.
   On the Map: a switch, "Shade tracts by" (a grouped Select in meta's groups,
   with "None"; the chosen field's summary below it), the outline checkbox, and the credit and
   licence with the full notice in a toggletip. Turned on, it is the score with no outline; it
@@ -3016,6 +3021,7 @@ Decided 2026-09-23 (IDEA.md Open Question #8). All charts use uPlot. "SDK+" = ne
 | Data table                | Exact numbers for researchers; sortable, CSV export; the accessibility fallback for maps/charts                     |                              |
 | Notes                     | Markdown text for annotating shared dashboards (built in step 4 spec 6)                                             | No data source; see below    |
 | Neighborhood profile      | One census tract's California Healthy Places Index: overall rank, life expectancy, 8 policy areas, context          | HPI spec 3; see below        |
+| Ranked tracts             | An area's census tracts (or every Valley tract) ranked by up to 8 HPI fields; least-healthy flag and switch; CSV    | HPI spec 4; see below        |
 
 **Notes as built (step 4 spec 6, 2026-11-10).** Spec:
 `docs/superpowers/specs/2026-11-10-step-4-spec-6-notes-and-starter-design.md`. A Note is a
@@ -3037,7 +3043,7 @@ editing. Viewing is described in "Security baseline for untrusted content".
   analyzable, no thresholds or options, 4 × 10 by default, lazy. It stores one place and the place-less layer
   `{ dataset: "hpi" }`; no HPI text is stored. **The timeless HPI types** live in
   `src/lib/widgets/hpi-types.ts` (in the initial bundle, importing nothing): `isHPIType` (the
-  profile now; Ranked tracts joins in HPI spec 4) marks a type whose only data is HPI, and
+  profile and Ranked tracts) marks a type whose only data is HPI, and
   `onlyTracts` a type that shows one tract and never an area. The Data Portal's conversions to and
   from them are `src/lib/get-data/hpi-types.ts` (to: the first place and the HPI layer, with the
   usual "left out" notes; from: a Chart at that place, so the existing conversions run from there;
@@ -3067,9 +3073,10 @@ editing. Viewing is described in "Security baseline for untrusted content".
   resolves a point picked for a profile to its tract.
 - **The Map's tract card** has "Open as Neighborhood profile" (`src/lib/widgets/map/open-profile.ts`):
   like "Show in a chart", the Data Portal opens with a profile draft for `region:tract:<code>` in
-  history state, targeting the Map's dashboard unless it is read-only.
-- **The HPI CSV layout** (`src/lib/hpi/profile-csv.ts`; HPI spec 4's Ranked tracts CSV reuses
-  it): leading lines, each one quoted cell (the widget's "Data: {credit}" with meta's credit, the
+  history state, targeting the Map's dashboard unless it is read-only. Since HPI spec 4 the
+  hand-offs live in `src/lib/widgets/shared/hpi-hand-off.ts` (see "Ranked tracts" below).
+- **The HPI CSV layout** (`src/lib/hpi/profile-csv.ts`, its shared parts in
+  `src/lib/hpi/csv-shared.ts`; HPI spec 4's Ranked tracts CSV reuses them): leading lines, each one quoted cell (the widget's "Data: {credit}" with meta's credit, the
   citation with `{date}` filled with the download date, Pacific, each paragraph of the copyright,
   the licence, the url, any empty part left out; then, only when it applies, `not_scored` or
   `not_covered`), one blank line, then the header
@@ -3082,6 +3089,71 @@ editing. Viewing is described in "Security baseline for untrusted content".
   ids for labels. The number of leading lines varies with the copyright's paragraphs: a reader
   skips to the header row. The file is named by the tract (`profileFileName`), with no dates. The
   other data CSVs have no leading lines.
+
+**Ranked tracts as built (HPI spec 4, 2026-12-16).** Spec:
+`docs/superpowers/specs/2026-12-15-hpi-spec-4-ranked-tracts-design.md`.
+
+- **The type.** `hpi-ranked` (`src/lib/widgets/hpi-ranked/`): `time: "none"`, accepting the
+  `hpi` dataset and any number of areas (no `maxPlaces`; `areasOnly` in `places/replace.ts`, not
+  `onlyTracts`), `placePicker: true`, `downloadable: true`, not analyzable, no thresholds,
+  `optionsLabel` "Ranked tracts options", 8 × 8 by default (4 × 6 at least), lazy. It stores its
+  areas as a Chart does (`data.place` / `data.selection`; none is every Valley tract), one layer
+  `{ dataset: "hpi", entryType }` per field (1–8, unique; layer order is column order, and the
+  first field is the default sort), and `options: { leastHealthyOnly: true }` only when the switch
+  is on (`RankedOptionsSchema`, strict; `rankedOptions` reads anything invalid as off). No HPI text
+  is stored. A new widget starts with the overall score as its one field.
+- **Which tracts (the `within_mode` rule, the user, 2026-12-15).** `hpiTractsIn`
+  (`src/lib/data/hpi-tracts.ts`): for each area, its region id through the regions resolver, then
+  the list endpoint (`getHPITracts`, every page) with `within_mode=contained` for a `county` or
+  `tract` area (tracts nest in counties; a tract area lists that tract) and `overlaps` for every
+  other area type (city, ZIP, school district, …), which shows the note "Tracts on an area's edge
+  are included." No area is the list with no `region_id` (978 tracts locally). The lists are merged
+  by tract code; an area the resolver can't find is left out with a note naming it, and the widget
+  errors only when every area fails or a request fails. Memoised per (area set, switch) for the
+  page; one caller's abort rejects only that caller. A school or point place (the Data Portal and the
+  change-place bar never give it one) isn't an area: the widget says so with Change place, and never lists
+  every Valley tract (`rankedNotArea`, `src/lib/hpi/ranked-areas.ts`).
+- **The widget.** The areas in words as its heading and title ("Fresno", the Valley wording with
+  none), a count ("6 tracts · 2 least healthy"), the switch, then a real table
+  (`RankedTable.svelte`): a caption, column headers as sort buttons with `aria-sort`, one row per
+  tract (every row, no paging) with the tract's name as a row header, the ⚑ least-healthy mark with
+  meta's quartile words for screen readers, and each cell's percentile in meta's words over the
+  value. An unscored tract shows meta's `no_score_label` only in cells it has no value for. Sorting
+  (`src/lib/hpi/ranked.ts`) is by percentile, by value for a context field; rows with no value sort
+  last in either direction, ties by tract code. The sort is view state: never saved, kept across
+  reloads, back to the default when the columns change. The edge and missing-areas notes, then the
+  credit (`widgets/shared/HpiCredit.svelte`, shared with the profile).
+- **The switch** ("Least healthy 25% only", `LeastHealthySwitch.svelte`, a native checkbox with
+  `role="switch"`) is the server's `least_healthy_25pct=true` filter. It goes through
+  `TileOptionsContext` like the Map's toolbar: saved in edit mode, held for the visit in view mode
+  (read-only and share views), and into the draft's options in the Data Portal's preview (draft
+  mode).
+- **The shared HPI hand-off** (`src/lib/widgets/shared/hpi-hand-off.ts`, light, so no widget loads
+  the Map's chunk for it): `openProfile` (a tract name in the table; the Map's tract card) and
+  `openRanked` (the profile's area note, "Show as Ranked tracts"). Both open the Data Portal with
+  the draft in history state, targeting the widget's dashboard when it is editable, else `/data`
+  (with `skip` for a read-only dashboard). They are hidden in the Data Portal's preview or with no
+  tile-options context (`isPreview`); read-only and share views keep them. In the preview, the
+  profile's "Show as Ranked tracts" converts the draft instead, through the preview's optional
+  `showAs` on the draft `TileOptionsContext`.
+- **The Data Portal.** Show as lists "Ranked tracts". To it, a type's areas are kept (a school or
+  point becomes its area, as for a Chart; a starter's `default-place` reads as no area), its layers
+  become the overall score, and dates and the rest drop with the usual notes; a profile's tract
+  becomes its county (a tract code's first five digits: 06019000602 → `county:06019`), and when the
+  regions resolver can't find that county, no area (every Valley tract) with its own note
+  (`get-data/hpi-types.ts`: `toRankedDraft`, `countyToCheck`, `withoutCounty`). From it: the
+  profile keeps the first area and shows its area note; the Map turns HPI on shading the first
+  field.
+- **The CSV** (`src/lib/hpi/ranked-csv.ts`): the profile's attribution lines (`csv-shared.ts`),
+  then only the notes that apply (the switch, the edge, the areas not found), a blank line, the
+  header `tract,tract_name,least_healthy_25pct` then `<entry_type>_value`, `_unit` and
+  `_percentile` per field in column order, and one row per listed tract in the default sort (a
+  reader's own re-sorting doesn't change the file). Percent fields ×100 as the profile's file;
+  `least_healthy_25pct` empty when HPI doesn't score the tract. A school or point place downloads
+  nothing and fails like the widget. Named by the areas (or the Valley wording), no dates.
+  **Downloads follow the options the tile shows:** the frame menu passes `shownWidget(ctx, widget)`
+  (`widgets/shared/tile-options.svelte.ts`), so a viewer's switch held for the visit is in the
+  file, not the saved options.
 
 **The hour × weekday heatmap widget was dropped** (the user, 2026-11-09, step 4 spec 5: "just do
 the two calendars"; an average of every Tuesday at 3 pm didn't seem useful). Starter analysis #2

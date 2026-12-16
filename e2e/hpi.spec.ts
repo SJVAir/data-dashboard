@@ -120,14 +120,16 @@ test("a Map with HPI from the Data Portal shades by the chosen field and outline
 	await expect(page.getByRole("checkbox", { name: OUTLINE })).toBeChecked();
 });
 
-test("a Chart doesn't offer HPI: its section is greyed out, Only for Neighborhood profile and Map", async ({
+test("a Chart doesn't offer HPI: its section is greyed out, Only for the HPI types and Map", async ({
 	page
 }) => {
 	await page.goto("data");
 	await expect(page.getByRole("group", { name: "Chart of Fresno County" })).toBeVisible();
 	const trigger = page.getByRole("heading").getByRole("button", { name: SECTION });
 	await expect(trigger).toBeDisabled();
-	await expect(trigger).toHaveAccessibleDescription("Only for Neighborhood profile and Map");
+	await expect(trigger).toHaveAccessibleDescription(
+		"Only for Neighborhood profile, Ranked tracts, and Map"
+	);
 });
 
 // The Neighborhood profile (HPI spec 3).
@@ -398,5 +400,302 @@ test("the profile has no WCAG 2.2 AA violations", async ({ page }) => {
 			.locator("[data-profile-tract] header")
 			.getByRole("heading", { name: TRACT_NAME })
 	).toBeVisible();
+	await expectNoViolations(page);
+});
+
+// Ranked tracts (HPI spec 4). The tract list comes from `routeMapHPI`'s `hpi/3.0/` (six of the
+// local stack's tracts for the city of Fresno or Fresno County, `HPI_LIST_TRACTS`).
+
+const RANKED = "Ranked tracts";
+const CITY: Place = { kind: "region", type: "city", code: "0627000" };
+const COUNTY: Place = { kind: "region", type: "county", code: "06019" };
+const SCORE = "Healthy Places Index score";
+const LIFE = "Life expectancy at birth";
+const EDGE_NOTE = "Tracts on an area's edge are included.";
+const CREDIT =
+	"Data: California Healthy Places Index, Public Health Alliance of Southern California";
+/** The fixture tracts by the overall score's percentile, least healthy first; unscored last, by code. */
+const BY_SCORE = [
+	"06019000200",
+	HPI_RECORD_TRACT,
+	"06019001412",
+	"06019001409",
+	"06019000100",
+	"06019000702"
+];
+
+/** A dashboard document with one Ranked tracts widget at `place`, ranked by `fields`. */
+function rankedDoc(place: Place, fields = ["hpi-score"], options?: Record<string, unknown>) {
+	const doc = profileDoc(place);
+	doc.id = "shared-ranked-1";
+	Object.assign(doc.body.widgets[0], {
+		type: "hpi-ranked",
+		rect: { x: 0, y: 0, w: 8, h: 10 },
+		data: { place, layers: fields.map((entryType) => ({ dataset: "hpi", entryType })) },
+		...(options ? { options } : {})
+	});
+	return doc;
+}
+
+/** The Ranked tracts widget titled `title`: its frame. */
+function rankedOf(page: Page, title = "Fresno"): Locator {
+	return profileOf(page, title);
+}
+
+/** The tract codes of the table's rows, in order. */
+function rowCodes(scope: Locator): Promise<(string | null)[]> {
+	return scope
+		.locator("tr[data-ranked-tract]")
+		.evaluateAll((rows) => rows.map((row) => row.getAttribute("data-ranked-tract")));
+}
+
+test("Data Portal: Show as Ranked tracts at a city lists its tracts with the edge note", async ({
+	page,
+	context
+}) => {
+	const lists: URLSearchParams[] = [];
+	await routeMapHPI(context, lists);
+	await newBlankDashboard(page);
+	await page.getByRole("button", { name: "Add widget" }).click();
+	await page.getByRole("menuitem", { name: "Chart", exact: true }).click();
+	await expect(page.getByRole("heading", { level: 1, name: "Data Portal" })).toBeVisible();
+	await page.getByRole("radio", { name: RANKED }).click();
+	await expect(page.getByRole("radio", { name: RANKED })).toBeChecked();
+	// Timeless: no When.
+	await expect(page.getByRole("button", { name: /^Dates/ })).toHaveCount(0);
+
+	// The city of Fresno in place of the Chart's county.
+	await page.getByRole("button", { name: /^Change places?$/ }).click();
+	await placePicker(page).getByRole("combobox", { name: "Search for a place" }).fill("fre");
+	const results = placePicker(page).getByRole("listbox", { name: "Places found" });
+	await results.getByRole("option", { name: /^Fresno Fresno County City/ }).click();
+	const chosen = placePicker(page).getByRole("list", { name: "Chosen places" });
+	await chosen.getByRole("button", { name: /Fresno County/ }).click();
+	await placePicker(page).getByRole("button", { name: "Done" }).click();
+	await expect(placePicker(page)).toBeHidden();
+	await expect(page.getByTestId("where-summary")).toHaveText("Fresno");
+
+	const preview = page.getByTestId("get-data-preview");
+	await expect(preview.locator("tr[data-ranked-tract]")).toHaveCount(6);
+	await expect(preview.getByText(EDGE_NOTE, { exact: true })).toBeVisible();
+	// In the preview, tract names are plain text (they don't open profiles).
+	await expect(preview.locator("tr[data-ranked-tract] th button")).toHaveCount(0);
+
+	await addToButton(page).click();
+	await expect(page).toHaveURL(DASHBOARD_URL);
+	await expect(widgetTitles(page)).toHaveText(["Fresno"]);
+	await expectSaved(page);
+	const ranked = rankedOf(page);
+	// The table: a caption, the tract and the overall score as columns, every tract (both pages).
+	const table = ranked.getByRole("table", { name: "Census tracts in Fresno" });
+	await expect(table.getByRole("columnheader")).toHaveText(["Tract", SCORE]);
+	await expect(ranked.getByText("6 tracts · 2 least healthy", { exact: true })).toBeVisible();
+	// Least healthy first; the unscored last, saying so.
+	await expect.poll(() => rowCodes(table)).toEqual(BY_SCORE);
+	await expect(
+		table.locator('tr[data-ranked-tract="06019000100"] td').getByText("No HPI score")
+	).toBeVisible();
+	// The ⚑ carries words for screen readers (meta's quartile wording).
+	await expect(
+		table.getByRole("rowheader", {
+			name: `Census Tract 2, Fresno County Least healthy 25% of California tracts`
+		})
+	).toBeVisible();
+	await expect(
+		table.getByRole("rowheader", { name: "Census Tract 14.09, Fresno County" })
+	).toBeVisible();
+	await expect(ranked.getByText(EDGE_NOTE, { exact: true })).toBeVisible();
+	await expect(ranked.getByText(CREDIT)).toBeVisible();
+	// Asked of the city with `overlaps`, every page read.
+	const city = lists.filter((l) => l.get("region_id") === "njyup");
+	expect(city.length).toBeGreaterThan(0);
+	expect(city.every((l) => l.get("within_mode") === "overlaps")).toBe(true);
+	expect(city.some((l) => l.get("page") === "2")).toBe(true);
+});
+
+test("sorting Ranked tracts by a column by keyboard", async ({ page }) => {
+	await openDoc(page, rankedDoc(CITY, ["hpi-score", "hpi-life-expectancy"]));
+	await expect(widgetTitles(page)).toHaveText(["Fresno"]);
+	const table = rankedOf(page).getByRole("table", { name: "Census tracts in Fresno" });
+	await expect(table.locator("tr[data-ranked-tract]")).toHaveCount(6);
+	const score = table.getByRole("columnheader", { name: SCORE });
+	const life = table.getByRole("columnheader", { name: LIFE });
+	// The first field sorts by default, ascending (least healthy first).
+	await expect(score).toHaveAttribute("aria-sort", "ascending");
+	await expect(life).not.toHaveAttribute("aria-sort");
+	await expect.poll(() => rowCodes(table)).toEqual(BY_SCORE);
+
+	// Life expectancy, a context field, by value: shortest first; the tract with none last.
+	await life.getByRole("button").focus();
+	await page.keyboard.press("Enter");
+	await expect(life).toHaveAttribute("aria-sort", "ascending");
+	await expect(score).not.toHaveAttribute("aria-sort");
+	await expect
+		.poll(() => rowCodes(table))
+		.toEqual([
+			HPI_RECORD_TRACT,
+			"06019000200",
+			"06019000702",
+			"06019001409",
+			"06019001412",
+			"06019000100"
+		]);
+	// Again: longest first, the tract with none still last.
+	await page.keyboard.press("Space");
+	await expect(life).toHaveAttribute("aria-sort", "descending");
+	await expect.poll(async () => (await rowCodes(table)).at(-1)).toBe("06019000100");
+	await expect.poll(async () => (await rowCodes(table))[0]).toBe("06019001412");
+});
+
+test("the Ranked tracts switch narrows to the least healthy and is saved", async ({
+	page,
+	context
+}) => {
+	const lists: URLSearchParams[] = [];
+	await routeMapHPI(context, lists);
+	await openDoc(page, rankedDoc(CITY));
+	const ranked = rankedOf(page);
+	const table = ranked.getByRole("table", { name: "Census tracts in Fresno" });
+	await expect(table.locator("tr[data-ranked-tract]")).toHaveCount(6);
+	const only = ranked.getByRole("switch", { name: "Least healthy 25% only" });
+	await expect(only).not.toBeChecked();
+
+	await only.check();
+	await expect(only).toBeChecked();
+	await expect.poll(() => rowCodes(table)).toEqual(["06019000200", HPI_RECORD_TRACT]);
+	await expect(ranked.getByText("2 tracts · 2 least healthy", { exact: true })).toBeVisible();
+	expect(lists.some((l) => l.get("least_healthy_25pct") === "true")).toBe(true);
+	await expectSaved(page);
+
+	// Saved: a reload keeps it on.
+	await page.reload();
+	await expect(widgetTitles(page)).toHaveText(["Fresno"]);
+	await expect(
+		rankedOf(page).getByRole("switch", { name: "Least healthy 25% only" })
+	).toBeChecked();
+	await expect(rankedOf(page).locator("tr[data-ranked-tract]")).toHaveCount(2);
+});
+
+test("a Ranked tracts tract name opens its profile in the Data Portal", async ({ page }) => {
+	await openDoc(page, rankedDoc(CITY));
+	const ranked = rankedOf(page);
+	await expect(ranked.locator("tr[data-ranked-tract]")).toHaveCount(6);
+	await ranked.getByRole("button", { name: new RegExp(`^${TRACT_NAME}`) }).click();
+
+	await expect(page.getByRole("heading", { level: 1, name: "Data Portal" })).toBeVisible();
+	await expect(page.getByRole("radio", { name: PROFILE })).toBeChecked();
+	await expect(page.getByTestId("where-summary")).toHaveText(new RegExp(HPI_RECORD_TRACT));
+	await expect(
+		page
+			.getByTestId("get-data-preview")
+			.locator(`[data-profile-tract="${HPI_RECORD_TRACT}"] header`)
+			.getByRole("heading", { name: TRACT_NAME })
+	).toBeVisible();
+});
+
+test("adding, moving and removing Ranked tracts fields in the Data Portal", async ({ page }) => {
+	await openDoc(page, rankedDoc(CITY));
+	await expect(rankedOf(page).locator("tr[data-ranked-tract]")).toHaveCount(6);
+	await widgetMenuItem(page, "Fresno", "Open in Data Portal");
+	await expect(page.getByRole("heading", { level: 1, name: "Data Portal" })).toBeVisible();
+	await openSection(page, SECTION);
+	const list = page.getByRole("list", { name: "Columns, in order" });
+	await expect(list.getByRole("listitem")).toHaveText([SCORE]);
+	// One field: it can't be removed or moved.
+	await expect(list.getByRole("button", { name: `Remove ${SCORE}` })).toBeDisabled();
+
+	// Add life expectancy, then PM2.5.
+	for (const field of [LIFE, PM25]) {
+		await page.getByRole("button", { name: /^Add a field/ }).click();
+		await page.getByRole("listbox").getByRole("option", { name: field, exact: true }).click();
+		await expect(
+			page.getByRole("status").filter({ hasText: `${field} added as column` })
+		).toBeAttached();
+	}
+	await expect(list.getByRole("listitem")).toHaveText([SCORE, LIFE, PM25]);
+
+	// Move PM2.5 up, by keyboard: announced, and focus stays on its Move up.
+	const up = list.getByRole("button", { name: `Move ${PM25} up` });
+	await up.focus();
+	await page.keyboard.press("Enter");
+	await expect(list.getByRole("listitem")).toHaveText([SCORE, PM25, LIFE]);
+	await expect(
+		page.getByRole("status").filter({ hasText: `${PM25} moved to position 2 of 3` })
+	).toBeAttached();
+	await expect(up).toBeFocused();
+
+	// Remove the score.
+	await list.getByRole("button", { name: `Remove ${SCORE}` }).click();
+	await expect(list.getByRole("listitem")).toHaveText([PM25, LIFE]);
+	await expect(page.getByRole("status").filter({ hasText: `${SCORE} removed` })).toBeAttached();
+
+	// The preview follows the columns, and so does the saved widget.
+	const preview = page.getByTestId("get-data-preview");
+	await expect(preview.getByRole("columnheader")).toHaveText(["Tract", PM25, LIFE]);
+	await page.getByRole("button", { name: "Save changes" }).click();
+	await expect(page).toHaveURL(DASHBOARD_URL);
+	await expectSaved(page);
+	await expect(rankedOf(page).getByRole("columnheader")).toHaveText(["Tract", PM25, LIFE]);
+});
+
+test("Ranked tracts' Download data (CSV) starts with HPI's attribution and the switch note", async ({
+	page
+}) => {
+	await openDoc(page, rankedDoc(CITY, ["hpi-score"], { leastHealthyOnly: true }));
+	await expect(rankedOf(page).locator("tr[data-ranked-tract]")).toHaveCount(2);
+	const download = page.waitForEvent("download");
+	await widgetMenuItem(page, "Fresno", "Download data (CSV)");
+	const file = await download;
+	const path = test.info().outputPath("ranked.csv");
+	await file.saveAs(path);
+	const lines = (await readFile(path, "utf8")).split(/\r?\n/);
+	expect(lines[0]).toBe(`"${CREDIT}"`);
+	expect(lines[1]).toMatch(/^"Bodenreider C, .* Accessed [^{}]+\. https:/);
+	const header = lines.indexOf(
+		"tract,tract_name,least_healthy_25pct,hpi-score_value,hpi-score_unit,hpi-score_percentile"
+	);
+	// After the attribution, the notes that apply (the switch, then the city's edge) and a blank line.
+	expect(lines[header - 1]).toBe("");
+	expect(lines.slice(header - 3, header - 1)).toEqual([
+		`"Only tracts in California's least healthy 25% are listed."`,
+		`"${EDGE_NOTE}"`
+	]);
+	// The two tracts the widget shows, in its order.
+	expect(lines[header + 1]).toMatch(/^06019000200,"Census Tract 2, Fresno County",true,/);
+	expect(lines[header + 2]).toMatch(new RegExp(`^${HPI_RECORD_TRACT},"${TRACT_NAME}",true,`));
+	expect(lines[header + 3]).toBe("");
+});
+
+test("the profile's area note opens Ranked tracts of the area", async ({ page, context }) => {
+	const lists: URLSearchParams[] = [];
+	await routeMapHPI(context, lists);
+	await openDoc(page, profileDoc(COUNTY));
+	const profile = profileOf(page, PROFILE);
+	await profile.getByRole("button", { name: "Show as Ranked tracts" }).click();
+
+	await expect(page.getByRole("heading", { level: 1, name: "Data Portal" })).toBeVisible();
+	await expect(page.getByRole("radio", { name: RANKED })).toBeChecked();
+	await expect(page.getByTestId("where-summary")).toHaveText("Fresno County");
+	const preview = page.getByTestId("get-data-preview");
+	await expect(preview.locator("tr[data-ranked-tract]")).toHaveCount(6);
+	// A county holds its own tracts: no edge note, asked with `contained`.
+	await expect(preview.getByText(EDGE_NOTE)).toHaveCount(0);
+	const county = lists.filter((l) => l.get("region_id") === "r6phe");
+	expect(county.length).toBeGreaterThan(0);
+	expect(county.every((l) => l.get("within_mode") === "contained")).toBe(true);
+});
+
+test("Ranked tracts has no WCAG 2.2 AA violations", async ({ page }) => {
+	await openDoc(page, rankedDoc(CITY, ["hpi-score", "hpi-life-expectancy"]));
+	await expect(rankedOf(page).locator("tr[data-ranked-tract]")).toHaveCount(6);
+	await expectNoViolations(page);
+	// And in the Data Portal, the HPI section open (its Selects closed: DEFERRED, bits-ui's open trigger).
+	await widgetMenuItem(page, "Fresno", "Open in Data Portal");
+	await expect(page.getByRole("heading", { level: 1, name: "Data Portal" })).toBeVisible();
+	await openSection(page, SECTION);
+	await expect(page.getByRole("list", { name: "Columns, in order" })).toBeVisible();
+	await expect(page.getByTestId("get-data-preview").locator("tr[data-ranked-tract]")).toHaveCount(
+		6
+	);
 	await expectNoViolations(page);
 });
