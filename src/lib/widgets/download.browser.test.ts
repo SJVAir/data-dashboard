@@ -43,7 +43,12 @@ vi.mock("$lib/data/hpi-meta", () => ({
 // Ranked tracts' list: the tract fixture, listed for any area.
 vi.mock("$lib/data/hpi-tracts", async (orig) => ({
 	...(await orig<object>()),
-	hpiTractsIn: async () => ({ tracts: [tractFixture.data], missing: [] })
+	hpiTractsIn: async (_areas: unknown, leastHealthyOnly: boolean) => ({
+		tracts: leastHealthyOnly
+			? [tractFixture.data]
+			: [tractFixture.data, { ...tractFixture.data, tract: "06019009999" }],
+		missing: []
+	})
 }));
 
 let requests: AdapterRequest[];
@@ -243,9 +248,7 @@ test("a profile's menu downloads its CSV through the platform", async () => {
 	expect(saved.contents).toContain(tract.tract);
 });
 
-test("Ranked tracts' menu downloads its CSV through the platform", async () => {
-	const meta = metaFixture.data as unknown as HPIMeta;
-	const tract = tractFixture.data as unknown as HPITract;
+function withHpiCatalog() {
 	const catalog = [
 		...FIXTURE_CATALOG,
 		{
@@ -256,15 +259,21 @@ test("Ranked tracts' menu downloads its CSV through the platform", async () => {
 		}
 	] as unknown as typeof FIXTURE_CATALOG;
 	fake.metadata = fixtureMetadata({ catalog: async () => catalog });
-	const platform = await show([
-		{
-			id: "r1",
-			type: "hpi-ranked",
-			title: "Ranked",
-			rect: { x: 0, y: 0, w: 6, h: 10 },
-			data: { layers: [{ dataset: "hpi", entryType: "hpi-score" }] }
-		}
-	]);
+}
+
+const RANKED: WidgetInstance = {
+	id: "r1",
+	type: "hpi-ranked",
+	title: "Ranked",
+	rect: { x: 0, y: 0, w: 6, h: 10 },
+	data: { layers: [{ dataset: "hpi", entryType: "hpi-score" }] }
+};
+
+test("Ranked tracts' menu downloads its CSV through the platform", async () => {
+	const meta = metaFixture.data as unknown as HPIMeta;
+	const tract = tractFixture.data as unknown as HPITract;
+	withHpiCatalog();
+	const platform = await show([RANKED]);
 	await page.getByRole("button", { name: "Actions for Ranked" }).click();
 	await page.getByRole("menuitem", { name: m.widget_download_csv() }).click();
 	await expect.poll(() => platform.files.saved.length).toBe(1);
@@ -278,4 +287,17 @@ test("Ranked tracts' menu downloads its CSV through the platform", async () => {
 		"tract,tract_name,least_healthy_25pct,hpi-score_value,hpi-score_unit,hpi-score_percentile"
 	);
 	expect(saved.contents).toContain(tract.tract);
+});
+
+test("a read-only view's held switch is what the menu downloads", async () => {
+	withHpiCatalog();
+	const platform = await show([RANKED]);
+	await page.getByRole("switch", { name: m.hpi_ranked_least_healthy_only() }).click();
+	await page.getByRole("button", { name: "Actions for Ranked" }).click();
+	await page.getByRole("menuitem", { name: m.widget_download_csv() }).click();
+	await expect.poll(() => platform.files.saved.length).toBe(1);
+	const saved = platform.files.saved[0];
+	expect(saved.contents).toContain(m.hpi_ranked_csv_least_healthy_only());
+	expect(saved.contents).toContain((tractFixture.data as HPITract).tract);
+	expect(saved.contents).not.toContain("06019009999");
 });

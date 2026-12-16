@@ -128,6 +128,19 @@ export function tileOptions(
 }
 
 /**
+ * The widget as the tile shows it: its options as `tileOptions` reads them (a viewer's held keys
+ * over the saved ones). What a menu action that reads options (Download) must be given, so a
+ * file matches the screen. The same widget when nothing is held.
+ */
+export function shownWidget(
+	ctx: TileOptionsContext | undefined,
+	widget: WidgetInstance
+): WidgetInstance {
+	const options = tileOptions(ctx, widget);
+	return options === widget.options ? widget : { ...widget, options };
+}
+
+/**
  * The tile's options changed to `next` (all of them; `changedKeys` names the ones that changed).
  * Edit: one undoable change (nothing when equal, or when the widget isn't in the current
  * editable dashboard; with `amend`, stored without an undo step of its own, so a run of steps

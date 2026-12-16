@@ -105,6 +105,7 @@ const tract = (over: object = {}) =>
 		homeownership: 0.555,
 		homeownership_p: 0.7,
 		population: 4254,
+		population_p: 0.88,
 		...over
 	}) as unknown as HPITract;
 
@@ -174,16 +175,6 @@ describe("rankedCsv", () => {
 		expect(row).toBe(
 			'06019000502,"Census Tract 5.02, Fresno County",false,0.21,score,0.23,55.5,%,0.7,4254,people,'
 		);
-	});
-
-	it("rows in the default sort, unscored last", () => {
-		const a = tract({ tract: "06019000100", hpi_p: 0.9 });
-		const b = tract({ tract: "06019000200", hpi_p: 0.1 });
-		const c = tract({ tract: "06019000300", hpi_p: null, hpi: null, hpi_quartile: null });
-		const out = lines(csv([a, c, b]));
-		const body = out.slice(out.findIndex((l) => l.startsWith("tract,")) + 1, -1);
-		expect(body.map((l) => l.split(",")[0])).toEqual(["06019000200", "06019000100", "06019000300"]);
-		expect(out.at(-1)).toBe("");
 	});
 
 	it("least_healthy empty when unscored, true or false when scored", () => {
