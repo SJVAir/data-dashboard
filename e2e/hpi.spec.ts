@@ -1,6 +1,7 @@
 /**
  * The Healthy Places Index end to end. On a Map (HPI spec 2): the Data Portal's HPI section turns
  * it on with a field and the outline, and the Map shades the tracts and lists both in its legend.
+ * The Map draws only its Where's tracts (the spec amendment of 2026-12-16).
  * The Neighborhood profile (HPI spec 3): Show as in the Data Portal, a school's tract, the area
  * note, the policy areas' indicators, the CSV with HPI's attribution, the Map's tract card, and a
  * shared "your location" swapped for its tract.
@@ -401,6 +402,45 @@ test("the profile has no WCAG 2.2 AA violations", async ({ page }) => {
 			.getByRole("heading", { name: TRACT_NAME })
 	).toBeVisible();
 	await expectNoViolations(page);
+});
+
+test("a Map's HPI shades only the tracts of its Where (the city of Fresno)", async ({
+	page,
+	context
+}) => {
+	const lists: URLSearchParams[] = [];
+	await routeMapHPI(context, lists);
+	const doc = profileDoc({ kind: "region", type: "city", code: "0627000" });
+	Object.assign(doc.body.widgets[0], {
+		type: "map",
+		rect: { x: 0, y: 0, w: 8, h: 10 },
+		data: {
+			place: { kind: "region", type: "city", code: "0627000" },
+			layers: [{ dataset: "air-quality", entryType: "pm25", monitorTypes: [] }, { dataset: "hpi" }]
+		},
+		options: { hpiField: "hpi-pm25" }
+	});
+	await openDoc(page, doc);
+	const title = "PM2.5 map · Fresno";
+	await expect(widgetTitles(page)).toHaveText([title]);
+	test.skip(!(await hasWebGL(page)), "no WebGL: the map draws no tracts");
+
+	const map = page.getByRole("region", { name: title, exact: true });
+	// The city's tracts (the list's, all three of the Map's fixture tracts), each counted.
+	await expect(
+		map.getByText(
+			`${PM25}: 1 Healthier than 0–20% of California tracts, ` +
+				"1 Healthier than 60–80% of California tracts, 1 No HPI score",
+			{ exact: true }
+		)
+	).toBeVisible();
+	// Looked up as Ranked tracts looks a city up: its server id, tracts overlapping it.
+	const city = lists.filter((l) => l.get("region_id") === "njyup");
+	expect(city.length).toBeGreaterThan(0);
+	expect(city.every((l) => l.get("within_mode") === "overlaps")).toBe(true);
+	expect(city.every((l) => !l.has("least_healthy_25pct"))).toBe(true);
+	// Never every Valley tract.
+	expect(lists.filter((l) => !l.has("region_id"))).toEqual([]);
 });
 
 // Ranked tracts (HPI spec 4). The tract list comes from `routeMapHPI`'s `hpi/3.0/` (six of the

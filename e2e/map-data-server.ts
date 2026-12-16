@@ -1281,14 +1281,17 @@ function tractRegion(code: string) {
 }
 
 /**
- * The HPI fixture tracts (made-up squares inside Fresno County's fixture outline, real-looking
- * codes): the first is in the least healthy 25%, the second isn't, and the third is unscored (too
+ * The Map's HPI tracts: three of the tract list's (`HPI_LIST_TRACTS`, codes and names as there),
+ * so a Map at Fresno County or the city of Fresno (whose HPI draws only the Where's tracts) shades
+ * all three, the same tracts Ranked tracts lists. Their shapes are made-up squares inside Fresno
+ * County's fixture outline. The first is in the least healthy 25% (and is `HPI_RECORD_TRACT`, so
+ * its card's hand-off reaches the full record), the second isn't, and the third is unscored (too
  * few residents), so it has no figure in any field.
  */
 export const HPI_TRACTS = [
-	{ id: "trct1", code: "06019000101", name: "Census Tract 1.01, Fresno County", lon: -119.9 },
-	{ id: "trct2", code: "06019000200", name: "Census Tract 2, Fresno County", lon: -119.7 },
-	{ id: "trct3", code: "06019000300", name: "Census Tract 3, Fresno County", lon: -119.5 }
+	{ id: "trct1", code: "06019000602", name: "Census Tract 6.02, Fresno County", lon: -119.9 },
+	{ id: "trct2", code: "06019001409", name: "Census Tract 14.09, Fresno County", lon: -119.7 },
+	{ id: "trct3", code: "06019000100", name: "Census Tract 1, Fresno County", lon: -119.5 }
 ];
 
 type HPIListTract = { tract: string; name: string; least_healthy_25pct: boolean | null };
@@ -1315,8 +1318,8 @@ const HPI_LIST_PAGE_SIZE = 4;
 
 /** The scored tracts' percentiles and figures (the same for every field), by tract code. */
 const HPI_FIGURES: Record<string, { value: number; percentile: number }> = {
-	"06019000101": { value: 0.12, percentile: 0.1 },
-	"06019000200": { value: 0.81, percentile: 0.7 }
+	"06019000602": { value: 0.12, percentile: 0.1 },
+	"06019001409": { value: 0.81, percentile: 0.7 }
 };
 
 /** One field's values for the fixture tracts, as `hpi/3.0/values/?field=` answers. */
@@ -1385,8 +1388,7 @@ export async function routeHPIData(
  * `hpi/3.0/meta/` (`fixtures/hpi-meta.json`, the SDK's `5.2.0` fixture, the real response);
  * `hpi/3.0/values/?field=` for `HPI_TRACTS`; the tracts' shapes (`regions/geojson/?type=tract`,
  * no `external_id`); one tract's record (`hpi/3.0/<code>/`: `HPI_RECORD_TRACT`'s from
- * `fixtures/hpi-tract.json`, also served as the first of `HPI_TRACTS` under its code and name; a
- * 404 for any other code); the tract point lookup (`LOOKUP_TRACTS`
+ * `fixtures/hpi-tract.json`, the first of `HPI_TRACTS`; a 404 for any other code); the tract point lookup (`LOOKUP_TRACTS`
  * for any point; other lookups go on to the fixture file); and the tract regions
  * (`regions/?type=tract&external_id=`); and the tract list (`hpi/3.0/`, see `HPI_LIST_TRACTS`),
  * each request's query string pushed onto `lists` when given. Returns the fields whose values
@@ -1411,15 +1413,9 @@ export async function routeMapHPI(
 		(url) => HPI_TRACT.test(url.pathname),
 		(route) => {
 			const [, code] = HPI_TRACT.exec(new URL(route.request().url()).pathname)!;
+			// The first Map tract's too, so the Map card's hand-off reaches a profile.
 			if (code === HPI_RECORD_TRACT) {
 				return route.fulfill({ contentType: "application/json", body: record });
-			}
-			// The first Map tract has the same record, under its own code and name, so the Map
-			// card's hand-off reaches a profile.
-			const [first] = HPI_TRACTS;
-			if (code === first.code) {
-				const { data } = JSON.parse(record);
-				return route.fulfill({ json: { data: { ...data, tract: first.code, name: first.name } } });
 			}
 			return route.fulfill({ status: 404, json: { error: "Not found" } });
 		}
