@@ -2,6 +2,7 @@ import { flushSync } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { encodeRef } from "@sjvair/map-sdk/data";
 import type { HPIMeta, HPITractValue, HPIValues, RegionFeature } from "@sjvair/sdk";
+import type { WidgetDataConfig } from "$lib/data/schema";
 import { HPIBlock, type HPIBlockInput, type HPIDeps } from "./hpi-block.svelte";
 
 const square = (x: number) => ({
@@ -88,14 +89,28 @@ const VALUES: Record<string, HPIValues> = {
 	}
 };
 
-function deps(overrides: Partial<HPIDeps> = {}): HPIDeps & { values: ReturnType<typeof vi.fn> } {
+/** A Map's data at county `code` (its Where), with the HPI layer. */
+const at = (code: string) =>
+	({
+		layers: [{ dataset: "hpi" }],
+		place: { kind: "region", type: "county", code }
+	}) as WidgetDataConfig;
+/** The Where's tracts, by county: "all" has every tract. */
+const IN_COUNTY: Record<string, string[]> = { all: CODES, ac: ["A", "C"], bcd: ["B", "C", "D"] };
+const countyOf = (data: WidgetDataConfig) => (data.place?.kind === "region" ? data.place.code : "");
+
+type Spy = ReturnType<typeof vi.fn>;
+function deps(
+	overrides: Partial<HPIDeps> = {}
+): HPIDeps & { values: Spy; shapes: Spy; codes: Spy } {
 	return {
 		meta: vi.fn(async () => META),
 		values: vi.fn(async (field: string) => VALUES[field]),
 		shapes: vi.fn(async () => SHAPES),
 		names: vi.fn(async () => (r: { type: string; name: string }) => `Tract ${r.name}`),
+		codes: vi.fn(async (data: WidgetDataConfig) => new Set(IN_COUNTY[countyOf(data)] ?? [])),
 		...overrides
-	} as HPIDeps & { values: ReturnType<typeof vi.fn> };
+	} as HPIDeps & { values: Spy; shapes: Spy; codes: Spy };
 }
 
 let blocks: HPIBlock[] = [];
@@ -104,8 +119,12 @@ afterEach(() => {
 	blocks = [];
 });
 
-function make(initial: HPIBlockInput, d: HPIDeps = deps()) {
-	const input = $state(initial);
+type Given = Omit<HPIBlockInput, "where" | "whereKey"> & { county?: string };
+
+/** A block over `given`, at county "all" (every tract) unless it names another. */
+function make(given: Given, d: HPIDeps = deps()) {
+	const { county = "all", ...rest } = given;
+	const input = $state<HPIBlockInput>({ ...rest, where: at(county), whereKey: county });
 	const block = new HPIBlock(() => input, d);
 	blocks.push(block);
 	return { block, input };
@@ -258,5 +277,138 @@ describe("HPIBlock", () => {
 		});
 		expect(block.tract("C")).toMatchObject({ name: "Tract C", scored: false, covered: false });
 		expect(block.tract("Z")).toBeUndefined();
+	});
+	describe("follows Where", () => {
+		/** Moves the block's Where to county `code`. */
+		const move = (input: HPIBlockInput, code: string) => {
+			input.where = at(code);
+			input.whereKey = code;
+		};
+		const outlined = (block: HPIBlock) =>
+			(block.outline?.features?.features ?? []).map((f) => f.properties.code);
+
+		it("shades and outlines only the Where's tracts", async () => {
+			const d = deps();
+			const { block, input } = make(
+				{ on: true, field: "hpi-pm25", outline: true, county: "ac" },
+				d
+			);
+			await settle();
+			expect(block.state).toBe("ready");
+			expect([...byCode(block).keys()]).toEqual(["A", "C"]);
+			expect(outlined(block)).toEqual(["A"]);
+			expect(d.codes).toHaveBeenCalledWith(at("ac"), expect.any(AbortSignal));
+			// A, the least healthy, isn't in this Where: nothing is outlined.
+			move(input, "bcd");
+			await settle();
+			expect([...byCode(block).keys()]).toEqual(["B", "C", "D"]);
+			expect(outlined(block)).toEqual([]);
+		});
+
+		it("a change of Where filters again without loading the values or shapes again", async () => {
+			const d = deps();
+			const { block, input } = make(
+				{ on: true, field: "hpi-pm25", outline: false, county: "ac" },
+				d
+			);
+			await settle();
+			const values = d.values.mock.calls.length;
+			move(input, "bcd");
+			await settle();
+			expect([...byCode(block).keys()]).toEqual(["B", "C", "D"]);
+			expect(d.values).toHaveBeenCalledTimes(values);
+			expect(d.shapes).toHaveBeenCalledTimes(1);
+			expect(d.codes).toHaveBeenCalledTimes(2);
+		});
+
+		it("draws nothing with no tracts in the Where", async () => {
+			const { block } = make({ on: true, field: "hpi-pm25", outline: true, county: "none" });
+			await settle();
+			expect(block.state).toBe("ready");
+			expect(block.shading?.features?.features).toEqual([]);
+			expect(block.outline?.features?.features).toEqual([]);
+		});
+
+		it("an unavailable Where draws nothing and isn't an error", async () => {
+			const d = deps({ codes: vi.fn(async () => ({ unavailable: "point-outside" as const })) });
+			const { block } = make({ on: true, field: "hpi-pm25", outline: true }, d);
+			await settle();
+			expect(block.state).toBe("ready");
+			expect(block.shading?.status).toEqual({ state: "ready" });
+			expect(block.shading?.features?.features).toEqual([]);
+			expect(block.outline?.features?.features).toEqual([]);
+		});
+
+		it("loads while the Where's tracts load", async () => {
+			let release: (codes: Set<string>) => void = () => {};
+			const d = deps({
+				codes: vi.fn(() => new Promise<Set<string>>((resolve) => (release = resolve)))
+			});
+			const { block } = make({ on: true, field: "hpi-pm25", outline: true }, d);
+			await settle();
+			expect(block.state).toBe("loading");
+			expect(block.shading?.status).toEqual({ state: "loading" });
+			expect(block.outline?.status).toEqual({ state: "loading" });
+			release(new Set(["A"]));
+			await settle();
+			expect(block.state).toBe("ready");
+			expect([...byCode(block).keys()]).toEqual(["A"]);
+		});
+
+		it("a failed tracts lookup is an error, and Retry asks again", async () => {
+			let fail = true;
+			const d = deps({
+				codes: vi.fn(async () => {
+					if (fail) throw new Error("None of the chosen areas could be found");
+					return new Set(["A", "C"]);
+				})
+			});
+			const { block } = make({ on: true, field: "hpi-pm25", outline: false }, d);
+			await settle();
+			expect(block.state).toBe("error");
+			const values = d.values.mock.calls.length;
+			fail = false;
+			block.retry();
+			await settle();
+			expect(block.state).toBe("ready");
+			expect(d.codes).toHaveBeenCalledTimes(2);
+			expect([...byCode(block).keys()]).toEqual(["A", "C"]);
+			// The values were loaded: only the lookup is asked again.
+			expect(d.values).toHaveBeenCalledTimes(values);
+		});
+
+		it("an earlier Where's answer, overtaken, never shows", async () => {
+			const waiting = new Map<string, (codes: Set<string>) => void>();
+			const signals = new Map<string, AbortSignal>();
+			const d = deps({
+				codes: vi.fn(
+					(data: WidgetDataConfig, signal?: AbortSignal) =>
+						new Promise<Set<string>>((resolve) => {
+							waiting.set(countyOf(data), resolve);
+							signals.set(countyOf(data), signal!);
+						})
+				)
+			});
+			const { block, input } = make(
+				{ on: true, field: "hpi-pm25", outline: false, county: "ac" },
+				d
+			);
+			await settle();
+			move(input, "bcd");
+			await settle();
+			expect(signals.get("ac")?.aborted).toBe(true);
+			waiting.get("bcd")!(new Set(["B", "C", "D"]));
+			await settle();
+			waiting.get("ac")!(new Set(["A", "C"]));
+			await settle();
+			expect(block.state).toBe("ready");
+			expect([...byCode(block).keys()]).toEqual(["B", "C", "D"]);
+		});
+
+		it("the card answers for a loaded tract outside the Where", async () => {
+			const { block } = make({ on: true, field: "hpi-pm25", outline: false, county: "ac" });
+			await settle();
+			expect(block.tract("D")).toMatchObject({ field: { value: null }, scored: true });
+		});
 	});
 });

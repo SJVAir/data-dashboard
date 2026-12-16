@@ -2838,11 +2838,20 @@ for the data that tile holds.
   lists draws `hpi-score`), `hpiOutline` (only `true` stored) and `hpiShown` (only `false`
   stored). `HPIBlock` (`data/hpi-block.svelte.ts`) loads HPI meta, the field's values, the score's
   and life expectancy's (each once a page) and every current tract's shape, and joins them by
-  tract code; it never polls. `HPILayers.svelte` draws every Valley tract shaded by the field's
-  percentile on meta's scale (below the fill), and the least healthy 25% as an outline (above
-  the fill, not pickable, on meta's `outline` scale), each with its own legend section; a tract
-  with no figure is one "No HPI score" row, with the server's reason in its accessible name and
-  tooltip. A tract's card (`HPITractCard.svelte`) shows the field, the overall rank and quartile
+  tract code; it never polls. **HPI follows Where** (spec amendment, 2026-12-16): like the
+  monitors and the schools and child-care sites, it draws only inside the person's places, so
+  only the Where's tracts are drawn. `hpiWhereCodes` (`data/hpi-where.ts`) gives their codes: the
+  Where's regions (`whereRegionRefs` in `data/locations.ts`, shared with the sites, so a school is
+  the first of its fallback keys the server has and a point is `placeRegion`'s region) through
+  `hpiTractsIn`, the Ranked tracts rule, so the two widgets agree. The block looks the codes up
+  again when the Where changes (the last request aborted) and filters the Valley-wide shapes and
+  values without loading them again; a failed lookup is the HPI's error note with Retry. With no
+  Where it draws nothing and joins the Map's "needs a place" state (`needsPlace`), so a Map whose
+  only layer is HPI asks for a place. `HPILayers.svelte` draws those tracts shaded by the
+  field's percentile on meta's scale (below the fill), and the least healthy 25% of them as an
+  outline (above the fill, not pickable, on meta's `outline` scale), each with its own legend
+  section; a tract with no figure is one "No HPI score" row, with the server's reason in its
+  accessible name and tooltip. A tract's card (`HPITractCard.svelte`) shows the field, the overall rank and quartile
   and life expectancy, in meta's words. The toolbar has a Layers row and an HPI group (the field,
   in meta's groups, and the outline). The Map frames on its places and takes its main input from
   the pollutant layer, never HPI.

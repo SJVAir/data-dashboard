@@ -7,8 +7,8 @@
 	import { beforeIn } from "./order";
 
 	/**
-	 * The Healthy Places Index's two plugins, added while drawn; renders nothing. `hpi` shades every
-	 * tract under the air-quality fill (a tract with no figure is an outline labelled with the
+	 * The Healthy Places Index's two plugins, added while drawn; renders nothing. `hpi` shades the
+	 * Where's tracts (the block's) under the air-quality fill (a tract with no figure is an outline labelled with the
 	 * server's `no_score_label`, its reason the `detail`); `hpi-outline` draws the least healthy 25%
 	 * of tracts as unfilled edges over the fill, taking no pointer and listing nothing (the shading
 	 * lists every tract already).

@@ -80,6 +80,8 @@ vi.mock("@sjvair/sdk", async (original) => ({
 	getHMSFire: vi.fn(async () => []),
 	getHPIMeta: vi.fn(),
 	getHPIValues: vi.fn(),
+	// The Where's tracts (the Map's HPI draws only those): none, so no request leaves the test.
+	getHPITracts: vi.fn(async () => []),
 	getRegionsMeta: vi.fn(async () => ({}))
 }));
 vi.mock("$lib/widgets/map/host/metadata", () => ({ mapMetadata: () => ({}) }));

@@ -10,11 +10,14 @@ import type { HPIMeta, HPITractValue, HPIValues, RegionFeature } from "@sjvair/s
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { getMetadata, getResolvers } from "$lib/data";
 import { HPI_OUTLINE, hpiMeta, hpiValues } from "$lib/data/hpi-meta";
+import type { WidgetDataConfig } from "$lib/data/schema";
+import type { UnavailableReason } from "$lib/data/types";
 import { percentileText, valueText } from "$lib/hpi/format";
 import { directoryFor } from "$lib/places/host";
 import { HPI_LIFE_EXPECTANCY } from "../../hpi-types";
 import { HPI, HPI_NONE, HPI_SCORE } from "../options";
 import { regionTypeShapes } from "../regions";
+import { hpiWhereCodes } from "./hpi-where";
 
 /** Life expectancy's field, for the tract card. */
 export { HPI_LIFE_EXPECTANCY };
@@ -33,6 +36,13 @@ export type HPIBlockInput = {
 	outline: boolean;
 	/** The field's units (the catalog's), for a number field's value text. */
 	units?: string;
+	/** The widget's data, for its Where: only the Where's tracts are drawn. */
+	where: WidgetDataConfig;
+	/**
+	 * The Where, as a key (`JSON.stringify(widgetWhere(data))`): its tracts are looked up again
+	 * when it changes.
+	 */
+	whereKey: string;
 };
 
 export type HPIState = "loading" | "ready" | "error";
@@ -73,14 +83,23 @@ export type HPIDeps = {
 	values(field: string, signal?: AbortSignal): Promise<HPIValues>;
 	shapes(signal?: AbortSignal): Promise<RegionFeature[]>;
 	names(signal?: AbortSignal): Promise<(region: { type: string; name: string }) => string>;
+	/** The codes of the Where's tracts (`hpiWhereCodes`). */
+	codes(
+		data: WidgetDataConfig,
+		signal?: AbortSignal
+	): Promise<ReadonlySet<string> | { unavailable: UnavailableReason }>;
 };
 
 const appDeps: HPIDeps = {
 	meta: hpiMeta,
 	values: hpiValues,
 	shapes: (signal) => regionTypeShapes(TRACT, signal),
-	names: (signal) => directoryFor(getMetadata(), getResolvers().regions).regionNamer(signal)
+	names: (signal) => directoryFor(getMetadata(), getResolvers().regions).regionNamer(signal),
+	codes: (data, signal) => hpiWhereCodes(data, signal)
 };
+
+/** No tracts: an unavailable Where draws none. */
+const NO_CODES: ReadonlySet<string> = new Set();
 
 /** Everything loaded for one field. */
 type Held = {
@@ -129,12 +148,14 @@ function tractName(
 }
 
 /**
- * The shaded tracts: every current tract with a code, ref `region:tract:<code>`, its figure the
- * field's percentile (a context field's value, which has none), or none with the server's reason:
- * no row (`not_covered`), not scored (`not_scored`), or scored with the field blank (`no_value`).
+ * The shaded tracts: every current tract with a code in `codes` (the Where's), ref
+ * `region:tract:<code>`, its figure the field's percentile (a context field's value, which has
+ * none), or none with the server's reason: no row (`not_covered`), not scored (`not_scored`), or
+ * scored with the field blank (`no_value`).
  */
 export function shadingFeatures(
 	held: Pick<Held, "meta" | "shapes" | "name" | "values" | "score" | "leb">,
+	codes: ReadonlySet<string>,
 	units = ""
 ): FeatureCollection<Geometry, HPIProps> {
 	const { meta, shapes, values } = held;
@@ -144,7 +165,7 @@ export function shadingFeatures(
 	const features: Feature<Geometry, HPIProps>[] = [];
 	for (const shape of shapes) {
 		const code = shape.properties.external_id;
-		if (!code) continue;
+		if (!code || !codes.has(code)) continue;
 		const row: HPITractValue | undefined = Object.hasOwn(values.tracts, code)
 			? values.tracts[code]
 			: undefined;
@@ -167,15 +188,24 @@ export function shadingFeatures(
 	return collection(features);
 }
 
-/** The least healthy 25% of tracts (`hpi-score`'s `least_healthy`), each on the outline's one level. */
+/**
+ * The least healthy 25% of tracts (`hpi-score`'s `least_healthy`) with a code in `codes` (the
+ * Where's), each on the outline's one level.
+ */
 export function outlineFeatures(
-	held: Pick<Held, "shapes" | "name" | "score" | "leb" | "values">
+	held: Pick<Held, "shapes" | "name" | "score" | "leb" | "values">,
+	codes: ReadonlySet<string>
 ): FeatureCollection<Geometry, HPIProps> {
 	const { shapes, score } = held;
 	const features: Feature<Geometry, HPIProps>[] = [];
 	for (const shape of shapes) {
 		const code = shape.properties.external_id;
-		if (!code || !Object.hasOwn(score.tracts, code) || score.tracts[code].least_healthy !== true)
+		if (
+			!code ||
+			!codes.has(code) ||
+			!Object.hasOwn(score.tracts, code) ||
+			score.tracts[code].least_healthy !== true
+		)
 			continue;
 		features.push({
 			type: "Feature",
@@ -211,12 +241,17 @@ function sourceOf(read: {
 	};
 }
 
+/** The Where's tract codes, for the Where key they were looked up for. */
+type Codes = { key: string; codes: ReadonlySet<string> };
+
 /**
- * The Map's Healthy Places Index data: every current tract shaded by the chosen field, and the
- * least healthy 25% outlined. It loads the field's values, `hpi-score`'s (the outline and the
- * card's rank) and life expectancy's (the card), each memoized for the page, and joins them by
- * tract code onto the tracts' shapes. Never polls: the data is static. Its effects run in their own
- * root; `destroy()` ends them and any request.
+ * The Map's Healthy Places Index data: the Where's tracts shaded by the chosen field, and the
+ * least healthy 25% of them outlined. It loads the field's values, `hpi-score`'s (the outline and
+ * the card's rank) and life expectancy's (the card), each memoized for the page, and joins them by
+ * tract code onto the tracts' shapes, Valley-wide; the Where's tract codes (looked up again when
+ * the Where changes) pick which are drawn, so a new Where never loads the values or shapes again.
+ * Never polls: the data is static. Its effects run in their own root; `destroy()` ends them and
+ * any request.
  */
 export class HPIBlock {
 	readonly #getInput: () => HPIBlockInput;
@@ -227,20 +262,42 @@ export class HPIBlock {
 	#retries = $state(0);
 	#run = 0;
 	#load: AbortController | null = null;
+	/** The values' and shapes' load. */
+	#loadState = $state<HPIState>("loading");
 
-	state = $state<HPIState>("loading");
+	#codes = $state.raw<Codes | null>(null);
+	#codesRun = 0;
+	#codesLoad: AbortController | null = null;
+	/** The Where's tract codes' lookup. */
+	#codesState = $state<HPIState>("loading");
+
+	/** An error when either load failed, loading while either loads, else ready. */
+	get state(): HPIState {
+		if (this.#loadState === "error" || this.#codesState === "error") return "error";
+		if (this.#loadState === "loading" || this.#codesState === "loading") return "loading";
+		return "ready";
+	}
 
 	readonly #on = $derived.by(() => this.#getInput().on);
 	readonly #field = $derived.by(() => this.#getInput().field);
 	readonly #outlined = $derived.by(() => this.#getInput().outline);
 	readonly #units = $derived.by(() => this.#getInput().units ?? "");
+	readonly #whereKey = $derived.by(() => this.#getInput().whereKey);
+	/** The Where's tract codes, when looked up for the Where showing. */
+	readonly #inWhere = $derived(
+		this.#codes && this.#codes.key === this.#whereKey ? this.#codes.codes : null
+	);
 	/** What's held, when it's for the field asked for. */
 	readonly #current = $derived(this.#held && this.#held.field === this.#field ? this.#held : null);
 	readonly #shading = $derived.by(() =>
-		this.#current ? shadingFeatures(this.#current, this.#units) : null
+		this.#current && this.#inWhere
+			? shadingFeatures(this.#current, this.#inWhere, this.#units)
+			: null
 	);
 	readonly #outline = $derived.by(() =>
-		this.#held && this.#outlined ? outlineFeatures(this.#held) : null
+		this.#held && this.#outlined && this.#inWhere
+			? outlineFeatures(this.#held, this.#inWhere)
+			: null
 	);
 	readonly #shadingSource: DataSource<HPIProps>;
 	readonly #outlineSource: DataSource<HPIProps>;
@@ -273,14 +330,18 @@ export class HPIBlock {
 			}
 		});
 		this.#outlineSource = sourceOf({
-			// Ready once anything is held: the outline's tracts don't change with the field.
+			// Ready once anything is held and the Where's tracts are known: the outline's tracts don't
+			// change with the field.
 			status: () =>
-				this.state === "loading" && !this.#held ? { state: "loading" } : { state: "ready" },
+				(this.#loadState === "loading" && !this.#held) || this.#codesState === "loading"
+					? { state: "loading" }
+					: { state: "ready" },
 			features: () => this.#outline,
 			scale: () => hpiScaleRef(HPI_OUTLINE)
 		});
 		this.#stop = $effect.root(() => {
 			$effect(() => this.#effect());
+			$effect(() => this.#codesEffect());
 		});
 	}
 
@@ -318,6 +379,7 @@ export class HPIBlock {
 	destroy(): void {
 		this.#stop();
 		this.#load?.abort();
+		this.#codesLoad?.abort();
 	}
 
 	#effect(): void {
@@ -329,8 +391,8 @@ export class HPIBlock {
 		this.#load = null;
 		if (!on) return;
 		untrack(() => {
-			if (this.#held?.field === field && this.state === "ready") return;
-			this.state = "loading";
+			if (this.#held?.field === field && this.#loadState === "ready") return;
+			this.#loadState = "loading";
 			const load = new AbortController();
 			this.#load = load;
 			void this.#fetch(field, run, load.signal);
@@ -353,10 +415,47 @@ export class HPIBlock {
 			]);
 			if (!current()) return;
 			this.#held = { field, meta, shapes, name, score, leb, values };
-			this.state = "ready";
+			this.#loadState = "ready";
 		} catch (error) {
 			if (!current() || isAbort(error)) return;
-			this.state = "error";
+			this.#loadState = "error";
+		}
+	}
+
+	/** Looks up the Where's tract codes when HPI is on and the Where changes (or on Retry). */
+	#codesEffect(): void {
+		const on = this.#on;
+		const key = this.#whereKey;
+		void this.#retries;
+		const run = ++this.#codesRun;
+		this.#codesLoad?.abort();
+		this.#codesLoad = null;
+		if (!on) return;
+		untrack(() => {
+			if (this.#codes?.key === key && this.#codesState === "ready") return;
+			this.#codesState = "loading";
+			const load = new AbortController();
+			this.#codesLoad = load;
+			void this.#fetchCodes(this.#getInput().where, key, run, load.signal);
+		});
+	}
+
+	async #fetchCodes(
+		where: WidgetDataConfig,
+		key: string,
+		run: number,
+		signal: AbortSignal
+	): Promise<void> {
+		const current = () => run === this.#codesRun && !signal.aborted;
+		try {
+			const found = await this.#deps.codes(where, signal);
+			if (!current()) return;
+			// Unavailable (a point outside the Valley, say): no tracts, and the frame says why.
+			this.#codes = { key, codes: "unavailable" in found ? NO_CODES : found };
+			this.#codesState = "ready";
+		} catch (error) {
+			if (!current() || isAbort(error)) return;
+			this.#codesState = "error";
 		}
 	}
 }

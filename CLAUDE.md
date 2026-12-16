@@ -284,6 +284,9 @@ Decided 2026-09-28.
   for output (downloads), so a file matches the screen.
 - **The HPI hand-offs** (`openProfile`, `openRanked`) live in
   `src/lib/widgets/shared/hpi-hand-off.ts`, light so no widget imports the Map's chunk for them.
+- **The Map's HPI follows Where** (2026-12-16): `HPIBlock` draws only the tracts `hpiWhereCodes`
+  gives (`src/lib/widgets/map/data/hpi-where.ts`: the Where's regions from `whereRegionRefs`,
+  shared with the sites, through `hpiTractsIn`); no Where draws none and asks for a place.
 - **HPI's meta and tract list are in every E2E test** (`routeHPIData`, called from `e2e/fixtures.ts`,
   so any widget type can load, e.g. in the CSP walk's Show as previews); `routeMapHPI` calls it too.
   The tract list (`hpi/3.0/`): `e2e/fixtures/hpi-tracts-page.json`

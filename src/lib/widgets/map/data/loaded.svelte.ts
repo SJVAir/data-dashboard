@@ -292,6 +292,7 @@ export class MapData {
 		}));
 
 		const hpiOn = () => this.#loads && this.hpiDrawn;
+		const whereKey = () => this.#whereKey;
 		this.hpiBlock = new HPIBlock(() => ({
 			get on() {
 				return hpiOn();
@@ -304,6 +305,13 @@ export class MapData {
 			},
 			get units() {
 				return getInput().hpiUnits;
+			},
+			// Only the Where's tracts are drawn, looked up again when the Where changes.
+			get where() {
+				return getInput().widget.data;
+			},
+			get whereKey() {
+				return whereKey();
 			}
 		}));
 

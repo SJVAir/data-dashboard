@@ -9,6 +9,7 @@ import {
 	getHMSFire,
 	getHMSSmoke,
 	getHPIMeta,
+	getHPITracts,
 	getHPIValues,
 	getPesticideLocations,
 	getPesticidesMeta,
@@ -42,6 +43,7 @@ import type { PlaceInfo, QueryInput, QueryLayer } from "$lib/data/types";
 import { FIXTURE_CATALOG, fixtureMetadata } from "$lib/data/testing/fixtures";
 import type { Dashboard, WidgetInstance } from "$lib/documents/schema";
 import { resetHpiMeta } from "$lib/data/hpi-meta";
+import { resetHpiTracts } from "$lib/data/hpi-tracts";
 import { resetPesticideMeta } from "$lib/data/pesticide-meta";
 import { formatNumber, pacificDay, todayPacific } from "$lib/format";
 import { m } from "$lib/paraglide/messages.js";
@@ -153,6 +155,7 @@ vi.mock("@sjvair/sdk", async (original) => ({
 	getHMSSmoke: vi.fn(),
 	getHMSFire: vi.fn(),
 	getHPIMeta: vi.fn(),
+	getHPITracts: vi.fn(),
 	getHPIValues: vi.fn(),
 	getActivePesticideNotices: vi.fn(),
 	getChemicalDetails: vi.fn(),
@@ -5712,6 +5715,9 @@ describe("Healthy Places Index", () => {
 		vi.mocked(getHPIMeta).mockResolvedValue(HPI_META as never);
 		vi.mocked(getHPIValues).mockImplementation((async (field: string) => values(field)) as never);
 		vi.mocked(regionTypeShapes).mockResolvedValue([tract("001", 0), tract("002", 1)] as never);
+		// The Where's tracts: both, for any area.
+		resetHpiTracts();
+		vi.mocked(getHPITracts).mockResolvedValue([{ tract: "001" }, { tract: "002" }] as never);
 	});
 
 	type HPIPlugin = {
@@ -5740,6 +5746,39 @@ describe("Healthy Places Index", () => {
 		// Framed on the Where, as a Map with no pollutant is.
 		expect(placeRegion).not.toHaveBeenCalled();
 		expect(regionShapes).toHaveBeenCalledWith([{ type: "county", code: "019" }], expect.anything());
+	});
+
+	test("with no Where, HPI alone asks for a place, making no map", async () => {
+		const screen = await show(noPollutant({ monitorTypes: [] }, [{ dataset: "hpi" }]));
+		await expect.element(screen.getByText(m.map_empty_add_place())).toBeVisible();
+		expect(
+			screen.getByRole("button", { name: m.widget_state_choose_place() }).query()
+		).not.toBeNull();
+		await metadataHeard();
+		expect(fakeMaps.made).toHaveLength(0);
+		expect(getHPIValues).not.toHaveBeenCalled();
+		expect(getHPITracts).not.toHaveBeenCalled();
+	});
+
+	test("shades and outlines only the tracts in the Where", async () => {
+		vi.mocked(getHPITracts).mockResolvedValue([{ tract: "002" }] as never);
+		const widget = noPollutant({ ...region("019"), monitorTypes: [] }, [{ dataset: "hpi" }]);
+		widget.options = { hpiField: "hpi-pm25", hpiOutline: true };
+		await show(widget);
+		const map = await madeMap();
+		map.ready = true;
+		await expect
+			.poll(() =>
+				pluginOf(map, "hpi")?.options.source.features?.features.map((f) => f.properties.code)
+			)
+			.toEqual(["002"]);
+		// The county's tracts: those it contains, by its server id.
+		expect(getHPITracts).toHaveBeenCalledWith(
+			{ region_id: "r019", within_mode: "contained" },
+			expect.anything()
+		);
+		// 001, the least healthy, is outside the Where: nothing is outlined.
+		expect(pluginOf(map, "hpi-outline")?.options.source.features?.features).toEqual([]);
 	});
 
 	test("shades every tract under the fill and outlines the least healthy over it", async () => {

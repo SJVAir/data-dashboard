@@ -375,10 +375,12 @@
 	const typesIdle = $derived(hasPollutant ? idleTypes(widget.data, known) : []);
 	/** Ticked sites that draw nothing for want of a Where. */
 	const sitesIdle = $derived(drawsLocations && !whereSet);
+	/** The HPI draws nothing for want of a Where: it shades only the Where's tracts. */
+	const hpiIdle = $derived(hasHPI(widget.data) && !whereSet);
 	/**
 	 * The Map has something to draw: a pollutant (inside a Where, or its searched monitors), smoke
-	 * and fire, spray notices, sites inside a Where, pesticide use or a region fill. With none, it
-	 * says what to add: a place, when one would make something draw.
+	 * and fire, spray notices, sites or the HPI inside a Where, pesticide use or a region fill. With
+	 * none, it says what to add: a place, when one would make something draw.
 	 */
 	const drawsAnything = $derived(
 		(hasPollutant && (whereSet || drawnMonitors(widget.data, known).monitors.length > 0)) ||
@@ -386,11 +388,11 @@
 			hasNotices(widget.data) ||
 			(drawsLocations && whereSet) ||
 			!!useLayer ||
-			hasHPI(widget.data) ||
+			(hasHPI(widget.data) && whereSet) ||
 			!!savedFill
 	);
-	/** A place would make something draw: ticked types or sites idle for want of a Where. */
-	const needsPlace = $derived(typesIdle.length > 0 || sitesIdle);
+	/** A place would make something draw: ticked types, sites or the HPI idle for want of a Where. */
+	const needsPlace = $derived(typesIdle.length > 0 || sitesIdle || hpiIdle);
 	/** No map is made: nothing to draw, or only the starter's unresolved place. */
 	const idle = $derived(!drawsAnything || widget.data.place?.kind === "default-place");
 	/**
