@@ -43,7 +43,10 @@ export type HPIProps = MapFeatureProperties & {
 	value: number | null;
 	/** Why it has no figure (the server's text); only on a tract with none. */
 	detail?: string;
-	/** Its figure in words (the percentile, `texts.percentile`); only on a tract with one. */
+	/**
+	 * Its figure in words (the percentile through `percentileText`, or a field with no percentile's
+	 * value through `valueText`); only on a tract with one.
+	 */
 	valueText?: string;
 };
 
