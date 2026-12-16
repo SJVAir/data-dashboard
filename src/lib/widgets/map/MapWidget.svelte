@@ -528,6 +528,9 @@
 		get hpiShown() {
 			return shown.hpiShown !== false;
 		},
+		get hpiListed() {
+			return !!datasetLabel(HPI);
+		},
 		get hpiUnits() {
 			return hpiFieldInfo?.units;
 		}
@@ -601,7 +604,7 @@
 	const data: MapData = new MapData(() => dataInput, { now: getNowClient(), rating: metadata });
 	onDestroy(() => data.destroy());
 	/** The HPI is on the map: the tile has it, shows it, and the catalog names it. */
-	const hpiDrawn = $derived(data.hpiDrawn && !!datasetLabel(HPI));
+	const hpiDrawn = $derived(data.hpiDrawn);
 	const hpiMeta = $derived(data.hpiBlock.meta);
 	const hpiFailed = $derived(hpiDrawn && data.hpiBlock.state === "error");
 	const {

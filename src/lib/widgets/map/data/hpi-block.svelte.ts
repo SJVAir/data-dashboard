@@ -294,7 +294,9 @@ export class HPIBlock {
 			}
 		});
 		this.#outlineSource = sourceOf({
-			status: () => (this.state === "loading" ? { state: "loading" } : { state: "ready" }),
+			// Ready once anything is held: the outline's tracts don't change with the field.
+			status: () =>
+				this.state === "loading" && !this.#held ? { state: "loading" } : { state: "ready" },
 			features: () => this.#outline,
 			scale: () => hpiScaleRef(HPI_OUTLINE)
 		});

@@ -5646,4 +5646,37 @@ describe("Healthy Places Index", () => {
 		await expect.poll(() => pluginIds(map)).toContain("hpi-outline");
 		expect(pluginIds(map)).not.toContain("hpi");
 	});
+
+	test("with no catalog entry for the HPI, nothing is fetched or drawn", async () => {
+		const { getMetadata } = await import("$lib/data");
+		vi.mocked(getMetadata).mockReturnValue(fixtureMetadata({ catalog: async () => CATALOG }));
+		const widget = mapWidget(region("019"));
+		widget.data.layers.push({ dataset: "hpi" });
+		widget.options = { hpiOutline: true };
+		await show(widget);
+		const map = await madeMap();
+		map.ready = true;
+		await new Promise((r) => setTimeout(r, 100));
+		expect(pluginIds(map)).not.toContain("hpi");
+		expect(getHPIMeta).not.toHaveBeenCalled();
+		expect(getHPIValues).not.toHaveBeenCalled();
+		expect(regionTypeShapes).not.toHaveBeenCalled();
+	});
+
+	test("a failed load says so with Retry, which loads the shading", async () => {
+		vi.mocked(getHPIMeta).mockRejectedValueOnce(new Error("down"));
+		const widget = mapWidget(region("019"));
+		widget.data.layers.push({ dataset: "hpi" });
+		const screen = await show(widget);
+		const map = await madeMap();
+		map.ready = true;
+		const message = m.map_hpi_failed({ layer: "Healthy Places Index" });
+		await expect.element(screen.getByText(message)).toBeVisible();
+		const note = frame.querySelector<HTMLElement>("[data-map-hpi-failed]")!;
+		expect(note.querySelectorAll("button")).toHaveLength(1);
+		await note.querySelector("button")!.click();
+		await expect.poll(() => screen.getByText(message).query()).toBeNull();
+		await expect.poll(() => pluginOf(map, "hpi")?.options.source.features?.features.length).toBe(2);
+		expect(getHPIMeta).toHaveBeenCalledTimes(2);
+	});
 });

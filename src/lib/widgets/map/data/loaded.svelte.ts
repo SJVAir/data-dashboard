@@ -75,6 +75,8 @@ export type MapDataInput = {
 	hpiOutline: boolean;
 	/** Whether the HPI is shown (a Layers row can hide it). */
 	hpiShown: boolean;
+	/** Whether the catalog lists the HPI: unlisted, it never loads (nothing could be drawn). */
+	hpiListed: boolean;
 	/** The shaded field's units (the catalog's), for a number field's value text. */
 	hpiUnits?: string;
 };
@@ -163,12 +165,17 @@ export class MapData {
 	/** Whether the tile has the HPI layer. */
 	readonly hpi = $derived.by(() => hasHPI(this.#getInput().widget.data));
 	/**
-	 * Whether the HPI draws anything: the tile has it, shows it, and shades a field or outlines
-	 * the least healthy tracts.
+	 * Whether the HPI draws anything: the tile has it, the catalog lists it, it's shown, and it
+	 * shades a field or outlines the least healthy tracts.
 	 */
 	readonly hpiDrawn = $derived.by(() => {
 		const input = this.#getInput();
-		return this.hpi && input.hpiShown && (input.hpiField !== HPI_NONE || input.hpiOutline);
+		return (
+			this.hpi &&
+			input.hpiListed &&
+			input.hpiShown &&
+			(input.hpiField !== HPI_NONE || input.hpiOutline)
+		);
 	});
 
 	/** Whether the tile has the spray notices layer. */

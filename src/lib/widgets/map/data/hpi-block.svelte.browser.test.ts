@@ -176,6 +176,27 @@ describe("HPIBlock", () => {
 		expect(features[0].properties).toMatchObject({ value: 1, name: "HPI name" });
 	});
 
+	it("keeps the outline ready while only the shading loads a new field", async () => {
+		let release: (v: HPIValues) => void = () => {};
+		const d = deps({
+			values: vi.fn((field: string) =>
+				field === "hpi-white"
+					? new Promise<HPIValues>((resolve) => (release = resolve))
+					: Promise.resolve(VALUES[field])
+			)
+		});
+		const { block, input } = make({ on: true, field: "hpi-pm25", outline: true }, d);
+		await settle();
+		input.field = "hpi-white";
+		await settle();
+		expect(block.shading?.status).toEqual({ state: "loading" });
+		expect(block.outline?.status).toEqual({ state: "ready" });
+		expect(block.outline?.features?.features).toHaveLength(1);
+		release(VALUES["hpi-white"]);
+		await settle();
+		expect(block.shading?.status).toEqual({ state: "ready" });
+	});
+
 	it("draws only the outline with no field shaded, never fetching a field", async () => {
 		const d = deps();
 		const { block } = make({ on: true, field: "none", outline: true }, d);

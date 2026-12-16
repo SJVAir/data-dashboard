@@ -260,7 +260,8 @@ function setup(first: {
 		lensCenter: null,
 		hpiField: "hpi-score",
 		hpiOutline: false,
-		hpiShown: true
+		hpiShown: true,
+		hpiListed: true
 	};
 	const rating = { figure: vi.fn(), levels: vi.fn() } as never;
 	const data = new MapData(() => input, { now, rating });
