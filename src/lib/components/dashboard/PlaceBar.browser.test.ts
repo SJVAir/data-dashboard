@@ -1,5 +1,5 @@
 import "../../../app.css";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { toast } from "svelte-sonner";
 import { render } from "vitest-browser-svelte";
 import { page } from "vitest/browser";
@@ -65,6 +65,13 @@ const NAMES: Record<string, string> = {
 const COUNTY: ChosenPlace = { kind: "region", type: "county", code: "06019" };
 const CITY: ChosenPlace = { kind: "region", type: "city", code: "0627000" };
 const ZIP: ChosenPlace = { kind: "region", type: "zipcode", code: "93721" };
+
+// The bar names its place from a lazily loaded file. Load it once before the tests, so the file's
+// first test doesn't spend its 1 s wait for the name on that file's first load, which a busy dev
+// server (every test file asking for its own files at once) can stretch past the wait.
+beforeAll(async () => {
+	await import("$lib/places/bar-name");
+});
 
 let placeRegion: ReturnType<
 	typeof vi.fn<(input: unknown, signal?: AbortSignal) => Promise<Region>>
