@@ -1655,6 +1655,41 @@
 	"hpi_profile_census": "Census figures: {source}",
 	"hpi_profile_credit": "Data: {credit}",
 	"hpi_profile_credit_label": "Citation and license",
+	"hpi_profile_show_ranked": "Show as Ranked tracts",
+	"hpi_ranked_valley": "San Joaquin Valley",
+	"hpi_ranked_counts": [
+		{
+			"declarations": [
+				"input tracts",
+				"input tractsValue",
+				"input leastHealthy",
+				"local tractsPlural = tractsValue: plural"
+			],
+			"selectors": ["tractsPlural"],
+			"match": {
+				"tractsPlural=one": "{tracts} tract · {leastHealthy} least healthy",
+				"tractsPlural=other": "{tracts} tracts · {leastHealthy} least healthy"
+			}
+		}
+	],
+	"hpi_ranked_least_healthy_only": "Least healthy 25% only",
+	"hpi_ranked_least_healthy": "In the least healthy 25%",
+	"hpi_ranked_caption": "Census tracts in {areas}",
+	"hpi_ranked_caption_valley": "Every San Joaquin Valley census tract",
+	"hpi_ranked_tract": "Tract",
+	"hpi_ranked_edge_note": "Tracts on an area's edge are included.",
+	"hpi_ranked_missing": [
+		{
+			"declarations": ["input areas", "input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{areas} couldn't be found, so its tracts aren't listed.",
+				"countPlural=other": "{areas} couldn't be found, so their tracts aren't listed."
+			}
+		}
+	],
+	"hpi_ranked_none": "No tracts match",
+	"hpi_ranked_none_least_healthy": "None of these tracts is in the least healthy 25%",
 	"outside_heat_today": "Heat today",
 	"outside_heat_highest": "Highest in {place} (ZIP {zip})",
 	"outside_no_pollutant_data": "No {pollutant} data for this place",

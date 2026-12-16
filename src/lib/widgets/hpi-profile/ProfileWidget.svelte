@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { HPIMeta } from "@sjvair/sdk";
 	import { getContext, untrack } from "svelte";
+	import { toast } from "svelte-sonner";
 	import { openPlacePicker } from "$lib/components/dialogs/lazy.svelte";
-	import Toggletip from "$lib/components/Toggletip.svelte";
 	import { Button } from "$lib/components/ui/button";
 	import { getMetadata, getResolvers } from "$lib/data";
 	import { hpiMeta, hpiTract } from "$lib/data/hpi-meta";
@@ -11,10 +11,14 @@
 	import type { QueryState } from "$lib/data/types";
 	import type { WidgetInstance } from "$lib/documents/schema";
 	import { formatList } from "$lib/format";
-	import { citationText, percentileText, valueText } from "$lib/hpi/format";
+	import { percentileText, valueText } from "$lib/hpi/format";
 	import { profileOf, type Profile, type ProfileRow } from "$lib/hpi/profile";
 	import { m } from "$lib/paraglide/messages.js";
+	import { report } from "$lib/safety/report";
 	import { useApp } from "$lib/store/app.svelte";
+	import { openRanked } from "../shared/hpi-hand-off";
+	import HpiCredit from "../shared/HpiCredit.svelte";
+	import { useTileOptions } from "../shared/tile-options.svelte";
 	import { PLACE_VIEWER_KEY, type PlaceViewer } from "../shared/viewer";
 	import WidgetState from "../shared/WidgetState.svelte";
 	import { setGeneratedTitle } from "../titles.svelte";
@@ -26,6 +30,12 @@
 	const app = useApp();
 	const editable = $derived(!!app.current.session && !app.current.session.readOnly);
 	const viewer = getContext<PlaceViewer | undefined>(PLACE_VIEWER_KEY) ?? "owner";
+	/**
+	 * The Data Portal's preview (or no tile-options context at all): the tile is in no dashboard,
+	 * so it offers nothing that acts on one (Show as Ranked tracts; D23, as the Map's tract card).
+	 */
+	const tileOptionsContext = useTileOptions();
+	const preview = !tileOptionsContext || tileOptionsContext.mode === "draft";
 
 	/** What the tract shows: its profile, or the server's "no data" with the region's name. */
 	type Body =
@@ -131,6 +141,22 @@
 		openPlacePicker({ widgetId: widget.id });
 	}
 
+	/** The area as Ranked tracts, through the Data Portal. */
+	let openingRanked = false;
+	async function showRanked(): Promise<void> {
+		const place = widget.data.place;
+		if (place?.kind !== "region" || openingRanked) return;
+		openingRanked = true;
+		try {
+			await openRanked(app, widget.id, place);
+		} catch (error) {
+			report(error);
+			toast.error(m.map_show_in_failed());
+		} finally {
+			openingRanked = false;
+		}
+	}
+
 	/** A quartile in meta's words; empty when meta has no words for it. */
 	function quartileText(meta: HPIMeta, quartile: number): string {
 		const words: Record<string, string> = meta.texts.quartile;
@@ -146,11 +172,22 @@
 
 {#snippet none()}{/snippet}
 
-{#snippet placeNote(text: string)}
+{#snippet placeNote(text: string, ranked = false)}
 	<div class="flex h-full flex-col items-center justify-center gap-2 px-2 text-center">
 		<p class="text-muted-foreground text-sm">{text}</p>
-		{#if editable}
-			<Button size="sm" variant="outline" onclick={choose}>{m.hpi_profile_change_place()}</Button>
+		{#if editable || (ranked && !preview)}
+			<div class="flex flex-wrap items-center justify-center gap-2">
+				{#if editable}
+					<Button size="sm" variant="outline" onclick={choose}>
+						{m.hpi_profile_change_place()}
+					</Button>
+				{/if}
+				{#if ranked && !preview && widget.data.place?.kind === "region"}
+					<Button size="sm" variant="outline" onclick={() => void showRanked()}>
+						{m.hpi_profile_show_ranked()}
+					</Button>
+				{/if}
+			</div>
 		{/if}
 	</div>
 {/snippet}
@@ -230,32 +267,14 @@
 			</section>
 		{/if}
 
-		<footer class="flex flex-col gap-1 text-xs">
-			<p class="text-muted-foreground">{meta.texts.estimates}</p>
-			<div class="flex items-start gap-1" data-profile-credit>
-				<p class="text-muted-foreground flex-1">
-					{m.hpi_profile_credit({ credit: meta.attribution.credit })}
-				</p>
-				<Toggletip
-					label={m.hpi_profile_credit_label()}
-					text={[
-						citationText(meta, new Date()),
-						meta.attribution.copyright,
-						meta.attribution.license,
-						meta.attribution.url
-					]
-						.filter(Boolean)
-						.join("\n\n")}
-				/>
-			</div>
-		</footer>
+		<HpiCredit {meta} />
 	</div>
 {/snippet}
 
 {#if shared}
 	<WidgetState state={shared} {widget} onretry={() => tries++} onchoose={choose} children={none} />
 {:else if tract?.kind === "area"}
-	{@render placeNote(m.hpi_profile_area_note())}
+	{@render placeNote(m.hpi_profile_area_note(), true)}
 {:else if tract?.kind === "outside"}
 	{@render placeNote(m.hpi_profile_outside_note())}
 {:else if tract?.kind === "tract" && body?.kind === "covered"}

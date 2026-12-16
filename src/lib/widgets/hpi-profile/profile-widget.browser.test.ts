@@ -18,6 +18,7 @@ import { createMemoryPlatform } from "$lib/platform/memory";
 import { APP_CONTEXT_KEY, initApp } from "$lib/store/app.svelte";
 import { DocumentSession } from "$lib/store/document-session.svelte";
 import { createMemoryTabHub } from "$lib/store/tab-channel";
+import { TILE_OPTIONS_KEY, type TileOptionsContext } from "../shared/tile-options.svelte";
 import { generatedTitle } from "../titles.svelte";
 import ProfileWidget from "./ProfileWidget.svelte";
 
@@ -38,6 +39,7 @@ type Fakes = {
 	lookups: number;
 	locates: number;
 	hpiTractCalls: number;
+	ranked: { widgetId: string; place: unknown }[];
 };
 const fake = vi.hoisted(() => ({}) as Fakes);
 
@@ -86,7 +88,13 @@ vi.mock("$lib/data", () => {
 		})
 	};
 });
+vi.mock("../shared/hpi-hand-off", () => ({
+	openRanked: async (_app: unknown, widgetId: string, place: unknown) => {
+		fake.ranked.push({ widgetId, place });
+	}
+}));
 beforeEach(() => {
+	fake.ranked = [];
 	fake.profileTract = undefined;
 	fake.hpiMeta = async () => META;
 	fake.hpiTract = async () => TRACT;
@@ -115,7 +123,7 @@ function profile(place?: PlaceRef): WidgetInstance {
 	};
 }
 
-async function show(widget: WidgetInstance) {
+async function show(widget: WidgetInstance, mode?: "edit" | "draft") {
 	const platform = createMemoryPlatform();
 	const app = await initApp(platform, { channel: createMemoryTabHub().channel(), tabId: "t1" });
 	const id = await app.index.createBlank();
@@ -128,10 +136,15 @@ async function show(widget: WidgetInstance) {
 	});
 	const session = (await DocumentSession.open(platform, app.space, id, "t2"))!;
 	app.current = { session, isStarter: false };
-	return render(ProfileWidget, {
-		props: { widget },
-		context: new Map<unknown, unknown>([[APP_CONTEXT_KEY, app]])
-	});
+	const context = new Map<unknown, unknown>([[APP_CONTEXT_KEY, app]]);
+	if (mode === "edit") {
+		const ctx: TileOptionsContext = { mode: "edit", session: () => app.current.session };
+		context.set(TILE_OPTIONS_KEY, ctx);
+	} else if (mode === "draft") {
+		const ctx: TileOptionsContext = { mode: "draft", write: () => {} };
+		context.set(TILE_OPTIONS_KEY, ctx);
+	}
+	return render(ProfileWidget, { props: { widget }, context });
 }
 
 test("no place shows the choose-a-place prompt", async () => {
@@ -152,6 +165,27 @@ test("an area shows the area note with Change place", async () => {
 	placePicker.widgetId = null;
 	await screen.getByRole("button", { name: m.hpi_profile_change_place() }).click();
 	expect(placePicker.widgetId).toBe("p1");
+});
+
+test("the area note offers Show as Ranked tracts", async () => {
+	fake.profileTract = async () => ({ kind: "area" });
+	const place = { kind: "region", type: "county", code: "06019" } as const;
+	const screen = await show(profile(place), "edit");
+	await screen.getByRole("button", { name: m.hpi_profile_show_ranked() }).click();
+	await expect.poll(() => fake.ranked).toEqual([{ widgetId: "p1", place }]);
+});
+
+test("not in the preview", async () => {
+	fake.profileTract = async () => ({ kind: "area" });
+	const place = { kind: "region", type: "county", code: "06019" } as const;
+	const screen = await show(profile(place), "draft");
+	await expect.element(screen.getByText(m.hpi_profile_area_note())).toBeVisible();
+	expect(screen.getByRole("button", { name: m.hpi_profile_show_ranked() }).query()).toBeNull();
+	screen.unmount();
+	// Nor with no tile-options context at all (outside any dashboard).
+	const bare = await show(profile(place));
+	await expect.element(bare.getByText(m.hpi_profile_area_note())).toBeVisible();
+	expect(bare.getByRole("button", { name: m.hpi_profile_show_ranked() }).query()).toBeNull();
 });
 
 test("a point outside every tract shows the no-tract note", async () => {
