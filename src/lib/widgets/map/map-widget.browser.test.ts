@@ -5568,6 +5568,7 @@ describe("Healthy Places Index", () => {
 			pickable?: boolean;
 			listed?: boolean;
 			noFigureLabel?: string;
+			legendUnits?: string;
 			source: { features: { features: { properties: Record<string, unknown> }[] } | null };
 		};
 	};
@@ -5600,6 +5601,8 @@ describe("Healthy Places Index", () => {
 		expect(pluginIds(map).slice(0, 4)).toEqual(["hpi", "fill", "hpi-outline", "focus"]);
 		const shading = pluginOf(map, "hpi")!;
 		expect(shading.options.layerLabel).toBe("Fine particles");
+		// No units line: the legend keeps the server scale's "(percentile)", not the field's units.
+		expect(shading.options.legendUnits).toBeUndefined();
 		expect(shading.options.noFigureLabel).toBe("No HPI score");
 		await expect
 			.poll(() => shading.options.source.features?.features.map((f) => f.properties.value))

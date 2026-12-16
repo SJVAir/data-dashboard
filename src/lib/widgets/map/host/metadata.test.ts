@@ -8,7 +8,7 @@ vi.mock("@sjvair/sdk", () => ({
 }));
 
 import { getDatasetCatalog, getHMSMeta, getMonitorsMeta } from "@sjvair/sdk";
-import type { MetadataSource } from "$lib/data/metadata";
+import type { CatalogEntry, MetadataSource } from "$lib/data/metadata";
 import { fixtureMetadata } from "$lib/data/testing/fixtures";
 import { mapMetadata } from "./metadata";
 import { registerUseScale, useScaleRef } from "../data/use-scale";
@@ -333,5 +333,29 @@ describe("mapMetadata HPI refs", () => {
 		);
 		expect(await md.scale({ dataset: "hpi", entryType: "hpi-pm25" })).toBe(field);
 		expect(await md.scale({ dataset: "hpi", entryType: "outline" })).toBe(outline);
+	});
+
+	it("keeps a percentile field's legend units the server scale's, never the field's raw units", async () => {
+		// map-sdk titles the legend "label (scale units)": "Fine particles (percentile)".
+		const md = mapMetadata(
+			stub({
+				serverScale: async (dataset) =>
+					dataset === "hpi" ? { id: "hpi-pm25", units: "percentile", levels: [] } : null,
+				catalog: async () => [
+					{
+						id: "hpi",
+						label: "Healthy Places Index",
+						entryTypes: [
+							{ id: "hpi-pm25", label: "Fine particles", units: "µg/m³", precision: 1 }
+						] as CatalogEntry["entryTypes"],
+						geographies: ["region"]
+					}
+				]
+			})
+		);
+		const ref = { dataset: "hpi", entryType: "hpi-pm25" };
+		const scale = await md.scale(ref);
+		expect(scale !== "unavailable" && scale.units).toBe("percentile");
+		expect(await md.entryType(ref)).toMatchObject({ label: "Fine particles" });
 	});
 });
