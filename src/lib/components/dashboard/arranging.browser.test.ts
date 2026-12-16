@@ -172,7 +172,8 @@ const changesWidth = (a: Animation) =>
 /**
  * Records the animations widget `id`'s frame starts, so a test doesn't race a 200 ms animation
  * that may finish before a poll sees it on a loaded machine. `sizes()` are the ones changing its
- * width; `clear()` forgets those so far.
+ * width; `clear()` forgets those so far. Reading them fails if the frame's element was
+ * replaced.
  */
 function recordAnimations(id: string) {
 	const frame = page.getByTestId(`widget-${id}`).element();
@@ -183,9 +184,15 @@ function recordAnimations(id: string) {
 		started.push(a);
 		return a;
 	}) as typeof frame.animate;
+	// Only the patched element records: if a render replaced the frame, the record would miss
+	// what the new one animates, so every read checks it's still the one shown.
+	const recorded = () => {
+		expect(page.getByTestId(`widget-${id}`).element()).toBe(frame);
+		return started;
+	};
 	return {
-		all: () => [...started],
-		sizes: () => started.filter(changesWidth),
+		all: () => [...recorded()],
+		sizes: () => recorded().filter(changesWidth),
 		clear: () => (started.length = 0)
 	};
 }
