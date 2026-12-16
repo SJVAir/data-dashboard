@@ -3,14 +3,14 @@ import { getResolvers } from "./index";
 import { untilAborted } from "./metadata";
 
 export type TractsDeps = {
-	regionId(type: string, code: string, signal?: AbortSignal): Promise<string | null>;
+	regionId(type: string, code: string): Promise<string | null>;
 	list(query: HPITractsQuery, signal?: AbortSignal): Promise<HPITract[]>;
 };
 
 /** The app's dependencies: the region resolver's sqid, and the SDK's list (every page). */
 export const appTractsDeps: TractsDeps = {
-	async regionId(type, code, signal) {
-		const found = await getResolvers().regions.resolve(type, code, signal);
+	async regionId(type, code) {
+		const found = await getResolvers().regions.resolve(type, code);
 		return found && found !== "unsupported" ? found.id : null;
 	},
 	list(query, signal) {
@@ -75,7 +75,10 @@ export function hpiTractsIn(
 	deps: TractsDeps = appTractsDeps
 ): Promise<TractsIn> {
 	const memo = memoFor(deps);
-	const key = `${[...areas.map((a) => `${a.type}:${a.code}`)].sort().join("|")}#${leastHealthyOnly}`;
+	const key = `${areas
+		.map((a) => `${a.type}:${a.code}`)
+		.sort()
+		.join("|")}#${leastHealthyOnly}`;
 	let request = memo.get(key);
 	if (!request) {
 		const made = load(areas, leastHealthyOnly, deps);

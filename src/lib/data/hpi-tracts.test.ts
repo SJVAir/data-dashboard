@@ -100,9 +100,9 @@ describe("hpiTractsIn", () => {
 
 	it("every area missing rejects", async () => {
 		const d = deps({ regionId: vi.fn(async () => null) });
-		await expect(
-			hpiTractsIn([{ type: "county", code: "x" }], false, undefined, d)
-		).rejects.toThrow();
+		await expect(hpiTractsIn([{ type: "county", code: "x" }], false, undefined, d)).rejects.toThrow(
+			"None of the chosen areas could be found"
+		);
 	});
 
 	it("a failed list rejects and is forgotten", async () => {
@@ -128,7 +128,13 @@ describe("hpiTractsIn", () => {
 	});
 
 	it("one caller's abort rejects only that caller", async () => {
-		const d = deps();
+		const d = deps({
+			list: vi.fn(async (_query, signal?: AbortSignal) => {
+				await Promise.resolve();
+				if (signal?.aborted) throw new Error("the shared request was aborted");
+				return [t("a")];
+			})
+		});
 		const controller = new AbortController();
 		const aborted = hpiTractsIn([], false, controller.signal, d);
 		const other = hpiTractsIn([], false, undefined, d);
@@ -136,5 +142,6 @@ describe("hpiTractsIn", () => {
 		await expect(aborted).rejects.toThrow();
 		await expect(other).resolves.toBeDefined();
 		expect(d.list).toHaveBeenCalledTimes(1);
+		expect(vi.mocked(d.list).mock.calls[0][1]).toBeUndefined();
 	});
 });
