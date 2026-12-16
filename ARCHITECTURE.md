@@ -3056,6 +3056,11 @@ editing. Viewing is described in "Security baseline for untrusted content".
   (`src/lib/data/hpi-meta.ts`, `hpi/3.0/<code>/`, memoised for the page; a 404 is `null`, shown
   as meta's `not_covered` with the region's name). Every field is read through meta's `column`
   (`@sjvair/sdk` 5.3.0), so the dashboard holds no list of columns.
+  A percentile is in meta's words through `percentileText` (`src/lib/hpi/format.ts`): the overall
+  score's as `texts.percentile` ("Healthier conditions than 35% of California census tracts"), every
+  other field's as `texts.field_percentile` ("Better than 64% of …"; `@sjvair/sdk` 5.5.0). Every
+  percentile points toward healthier (a high PM2.5 has a low one), but under a single field such as
+  Education "healthier conditions" read as if it were a health condition (the user, 2026-12-16).
 - **The widget.** The tract's name (and "The tract containing {place}" for a school or point),
   the overall rank as a bar with meta's percentile and quartile words, life expectancy, the 8
   policy areas in meta's order (disclosure buttons opening each area's indicators; open state is

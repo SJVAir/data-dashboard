@@ -45,7 +45,7 @@
 			percentile={area.row.percentile}
 			scale={area.row.scale}
 			label={area.label}
-			text={percentileText(meta, area.row.percentile)}
+			text={percentileText(meta, area.row.id, area.row.percentile)}
 		/>
 	{:else}
 		<p class="text-muted-foreground text-xs">{meta.texts.no_value}</p>
@@ -69,7 +69,9 @@
 						{#if row.value !== null}
 							<span>{valueText(row.info, row.value, row.units)}</span>
 							{#if row.percentile !== null}
-								<span class="text-muted-foreground">{percentileText(meta, row.percentile)}</span>
+								<span class="text-muted-foreground"
+									>{percentileText(meta, row.id, row.percentile)}</span
+								>
 							{/if}
 						{:else}
 							<span class="text-muted-foreground">{meta.texts.no_value}</span>

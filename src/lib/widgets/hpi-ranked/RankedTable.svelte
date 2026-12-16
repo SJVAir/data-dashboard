@@ -116,7 +116,7 @@
 						{#if cell && cell.value !== null}
 							<span class="flex flex-col">
 								{#if column.info.percentile && cell.percentile !== null}
-									<span>{percentileText(meta, cell.percentile)}</span>
+									<span>{percentileText(meta, column.id, cell.percentile)}</span>
 								{/if}
 								<span class={column.info.percentile ? "text-muted-foreground" : ""}>
 									{valueText(column.info, cell.value, column.units)}

@@ -13,6 +13,7 @@ import type { PlaceRef } from "$lib/data/schema";
 import type { Dashboard, WidgetInstance } from "$lib/documents/schema";
 import { formatDate } from "$lib/format";
 import { citationText, percentileText } from "$lib/hpi/format";
+import { HPI_LIFE_EXPECTANCY, HPI_SCORE } from "$lib/widgets/hpi-types";
 import { m } from "$lib/paraglide/messages.js";
 import { createMemoryPlatform } from "$lib/platform/memory";
 import { APP_CONTEXT_KEY, initApp } from "$lib/store/app.svelte";
@@ -283,7 +284,8 @@ test("overall rank in meta's words with the quartile", async () => {
 	const screen = await show(profile(TRACT_PLACE));
 	const text = await textOf(screen, "[data-profile-overall]");
 	expect(text).toContain("Healthy Places Index score");
-	expect(text).toContain(percentileText(META, TRACT.hpi_p!));
+	expect(text).toContain(percentileText(META, HPI_SCORE, TRACT.hpi_p!));
+	expect(text).toMatch(/Healthier conditions than \d+% of California census tracts/);
 	expect(text).toContain(META.texts.quartile["1"]);
 });
 
@@ -292,7 +294,10 @@ test("life expectancy with its units", async () => {
 	const text = await textOf(screen, "[data-profile-life-expectancy]");
 	expect(text).toContain("Life expectancy at birth");
 	expect(text).toContain("70.4 years");
-	expect(text).toContain(percentileText(META, TRACT.leb_p!));
+	expect(text).toContain(percentileText(META, HPI_LIFE_EXPECTANCY, TRACT.leb_p!));
+	// A single field's rank isn't worded as healthier conditions.
+	expect(text).toMatch(/Better than \d+% of California census tracts/);
+	expect(text).not.toContain("Healthier conditions");
 });
 
 test("areas in meta order, closed; opening one shows its indicators and sets aria-expanded", async () => {
@@ -317,7 +322,8 @@ test("areas in meta order, closed; opening one shows its indicators and sets ari
 	const text = await textOf(screen, "[data-profile-indicator='hpi-preschool-enrollment']");
 	expect(text).toContain("Preschool enrollment");
 	expect(text).toContain("41%");
-	expect(text).toContain(percentileText(META, TRACT.inpreschool_p!));
+	expect(text).toContain(percentileText(META, "hpi-preschool-enrollment", TRACT.inpreschool_p!));
+	expect(text).toMatch(/Better than \d+% of California census tracts/);
 	// The others stay closed.
 	await expect
 		.element(screen.getByRole("button", { name: "Economic", exact: true }))
@@ -352,7 +358,7 @@ test("unscored tract shows the reason and its context", async () => {
 	// Life expectancy isn't part of the HPI score: it still shows, with its rank in words.
 	const leb = await textOf(screen, "[data-profile-life-expectancy]");
 	expect(leb).toContain("70.4 years");
-	expect(leb).toContain(percentileText(META, TRACT.leb_p!));
+	expect(leb).toContain(percentileText(META, HPI_LIFE_EXPECTANCY, TRACT.leb_p!));
 	await expect
 		.element(screen.getByRole("heading", { name: META.groups.at(-1)!.label }))
 		.toBeVisible();
@@ -442,13 +448,13 @@ test("the bar shows only the percentile words; its accessible name carries the l
 				name: m.hpi_profile_bar_label({
 					label: "Healthy Places Index score",
 					level: SCORE_LEVEL,
-					text: percentileText(META, TRACT.hpi_p!)
+					text: percentileText(META, HPI_SCORE, TRACT.hpi_p!)
 				})
 			})
 		)
 		.toBeVisible();
 	const bar = screen.container.querySelector("[data-profile-overall] [data-profile-bar]")!;
-	expect(bar.textContent?.trim()).toBe(percentileText(META, TRACT.hpi_p!));
+	expect(bar.textContent?.trim()).toBe(percentileText(META, HPI_SCORE, TRACT.hpi_p!));
 	expect(screen.getByText(SCORE_LEVEL, { exact: true }).query()).toBeNull();
 });
 

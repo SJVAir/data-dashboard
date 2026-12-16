@@ -74,7 +74,9 @@
 				{#if figure !== null}
 					<p>{valueText(fieldInfo, figure, fieldLabel?.units ?? "")}</p>
 					{#if byPercentile && info.field.percentile !== null}
-						<p class="text-muted-foreground">{percentileText(meta, info.field.percentile)}</p>
+						<p class="text-muted-foreground">
+							{percentileText(meta, field, info.field.percentile)}
+						</p>
 					{/if}
 				{:else}
 					<p class="text-muted-foreground">{meta.texts.no_value}</p>
@@ -84,7 +86,7 @@
 		{#if info.scored && info.score.percentile !== null}
 			<div class="text-sm" data-hpi-card-rank>
 				{#if scoreLabel}<p class="font-medium">{scoreLabel.label}</p>{/if}
-				<p>{percentileText(meta, info.score.percentile)}</p>
+				<p>{percentileText(meta, HPI_SCORE, info.score.percentile)}</p>
 				{#if quartileWords}<p class="text-muted-foreground">{quartileWords}</p>{/if}
 			</div>
 		{/if}

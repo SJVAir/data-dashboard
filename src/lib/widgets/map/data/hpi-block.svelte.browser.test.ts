@@ -27,6 +27,7 @@ const SHAPES = CODES.map((code, i) => ({
 
 const TEXTS = {
 	percentile: "Healthier conditions than {percent} of California census tracts",
+	field_percentile: "Better than {percent} of California census tracts",
 	quartile: { "1": "Least healthy 25%", "2": "Second", "3": "Third", "4": "Healthiest 25%" },
 	not_scored: "Not scored.",
 	not_covered: "Not covered.",
@@ -133,7 +134,7 @@ describe("HPIBlock", () => {
 			refKey: encodeRef({ kind: "region", type: "tract", code: "A" }),
 			name: "HPI name",
 			value: 0.35,
-			valueText: "Healthier conditions than 35% of California census tracts"
+			valueText: "Better than 35% of California census tracts"
 		});
 		expect(props.get("A")?.detail).toBeUndefined();
 		// Not scored: no figure even with a value.

@@ -666,6 +666,7 @@
 		},
 		"texts": {
 			"percentile": "Healthier conditions than {percent} of California census tracts",
+			"field_percentile": "Better than {percent} of California census tracts",
 			"quartile": {
 				"1": "Least healthy 25% of California tracts",
 				"2": "Second quartile",

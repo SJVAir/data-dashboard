@@ -273,11 +273,11 @@ test("opening a policy area by keyboard shows its indicators", async ({ page }) 
 	const indicators = profile.locator("[data-profile-indicator]");
 	await expect(indicators).toHaveCount(3);
 	await expect(profile.getByText("Employed", { exact: true })).toBeVisible();
-	// Each indicator's rank in meta's words.
+	// Each indicator's rank in meta's words for a single field.
 	await expect(
 		profile
 			.locator('[data-profile-indicator="hpi-employed"]')
-			.getByText(/^Healthier conditions than \S+ of California census tracts$/)
+			.getByText(/^Better than \S+ of California census tracts$/)
 	).toBeVisible();
 
 	await page.keyboard.press("Space");

@@ -1,11 +1,17 @@
 import type { HPIMeta } from "@sjvair/sdk";
 import { formatDate, formatNumber, formatValue } from "$lib/format";
 import { m } from "$lib/paraglide/messages.js";
+import { HPI_SCORE } from "$lib/widgets/hpi-types";
 
-/** A 0–1 percentile in the server's words ("Healthier conditions than 35% of …"). */
-export function percentileText(meta: HPIMeta, percentile: number): string {
+/**
+ * Field `field`'s 0–1 percentile in the server's words: the overall score's as healthier conditions
+ * ("Healthier conditions than 35% of …"), any other field's as better than ("Better than 64% of …").
+ * Every percentile points toward healthier, but a single field such as Education isn't a condition.
+ */
+export function percentileText(meta: HPIMeta, field: string, percentile: number): string {
 	const percent = formatNumber(percentile, { style: "percent", maximumFractionDigits: 0 });
-	return meta.texts.percentile.replaceAll("{percent}", percent);
+	const words = field === HPI_SCORE ? meta.texts.percentile : meta.texts.field_percentile;
+	return words.replaceAll("{percent}", percent);
 }
 
 /**

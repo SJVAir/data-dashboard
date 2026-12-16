@@ -228,7 +228,7 @@
 							percentile={overall.percentile}
 							scale={overall.scale}
 							label={overall.label}
-							text={percentileText(meta, overall.percentile)}
+							text={percentileText(meta, overall.id, overall.percentile)}
 						/>
 					{:else}
 						<p class="text-muted-foreground text-xs">{meta.texts.no_value}</p>
@@ -246,7 +246,9 @@
 				<h4 class="font-medium">{leb.label}</h4>
 				{@render value(meta, leb)}
 				{#if leb.value !== null && leb.percentile !== null}
-					<span class="text-muted-foreground text-xs">{percentileText(meta, leb.percentile)}</span>
+					<span class="text-muted-foreground text-xs"
+						>{percentileText(meta, leb.id, leb.percentile)}</span
+					>
 				{/if}
 			</section>
 		{/if}

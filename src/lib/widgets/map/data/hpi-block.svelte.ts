@@ -157,7 +157,7 @@ export function shadingFeatures(
 		else if (figure === null || figure === undefined) props.detail = meta.texts.no_value;
 		else
 			props.valueText = byPercentile
-				? percentileText(meta, figure)
+				? percentileText(meta, values.field, figure)
 				: valueText(info, figure, units);
 		features.push({ type: "Feature", geometry: shape.geometry as Geometry, properties: props });
 	}

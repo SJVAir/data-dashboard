@@ -14,6 +14,7 @@ const META = {
 	},
 	texts: {
 		percentile: "Healthier conditions than {percent} of California census tracts",
+		field_percentile: "Better than {percent} of California census tracts",
 		quartile: { "1": "Least healthy 25%", "2": "Second", "3": "Third", "4": "Healthiest 25%" },
 		not_scored: "Not scored.",
 		not_covered: "Not covered.",
@@ -48,8 +49,13 @@ describe("HPITractCard", () => {
 		await expect.element(screen.getByRole("heading", { name: SCORED.name })).toBeVisible();
 		await expect.element(screen.getByText("Fine particles")).toBeVisible();
 		await expect.element(screen.getByText("12.3 µg/m³")).toBeVisible();
-		await expect.element(screen.getByText(/than 35% of California/)).toBeVisible();
-		await expect.element(screen.getByText(/than 20% of California/)).toBeVisible();
+		// The field's rank is a single field's; the overall score's is healthier conditions.
+		await expect
+			.element(screen.getByText("Better than 35% of California census tracts"))
+			.toBeVisible();
+		await expect
+			.element(screen.getByText("Healthier conditions than 20% of California census tracts"))
+			.toBeVisible();
 		await expect.element(screen.getByText("Least healthy 25%")).toBeVisible();
 		await expect.element(screen.getByText("78.5 years")).toBeVisible();
 	});

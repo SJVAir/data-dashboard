@@ -1,16 +1,30 @@
 import { describe, expect, it } from "vitest";
 import type { HPIMeta } from "@sjvair/sdk";
+import { HPI_LIFE_EXPECTANCY, HPI_SCORE } from "$lib/widgets/hpi-types";
 import { citationText, percentileText, valueText } from "./format";
 
 const META = {
-	texts: { percentile: "Healthier conditions than {percent} of California census tracts" },
+	texts: {
+		percentile: "Healthier conditions than {percent} of California census tracts",
+		field_percentile: "Better than {percent} of California census tracts"
+	},
 	attribution: { citation: "Report. Accessed {date}. https://example.org" }
 } as unknown as HPIMeta;
 
 describe("percentileText", () => {
-	it("puts the percent in the server's words", () => {
-		expect(percentileText(META, 0.352)).toBe(
+	it("words the overall score's percentile as healthier conditions", () => {
+		expect(percentileText(META, HPI_SCORE, 0.352)).toBe(
 			"Healthier conditions than 35% of California census tracts"
+		);
+	});
+	// A single field's percentile still points toward healthier (a high PM2.5 has a low one), but
+	// "healthier conditions" under, say, Education reads as if education were a health condition.
+	it("words any other field's percentile as better than", () => {
+		expect(percentileText(META, "hpi-education", 0.64)).toBe(
+			"Better than 64% of California census tracts"
+		);
+		expect(percentileText(META, HPI_LIFE_EXPECTANCY, 0.94)).toBe(
+			"Better than 94% of California census tracts"
 		);
 	});
 });

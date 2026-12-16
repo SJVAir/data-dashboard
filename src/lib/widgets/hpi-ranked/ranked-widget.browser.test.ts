@@ -10,6 +10,7 @@ import type { PlaceRef } from "$lib/data/schema";
 import type { Dashboard, WidgetInstance } from "$lib/documents/schema";
 import { formatDate } from "$lib/format";
 import { citationText, percentileText } from "$lib/hpi/format";
+import { HPI_LIFE_EXPECTANCY, HPI_SCORE } from "$lib/widgets/hpi-types";
 import { m } from "$lib/paraglide/messages.js";
 import { createMemoryPlatform } from "$lib/platform/memory";
 import { APP_CONTEXT_KEY, initApp, type AppContext } from "$lib/store/app.svelte";
@@ -215,10 +216,13 @@ test("rows in default order with percentile words and values", async () => {
 	await expect.poll(() => rowCodes(screen)).toEqual(["06019000602", "06019000700", "06019000800"]);
 	const first = screen.container.querySelector("tbody tr")!.textContent ?? "";
 	expect(first).toContain("Census Tract 6.02, Fresno County");
-	expect(first).toContain(percentileText(META, TRACT.hpi_p!));
+	expect(first).toContain(percentileText(META, HPI_SCORE, TRACT.hpi_p!));
+	expect(first).toMatch(/Healthier conditions than \d+% of California census tracts/);
 	expect(first).toContain("-1.30");
 	expect(first).toContain("70.4 years");
-	expect(first).toContain(percentileText(META, TRACT.leb_p!));
+	expect(first).toContain(percentileText(META, HPI_LIFE_EXPECTANCY, TRACT.leb_p!));
+	// Life expectancy's rank is a single field's: better than, not healthier conditions.
+	expect(first).toMatch(/Better than \d+% of California census tracts/);
 	// Column headers from the catalog.
 	await expect
 		.element(screen.getByRole("columnheader", { name: "Healthy Places Index score" }))
@@ -263,7 +267,7 @@ test("unscored tract shows no_score_label but its life expectancy", async () => 
 	const cells = [...row.querySelectorAll("td")].map((c) => c.textContent ?? "");
 	expect(cells[0]).toContain(META.texts.no_score_label);
 	expect(cells[1]).toContain("75.2 years");
-	expect(cells[1]).toContain(percentileText(META, 0.3));
+	expect(cells[1]).toContain(percentileText(META, HPI_LIFE_EXPECTANCY, 0.3));
 	expect(cells[1]).not.toContain(META.texts.no_score_label);
 	// A scored tract with no value says no_value instead.
 	fake.tracts = async () => ({ tracts: [tract({ leb: null, leb_p: null })], missing: [] });
