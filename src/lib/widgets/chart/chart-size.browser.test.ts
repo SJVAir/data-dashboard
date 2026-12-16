@@ -152,23 +152,26 @@ test("with two strips the main plot keeps half the plot area", async () => {
 	await showInDashboard(widget);
 	await expect.poll(() => document.querySelectorAll("[data-strip] canvas").length).toBe(2);
 	const area = document.querySelector<HTMLElement>("[role=group] > .relative")!;
-	const main = () => document.querySelector<HTMLCanvasElement>("[role=group] canvas")!;
+	/** One reading of the main plot, its drawing, and the strips. */
+	const measure = () => {
+		const canvas = document.querySelector<HTMLCanvasElement>("[role=group] canvas")!;
+		const plot = canvas.closest(".uplot")!.parentElement!;
+		const height = Math.round(canvas.getBoundingClientRect().height);
+		const strips = [...document.querySelectorAll<HTMLElement>("[data-strip]")];
+		const used = strips.reduce((sum, s) => sum + s.getBoundingClientRect().height, 0);
+		return { height, drawn: height === plot.clientHeight, used, area: area.clientHeight };
+	};
 	// The strips take their share of the area at once; the main plot redraws to the rest only
-	// once any resize animation is over. Wait until it has drawn at its plot's final height.
+	// once any resize animation is over. Wait for one reading where it has drawn at its plot's
+	// final height and, with the strips and their gaps, fills the area.
+	let settled = measure();
 	await expect
 		.poll(() => {
-			const canvas = main();
-			const plot = canvas.closest(".uplot")!.parentElement!;
-			return Math.round(canvas.getBoundingClientRect().height) === plot.clientHeight;
+			settled = measure();
+			return settled.drawn && Math.abs(settled.height + settled.used - settled.area) < 16;
 		})
 		.toBe(true);
-	const height = main().getBoundingClientRect().height;
-	const strips = [...document.querySelectorAll<HTMLElement>("[data-strip]")];
-	const used = strips.reduce((sum, s) => sum + s.getBoundingClientRect().height, 0);
-	// The main plot and the strips (with their gaps) fill the area.
-	expect(Math.abs(height + used - area.clientHeight)).toBeLessThan(16);
-	console.log(
-		`main plot height with two strips, default size: ${height}px of ${area.clientHeight}px`
-	);
-	expect(height).toBeGreaterThanOrEqual(area.clientHeight / 2 - 1);
+	const { height } = settled;
+	console.log(`main plot height with two strips, default size: ${height}px of ${settled.area}px`);
+	expect(height).toBeGreaterThanOrEqual(settled.area / 2 - 1);
 });
