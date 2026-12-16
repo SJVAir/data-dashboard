@@ -2583,6 +2583,21 @@ for the data that tile holds.
 - **Settings** keeps monitor-map's set: marker clusters, basemap, basemap theme (the variant), and
   Reset to defaults.
 - **Values are saved with the tile**, in its options.
+- **The Data Portal's preview toolbar edits the draft** (the user, 2026-12-16, replacing the
+  read-only preview toolbar of 2026-11-13). Every row in the preview's toolbar edits the widget
+  being set up (the draft's `options`) exactly as the same row edits saved options on a dashboard:
+  monitor types stay a view filter (`hiddenTypes`, never the Air quality section's
+  `monitorTypes`; hand-picked monitors stay exempt), layer rows are show/hide switches
+  (`fillShown`, `useShown`, `hpiShown`, …), and pesticide use's figure, HPI's field and outline,
+  Inactive/Inside, clusters, basemap and theme, and Reset work as there. The day stepper's stop
+  (`at`) is written to the draft the same way. The changes are saved when the Data Portal is
+  applied and dropped when it's discarded, like the rest of the draft; there is no undo of their
+  own. Where the left panel edits the same option (HPI's field and outline), the two stay in step
+  because both edit the draft, and the toolbar's HPI rules (field None with no outline hides the
+  HPI in the same change; acting on the field or outline shows it again) apply in the preview too.
+  Built as a third `TileOptionsContext` mode, `draft` (see "Viewer changes" below), which
+  `Preview.svelte` provides. Show in a chart / table and the section card's button still don't
+  show in the preview (D23).
 - **The theme can differ from the dashboard's.** It opens on the basemap style's own default
   variant, as monitor-map does today. There is no "Follow the dashboard" option: the list offers
   only the variants MapTiler defines.
@@ -3156,7 +3171,8 @@ maxPollutantLayers: 1, maxPlaces: 25 }`, `thresholds`, `analyzable` and `downloa
     left-out count, whether it's over the cap, the Map's dashboard when read-only (`skip`) and
     the conversion's notes.
   - **Not in previews:** the items and the section button don't show in the Data Portal's Map
-    preview, where nothing else changes.
+    preview, whose widget is in no dashboard (its toolbar edits the draft; see "The Map tile's
+    toolbar").
   - **Viewers:** `MenuItem.forViewers` opts an item into read-only frames, and
     `viewerTypeItems(app, widget, ctx)` (`src/lib/actions/widget.ts`) lists them for
     `WidgetFrame` and the taskbar. Only the Map's two items opt in; the calendars' "Open these
@@ -3916,6 +3932,13 @@ documents }`, with its own version separate from `schemaVersion`. A shared docum
     `changeTileOptions` writes them: on an editable dashboard one undoable `applyChange` (a
     starter's edit goes to its copy), on a read-only view held in memory; `viewerReset` drops held
     keys. There is no undo for viewer changes.
+  - **A third mode, `draft`** (the user, 2026-12-16): the Data Portal's preview
+    (`src/lib/get-data/Preview.svelte`) provides `{ mode: "draft", write(widgetId, next) }`.
+    `tileOptions` returns the preview widget's own options (it is built from the draft), and
+    `changeTileOptions` hands the new options to `write` (nothing when equal), which replaces the
+    draft's options; the draft has no undo of its own (`amend` means nothing there), since it is
+    applied or discarded whole. Elsewhere draft mode behaves like edit mode: the toolbar's HPI
+    rules and the day stepper write as an editor's do.
   - **Reset Map Options, for a viewer,** goes back to the owner's view, not the bare defaults: the
     toolbar's defaults are the owner's effective values, so Reset reports only the keys where the
     viewer differs, and those held keys are dropped.

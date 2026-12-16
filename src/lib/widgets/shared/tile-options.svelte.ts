@@ -2,7 +2,9 @@
  * A tile's options, changed from inside the tile (the Map's toolbar, say). "A viewer can change
  * what a tile shows, never what it holds": on an editable dashboard a change is one undoable
  * `setWidgetData` (a starter's edit goes to its copy); on a read-only view that shows tiles it's
- * held in memory for the visit (`ViewerChanges`) and never saved, stored, sent or logged.
+ * held in memory for the visit (`ViewerChanges`) and never saved, stored, sent or logged. In the
+ * Data Portal's preview it edits the draft's options (saved when the Data Portal is applied,
+ * dropped when it's discarded), with no undo of its own.
  */
 import { getContext } from "svelte";
 import { SvelteMap } from "svelte/reactivity";
@@ -74,19 +76,25 @@ export const TILE_OPTIONS_PROBE_KEY = Symbol("tile-options-probe");
 
 /**
  * Where a tile's changes go. Edit: the app's current session, read at write time (the starter
- * hands off to its copy). View: the view's `ViewerChanges`. The grid provides one stable object
- * whose fields are getters, so a widget reads it once.
+ * hands off to its copy). View: the view's `ViewerChanges`. Draft: the Data Portal's draft, whose
+ * preview widget already shows the draft's options; `write` replaces them for the widget with
+ * that id (the preview's), and does nothing for any other. The grid provides one stable object
+ * whose fields are getters, so a widget reads it once; the preview provides its own.
  */
 export type TileOptionsContext =
 	| { readonly mode: "edit"; session(): DocumentSession | null }
-	| { readonly mode: "view"; readonly changes: ViewerChanges };
+	| { readonly mode: "view"; readonly changes: ViewerChanges }
+	| { readonly mode: "draft"; write(widgetId: string, next: Options | undefined): void };
 
 /** The grid's tile-options context, if any. */
 export function useTileOptions(): TileOptionsContext | undefined {
 	return getContext<TileOptionsContext | undefined>(TILE_OPTIONS_KEY);
 }
 
-/** The options the tile shows: the saved ones, with a viewer's held keys over in view mode. */
+/**
+ * The options the tile shows: the saved ones (in draft mode, the draft's, which the preview
+ * widget holds), with a viewer's held keys over in view mode.
+ */
 export function tileOptions(
 	ctx: TileOptionsContext | undefined,
 	widget: WidgetInstance
@@ -101,7 +109,8 @@ export function tileOptions(
  * The tile's options changed to `next` (all of them; `changedKeys` names the ones that changed).
  * Edit: one undoable change (nothing when equal, or when the widget isn't in the current
  * editable dashboard; with `amend`, stored without an undo step of its own, so a run of steps
- * is one). View: the changed keys held for the visit (`amend` has no meaning there).
+ * is one). View: the changed keys held for the visit (`amend` has no meaning there). Draft:
+ * the draft's options replaced (nothing when equal; no undo, so `amend` has no meaning there).
  */
 export function changeTileOptions(
 	ctx: TileOptionsContext | undefined,
@@ -115,6 +124,11 @@ export function changeTileOptions(
 		const values: Options = {};
 		for (const key of changedKeys) values[key] = next?.[key];
 		ctx.changes.set(widget.id, values);
+		return;
+	}
+	if (ctx.mode === "draft") {
+		const to = normalize(widget.type, next);
+		if (!same(widget.options, to)) ctx.write(widget.id, to);
 		return;
 	}
 	const session = ctx.session();

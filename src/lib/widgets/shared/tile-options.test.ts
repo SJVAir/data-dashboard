@@ -226,3 +226,46 @@ describe("view mode", () => {
 		expect(changes.get("m")).toBeUndefined();
 	});
 });
+
+describe("draft mode (the Data Portal's preview)", () => {
+	/** A draft context recording each write. */
+	function draft() {
+		const writes: [string, Record<string, unknown> | undefined][] = [];
+		const ctx: TileOptionsContext = {
+			mode: "draft",
+			write: (widgetId, next) => writes.push([widgetId, next])
+		};
+		return { ctx, writes };
+	}
+
+	it("shows the widget's own options (the preview widget holds the draft's)", () => {
+		const { ctx } = draft();
+		const widget = map({ clustered: false });
+		expect(tileOptions(ctx, widget)).toBe(widget.options);
+	});
+
+	it("writes the options to the draft", () => {
+		const { ctx, writes } = draft();
+		changeTileOptions(ctx, map(), { hiddenTypes: ["purpleair"] }, ["hiddenTypes"]);
+		expect(writes).toEqual([["m", { hiddenTypes: ["purpleair"] }]]);
+	});
+
+	it("writes nothing when the options are unchanged (key order ignored)", () => {
+		const { ctx, writes } = draft();
+		const widget = map({ clustered: false, basemap: "satellite" });
+		changeTileOptions(ctx, widget, { basemap: "satellite", clustered: false }, []);
+		expect(writes).toEqual([]);
+	});
+
+	it("writes no keys as missing options, and `amend` changes nothing", () => {
+		const { ctx, writes } = draft();
+		changeTileOptions(ctx, map({ clustered: false }), {}, ["clustered"], { amend: true });
+		expect(writes).toEqual([["m", undefined]]);
+	});
+
+	it("isn't a viewer's: Reset's forgetting does nothing", () => {
+		const { ctx, writes } = draft();
+		viewerReset(ctx, map({ clustered: false }), ["clustered"]);
+		expect(writes).toEqual([]);
+	});
+});

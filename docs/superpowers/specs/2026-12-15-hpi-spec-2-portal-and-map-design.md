@@ -19,6 +19,11 @@ tracts) follow on the same branch, which merges into `main` once, at the end.
 5. **map-sdk changes are in scope** (the user, 2026-12-15): one map-sdk branch `feature/hpi` from
    `main` (now 1.1.2) and one PR into `main`, released with the user's yes; the dashboard moves its
    map-sdk pin from `1.0.0` to that release on this branch. See "map-sdk additions".
+6. **The preview's Map toolbar works** (the user, 2026-12-16, replacing the read-only preview
+   toolbar of 2026-11-13): every row edits the Data Portal's draft as it edits saved options on a
+   dashboard, so HPI's field and outline can be set from the toolbar or the left panel and stay in
+   step. Applied with the draft, dropped when it's discarded. See `ARCHITECTURE.md` → "The Map
+   tile's toolbar".
 4. Earlier, in the approved design: HPI is a **context layer** that the "Datasets line up" rule
    doesn't cover; attribution is text only.
 

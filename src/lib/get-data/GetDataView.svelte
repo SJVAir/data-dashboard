@@ -817,6 +817,15 @@
 	}
 	noteStart();
 
+	/**
+	 * The preview's own change (the Map's toolbar): the draft's options become `next`, saved when
+	 * the Data Portal is applied and dropped when it's discarded, like the rest of the draft.
+	 */
+	function setPreviewOptions(next: WidgetInstance["options"]): void {
+		if (next) draft.options = next as Draft["options"];
+		else delete draft.options;
+	}
+
 	/** Replaces the whole draft (a conversion between range and now types). */
 	function replaceDraft(next: Draft): void {
 		draft.type = next.type;
@@ -1388,6 +1397,7 @@
 					gridWidth={width}
 					phone={phone.current}
 					onsize={(s) => (size = s)}
+					onoptions={setPreviewOptions}
 				/>
 			{/if}
 		</div>

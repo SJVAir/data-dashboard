@@ -208,10 +208,16 @@
 	// and the filters it puts on the monitors. Its presets are made with the map.
 	let toolbar = $state.raw<MapToolbar | null>(null);
 	/**
-	 * Where the toolbar's changes go. None (Get data's preview, say): the toolbar is read-only, its
-	 * rows readable but changing nothing; a preview isn't a place to set options.
+	 * Where the toolbar's changes go: the dashboard's session, a viewer's held changes, or the Data
+	 * Portal's draft (its preview). None: the toolbar is read-only, its rows readable but changing
+	 * nothing.
 	 */
 	const tileOptionsContext = useTileOptions();
+	/**
+	 * The Data Portal's preview (or no context at all): the tile is in no dashboard, so it offers
+	 * nothing that acts on one (Show in a chart / table; D23).
+	 */
+	const preview = !tileOptionsContext || tileOptionsContext.mode === "draft";
 	const wiring: MapToolbarWiring = new MapToolbarWiring({
 		get widget() {
 			return widget;
@@ -1008,13 +1014,13 @@
 		metadata
 	);
 	// What the ⋯ menu's Show in a chart / table sends (D21): the sent marks, and the dataset as
-	// this person sees it. None in a preview (no tile options; D23); with no mark the entry is empty
+	// this person sees it. None in a preview (D23); with no mark the entry is empty
 	// (the menu lists nothing) but still serves a section card's button.
 	const sendOwner = Symbol();
 	$effect(() => {
 		const { ids, leftOut } = noteLinesOf.send;
 		// An empty entry still holds the draft a section card's button sends.
-		if (!tileOptionsContext) return;
+		if (preview) return;
 		return setMapSend(widget.id, sendOwner, {
 			marks: ids,
 			leftOut,
@@ -1267,7 +1273,7 @@
 	{/if}
 	<!-- Only the sections' cards (the townships' have none); none in a preview (D23). The code is
 		read at the click, so a refetch never unmounts the button under focus. -->
-	{#if tileOptionsContext && (ctx.pluginId === "sections" || ctx.pluginId === "lens")}
+	{#if !preview && (ctx.pluginId === "sections" || ctx.pluginId === "lens")}
 		<Button size="sm" variant="outline" onclick={() => showSectionInChart(ctx)}>
 			{m.map_show_in_chart()}
 		</Button>

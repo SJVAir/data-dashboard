@@ -1998,16 +1998,10 @@ describe("Show in a chart / Show in a table", () => {
 		vi.mocked(getMonitors).mockResolvedValue([reading("a")] as never);
 		registerWidgetType(mapType);
 		const widget = { ...mapWidget(region("019")), options: { marks: ["a"] } };
-		await openSession(widget);
-		await render(Preview, {
-			target: frame,
-			props: { widget, title: "Map", size: "large", gridWidth: 1200, phone: false, onsize() {} },
-			context: new Map<unknown, unknown>([[APP_CONTEXT_KEY, app()]])
-		});
+		await showPreview(widget);
 		const map = await madeMap();
 		map.ready = true;
-		// Drawn: the effect that would set the entry has run (it returns at once with no tile
-		// options).
+		// Drawn: the effect that would set the entry has run (it returns at once in a preview).
 		await expect.poll(() => drawn(map)).toEqual(["a"]);
 		expect(mapSend(widget.id)).toBeNull();
 		expect(menuIds(widget)).toEqual([]);
@@ -2222,35 +2216,77 @@ test("a viewer back at a default the owner changed sees it, and Reset puts the o
 	expect(optionsOf()).toEqual({ clustered: false, inactive: true });
 });
 
-test("Get data's preview shows the toolbar read-only: its rows are disabled and change nothing", async () => {
-	vi.mocked(getMonitors).mockResolvedValue(twoTypes() as never);
+/** `widget` with `options` (none: no options key). */
+function withOptions(widget: WidgetInstance, options: WidgetInstance["options"]): WidgetInstance {
+	const next: WidgetInstance = { ...widget };
+	if (options) next.options = options;
+	else delete next.options;
+	return next;
+}
+
+/**
+ * Shows `widget` in the Data Portal's preview as `GetDataView` does: its changes from inside
+ * (the toolbar) go to `draft.options`, and the preview shows the draft again.
+ */
+async function showPreview(widget: WidgetInstance) {
 	registerWidgetType(mapType);
-	const widget = mapWidget(region("019"));
 	await openSession(widget);
+	const draft: { options: WidgetInstance["options"]; writes: number } = {
+		options: widget.options,
+		writes: 0
+	};
+	const props = () => ({
+		widget: withOptions(widget, draft.options),
+		title: "Map",
+		size: "large" as const,
+		gridWidth: 1200,
+		phone: false,
+		onsize() {},
+		onoptions(next: WidgetInstance["options"]) {
+			draft.options = next;
+			draft.writes++;
+			void screen.rerender(props());
+		}
+	});
 	const screen = await render(Preview, {
 		target: frame,
-		props: { widget, title: "Map", size: "large", gridWidth: 1200, phone: false, onsize() {} },
+		props: props(),
 		context: new Map<unknown, unknown>([[APP_CONTEXT_KEY, app()]])
 	});
+	return { screen, draft };
+}
+
+test("the Data Portal's preview toolbar edits the draft, as the dashboard's edits saved options", async () => {
+	vi.mocked(getMonitors).mockResolvedValue(twoTypes() as never);
+	const widget = mapWidget(region("019"));
+	const { screen, draft } = await showPreview(widget);
 	const map = await madeMap();
 	map.ready = true;
 	await expect.poll(() => drawn(map)).toEqual(["a", "b"]);
-	expect(fakeToolbars.last?.readonly).toBe(true);
+	expect(fakeToolbars.last?.readonly).toBe(false);
 	const airnow = screen.getByRole("checkbox", { name: "airnow" });
 	const clusters = screen.getByRole("checkbox", {
 		name: mapMessages("mapsdk_options_marker_clusters")
 	});
-	await expect.element(airnow).toHaveAttribute("aria-disabled", "true");
-	await expect.element(clusters).toHaveAttribute("aria-disabled", "true");
-	// A pointer's click (Playwright won't click a disabled-looking control).
-	(airnow.element() as HTMLElement).click();
-	(clusters.element() as HTMLElement).click();
-	await new Promise((r) => setTimeout(r, 50));
-	await expect.element(airnow).toBeChecked();
-	await expect.element(clusters).toBeChecked();
-	expect(drawn(map)).toEqual(["a", "b"]);
-	expect(map.plugins.find((p) => p.id === "monitors")!.options).toMatchObject({ clustered: true });
+	await expect.element(airnow).not.toHaveAttribute("aria-disabled", "true");
+	// A monitor type off is a view filter (hiddenTypes), never the layer's monitor types.
+	await airnow.click();
+	await expect.poll(() => draft.options).toEqual({ hiddenTypes: ["airnow"] });
+	await expect.poll(() => drawn(map)).toEqual(["a"]);
+	await expect.element(airnow).not.toBeChecked();
+	expect(draft.options).not.toHaveProperty("monitorTypes");
+	await clusters.click();
+	await expect.poll(() => draft.options).toEqual({ hiddenTypes: ["airnow"], clustered: false });
+	await expect
+		.poll(() => map.plugins.find((p) => p.id === "monitors")!.options)
+		.toMatchObject({ clustered: false });
+	// Reset removes every toolbar key from the draft.
+	await screen.getByRole("button", { name: mapMessages("mapsdk_options_reset") }).click();
+	await expect.poll(() => draft.options).toBeUndefined();
+	await expect.poll(() => drawn(map)).toEqual(["a", "b"]);
+	// The dashboard's document is untouched: the draft is saved only when applied.
 	expect(optionsOf()).toBeUndefined();
+	expect(app().current.session!.canUndo).toBe(false);
 });
 
 test("the toolbar's filters never hide the tile's own monitors, and offer no rows for them", async () => {
@@ -3348,6 +3384,24 @@ test("a viewer of a read-only view steps for themselves, writing nothing; Make a
 	await nextDay().click();
 	await expect.poll(() => drawnValues(map)).toEqual({ a: 9 });
 	expect(changes.get(widget.id)).toBeUndefined();
+});
+
+test("in the Data Portal's preview, a step writes the day to the draft, with no undo step", async () => {
+	rated();
+	vi.mocked(getMonitors).mockResolvedValue([reading("a")] as never);
+	dailyFigures({ "2026-09-08": { a: 8 }, "2026-09-09": { a: 9 } });
+	const { draft } = await showPreview(rangedMap(region("019")));
+	const map = await madeMap();
+	await expect.poll(() => drawnValues(map)).toEqual({ a: 9 });
+	await previousDay().click();
+	await expect.poll(() => draft.options).toEqual({ at: "2026-09-08" });
+	await expect.poll(() => drawnValues(map)).toEqual({ a: 8 });
+	// The last stop is stored as missing.
+	await nextDay().click();
+	await expect.poll(() => draft.options).toBeUndefined();
+	await expect.poll(() => drawnValues(map)).toEqual({ a: 9 });
+	expect(optionsOf()).toBeUndefined();
+	expect(app().current.session!.canUndo).toBe(false);
 });
 
 test("a step doesn't move the camera, even when a monitor place has no figure that day", async () => {
@@ -4641,10 +4695,11 @@ test("a pinned section's card names its township, a button that pins the townshi
 describe("a section card's Show in a chart", () => {
 	const SECTION = encodeRef({ kind: "feature", id: "section:s1" });
 	/** The Map with a section loaded in the lens, its card pinned. */
-	async function pinnedSection(live = true) {
+	/** With `tile` null, no tile-options context. */
+	async function pinnedSection(tile: TileOptionsContext | null = editing()) {
 		vi.mocked(getMonitors).mockResolvedValue([reading("a")] as never);
 		const widget = useMap();
-		const screen = live ? await showLive(widget, editing()) : await show(widget);
+		const screen = tile ? await showLive(widget, tile) : await show(widget);
 		const map = await madeMap();
 		map.ready = true;
 		await expect.poll(() => townshipFeatures(map)).toHaveLength(2);
@@ -4699,7 +4754,12 @@ describe("a section card's Show in a chart", () => {
 	});
 
 	test("isn't in a preview", async () => {
-		const { screen } = await pinnedSection(false);
+		const { screen } = await pinnedSection(null);
+		expect(button(screen).query()).toBeNull();
+	});
+
+	test("isn't in the Data Portal's preview, whose toolbar edits the draft", async () => {
+		const { screen } = await pinnedSection({ mode: "draft", write() {} });
 		expect(button(screen).query()).toBeNull();
 	});
 
@@ -5781,6 +5841,24 @@ describe("Healthy Places Index", () => {
 		await expect.poll(() => pluginIds(map)).toContain("hpi");
 		app().current.session!.undo();
 		await expect.poll(() => optionsOf()).toEqual({ hpiField: "none", hpiShown: false });
+	});
+
+	test("in the Data Portal's preview, the toolbar's HPI rules edit the draft as an editor's", async () => {
+		const { screen, draft } = await showPreview(hpiMap({ hpiOutline: true }));
+		const map = await madeMap();
+		map.ready = true;
+		await expect.poll(() => hpiSelect()).not.toBeNull();
+		const field = screen.getByRole("combobox", { name: m.getdata_hpi_shade_by() });
+		await field.selectOptions("none");
+		await expect.poll(() => draft.options).toEqual({ hpiField: "none", hpiOutline: true });
+		// The outline off too: hidden in the same change.
+		await screen.getByRole("checkbox", { name: m.map_hpi_outline() }).click();
+		await expect.poll(() => draft.options).toEqual({ hpiField: "none", hpiShown: false });
+		// Picking a field leaves something to draw: shown again.
+		await field.selectOptions("hpi-pm25");
+		await expect.poll(() => draft.options).toEqual({ hpiField: "hpi-pm25" });
+		await expect.poll(() => pluginIds(map)).toContain("hpi");
+		expect(optionsOf()).toEqual({ hpiOutline: true });
 	});
 
 	test("a viewer acting on a hidden HPI sees it for the visit", async () => {
