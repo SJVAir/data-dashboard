@@ -1,28 +1,106 @@
 import "../../../app.css";
+import type { HPIMeta, HPITract } from "@sjvair/sdk";
 import { beforeEach, expect, test, vi } from "vitest";
+import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
+import catalogFixture from "../../../../e2e/fixtures/hpi-catalog.json";
+import metaFixture from "../../../../e2e/fixtures/hpi-meta.json";
+import tractFixture from "../../../../e2e/fixtures/hpi-tract.json";
 import { placePicker } from "$lib/components/dialogs/lazy.svelte";
 import type { ProfileTract } from "$lib/data/hpi-tract";
+import { mapDatasetCatalog, type CatalogEntry } from "$lib/data/metadata";
 import type { PlaceRef } from "$lib/data/schema";
 import type { Dashboard, WidgetInstance } from "$lib/documents/schema";
+import { formatDate } from "$lib/format";
+import { citationText, percentileText } from "$lib/hpi/format";
 import { m } from "$lib/paraglide/messages.js";
 import { createMemoryPlatform } from "$lib/platform/memory";
 import { APP_CONTEXT_KEY, initApp } from "$lib/store/app.svelte";
 import { DocumentSession } from "$lib/store/document-session.svelte";
 import { createMemoryTabHub } from "$lib/store/tab-channel";
+import { generatedTitle } from "../titles.svelte";
 import ProfileWidget from "./ProfileWidget.svelte";
 
-const fake = vi.hoisted(() => ({
-	profileTract: undefined as
-		((place: PlaceRef | undefined, signal?: AbortSignal) => Promise<ProfileTract>) | undefined
-}));
-vi.mock("$lib/data/hpi-tract", () => ({
-	profileTract: (place: PlaceRef | undefined, signal?: AbortSignal) =>
-		fake.profileTract!(place, signal)
-}));
+const META = metaFixture.data as unknown as HPIMeta;
+const TRACT = tractFixture.data as unknown as HPITract;
+const CATALOG = mapDatasetCatalog({ datasets: [catalogFixture] } as never);
+const SCHOOL = { kind: "location", source: "schools", code: "roosevelt" } as const;
 
+type Fakes = {
+	profileTract:
+		((place: PlaceRef | undefined, signal?: AbortSignal) => Promise<ProfileTract>) | undefined;
+	hpiMeta: () => Promise<HPIMeta>;
+	hpiTract: (code: string) => Promise<HPITract | null>;
+	catalog: () => Promise<CatalogEntry[] | "unavailable">;
+	locate: (source: string, code: string) => Promise<unknown>;
+	region: (type: string, code: string) => Promise<unknown>;
+	lookup: (...args: unknown[]) => Promise<unknown[]>;
+	lookups: number;
+	locates: number;
+};
+const fake = vi.hoisted(() => ({}) as Fakes);
+
+// The real `profileTract` runs unless a test stubs it, with stubbed dependencies (the school's
+// point, the point lookup, the tract year).
+// (Its real module is loaded at the call: a factory awaiting modules that are mocked too hangs
+// browser mode.)
+vi.mock("$lib/data/hpi-tract", () => {
+	const deps = {
+		tractYear: async () => 2020,
+		locate: async (source: string, code: string) => {
+			fake.locates++;
+			const found = (await fake.locate(source, code)) as { point?: unknown } | null;
+			return (found?.point ?? null) as { lat: number; lon: number } | null;
+		},
+		lookup: async (...args: unknown[]) => {
+			fake.lookups++;
+			return (await fake.lookup(...args)) as never;
+		}
+	};
+	return {
+		profileTract: async (place: PlaceRef | undefined, signal?: AbortSignal) => {
+			if (fake.profileTract) return fake.profileTract(place, signal);
+			const actual =
+				await vi.importActual<typeof import("$lib/data/hpi-tract")>("$lib/data/hpi-tract");
+			return actual.profileTract(place, signal, deps);
+		}
+	};
+});
+vi.mock("$lib/data/hpi-meta", () => ({
+	HPI_OUTLINE: "outline",
+	hpiMeta: () => fake.hpiMeta(),
+	hpiTract: (code: string) => fake.hpiTract(code),
+	// As the real one: a field's scale from the meta, the outline's for "outline".
+	hpiScale: (meta: HPIMeta, field: string) =>
+		field === "outline"
+			? (meta.outline ?? null)
+			: ((meta.scales as Record<string, unknown>)[field] ?? null)
+}));
+vi.mock("$lib/data", () => {
+	return {
+		getMetadata: () => ({ catalog: () => fake.catalog() }),
+		getResolvers: () => ({
+			locations: { resolve: (source: string, code: string) => fake.locate(source, code) },
+			regions: { resolve: (type: string, code: string) => fake.region(type, code) }
+		})
+	};
+});
 beforeEach(() => {
 	fake.profileTract = undefined;
+	fake.hpiMeta = async () => META;
+	fake.hpiTract = async () => TRACT;
+	fake.catalog = async () => CATALOG;
+	fake.locate = async () => ({
+		name: "Roosevelt High School",
+		keys: [],
+		point: { lat: 36.731, lon: -119.771 }
+	});
+	fake.region = async () => ({ id: "r1", name: "Census Tract 6.02" });
+	fake.lookup = async () => [
+		{ type: "tract", boundary: { version: "2020" }, external_id: "06019000602" }
+	];
+	fake.lookups = 0;
+	fake.locates = 0;
 });
 
 function profile(place?: PlaceRef): WidgetInstance {
@@ -107,4 +185,188 @@ test("a lookup rejected with no reason still shows Retry", async () => {
 	fake.profileTract = () => Promise.reject(undefined);
 	const screen = await show(profile({ kind: "point", lat: 36.7, lon: -119.8 }));
 	await expect.element(screen.getByRole("button", { name: m.widget_state_retry() })).toBeVisible();
+});
+
+const TRACT_PLACE = { kind: "region", type: "tract", code: "06019000602" } as const;
+const SCORE_LEVEL = "Healthier than 0–20% of California tracts";
+
+/** The element's text, once it is rendered. */
+async function textOf(screen: Awaited<ReturnType<typeof show>>, selector: string) {
+	await expect.poll(() => screen.container.querySelector(selector)).not.toBeNull();
+	return screen.container.querySelector(selector)!.textContent ?? "";
+}
+
+test("shows the tract name and the school that led there", async () => {
+	const screen = await show(profile(SCHOOL));
+	await expect
+		.element(screen.getByRole("heading", { name: "Census Tract 6.02, Fresno County" }))
+		.toBeVisible();
+	await expect
+		.element(screen.getByText(m.hpi_profile_via({ place: "Roosevelt High School" })))
+		.toBeVisible();
+	await expect.poll(() => generatedTitle("p1")).toBe("Census Tract 6.02, Fresno County");
+});
+
+test("overall rank in meta's words with the quartile", async () => {
+	const screen = await show(profile(TRACT_PLACE));
+	const text = await textOf(screen, "[data-profile-overall]");
+	expect(text).toContain("Healthy Places Index score");
+	expect(text).toContain(percentileText(META, TRACT.hpi_p!));
+	expect(text).toContain(META.texts.quartile["1"]);
+});
+
+test("life expectancy with its units", async () => {
+	const screen = await show(profile(TRACT_PLACE));
+	const text = await textOf(screen, "[data-profile-life-expectancy]");
+	expect(text).toContain("Life expectancy at birth");
+	expect(text).toContain("70.4 years");
+	expect(text).toContain(percentileText(META, TRACT.leb_p!));
+});
+
+test("areas in meta order, closed; opening one shows its indicators and sets aria-expanded", async () => {
+	const screen = await show(profile(TRACT_PLACE));
+	const order = META.groups.filter((g) => g.entry_type).map((g) => g.key);
+	await expect
+		.poll(() =>
+			[...screen.container.querySelectorAll("[data-profile-area]")].map((e) =>
+				e.getAttribute("data-profile-area")
+			)
+		)
+		.toEqual(order);
+	for (const button of screen.container.querySelectorAll(
+		"[data-profile-area] button[aria-expanded]"
+	))
+		expect(button.getAttribute("aria-expanded")).toBe("false");
+	expect(screen.getByText("Preschool enrollment").query()).toBeNull();
+
+	const education = screen.getByRole("button", { name: "Education", exact: true });
+	await education.click();
+	await expect.element(education).toHaveAttribute("aria-expanded", "true");
+	const text = await textOf(screen, "[data-profile-indicator='hpi-preschool-enrollment']");
+	expect(text).toContain("Preschool enrollment");
+	expect(text).toContain("41%");
+	expect(text).toContain(percentileText(META, TRACT.inpreschool_p!));
+	// The others stay closed.
+	await expect
+		.element(screen.getByRole("button", { name: "Economic", exact: true }))
+		.toHaveAttribute("aria-expanded", "false");
+});
+
+test("keyboard opens and closes an area", async () => {
+	const screen = await show(profile(TRACT_PLACE));
+	const economic = screen.getByRole("button", { name: "Economic", exact: true });
+	await expect.element(economic).toBeVisible();
+	(economic.element() as HTMLElement).focus();
+	await userEvent.keyboard("{Enter}");
+	await expect.element(economic).toHaveAttribute("aria-expanded", "true");
+	await expect.element(screen.getByText("Employed", { exact: true })).toBeVisible();
+	await userEvent.keyboard(" ");
+	await expect.element(economic).toHaveAttribute("aria-expanded", "false");
+	expect(screen.getByText("Employed", { exact: true }).query()).toBeNull();
+});
+
+test("unscored tract shows the reason and its context", async () => {
+	fake.hpiTract = async () =>
+		({
+			...TRACT,
+			hpi: null,
+			hpi_p: null,
+			hpi_quartile: null,
+			least_healthy_25pct: false
+		}) as unknown as HPITract;
+	const screen = await show(profile(TRACT_PLACE));
+	await expect.element(screen.getByText(META.texts.not_scored)).toBeVisible();
+	await expect.element(screen.getByText("1,612 people")).toBeVisible();
+	await expect
+		.element(screen.getByRole("heading", { name: META.groups.at(-1)!.label }))
+		.toBeVisible();
+	expect(screen.getByRole("img").query()).toBeNull();
+	expect(screen.getByText(META.texts.no_value).query()).toBeNull();
+	expect(screen.container.querySelector("[data-profile-area]")).toBeNull();
+});
+
+test("not covered shows the server's text", async () => {
+	fake.hpiTract = async () => null;
+	const screen = await show(profile(TRACT_PLACE));
+	await expect.element(screen.getByText(META.texts.not_covered)).toBeVisible();
+	await expect.element(screen.getByText("Census Tract 6.02", { exact: true })).toBeVisible();
+	expect(screen.getByRole("img").query()).toBeNull();
+	expect(screen.getByText(META.attribution.credit, { exact: false }).query()).toBeNull();
+});
+
+test("a blank indicator shows no_value", async () => {
+	fake.hpiTract = async () =>
+		({ ...TRACT, inpreschool: null, inpreschool_p: null }) as unknown as HPITract;
+	const screen = await show(profile(TRACT_PLACE));
+	await screen.getByRole("button", { name: "Education", exact: true }).click();
+	const text = await textOf(screen, "[data-profile-indicator='hpi-preschool-enrollment']");
+	expect(text).toContain(META.texts.no_value);
+	expect(text).not.toContain("41%");
+});
+
+test("a tract place needs no lookup", async () => {
+	const screen = await show(profile(TRACT_PLACE));
+	await expect
+		.element(screen.getByRole("heading", { name: "Census Tract 6.02, Fresno County" }))
+		.toBeVisible();
+	expect(fake.lookups).toBe(0);
+	expect(fake.locates).toBe(0);
+	expect(
+		screen.getByText(m.hpi_profile_via({ place: "Roosevelt High School" })).query()
+	).toBeNull();
+});
+
+test("a stale answer never replaces the new place's", async () => {
+	let first!: (tract: HPITract) => void;
+	fake.hpiTract = (code) =>
+		code === "06019000602"
+			? new Promise((resolve) => (first = resolve))
+			: Promise.resolve({ ...TRACT, tract: code, name: "Census Tract 9, Fresno County" });
+	const screen = await show(profile(TRACT_PLACE));
+	await expect.poll(() => first).toBeDefined();
+	await screen.rerender({
+		widget: profile({ kind: "region", type: "tract", code: "06019000900" })
+	});
+	await expect
+		.element(screen.getByRole("heading", { name: "Census Tract 9, Fresno County" }))
+		.toBeVisible();
+	first(TRACT);
+	await new Promise((resolve) => setTimeout(resolve, 50));
+	expect(
+		screen.getByRole("heading", { name: "Census Tract 6.02, Fresno County" }).query()
+	).toBeNull();
+	await expect
+		.element(screen.getByRole("heading", { name: "Census Tract 9, Fresno County" }))
+		.toBeVisible();
+});
+
+test("the credit's toggletip holds the citation with today's Pacific date, the copyright and licence", async () => {
+	const screen = await show(profile(TRACT_PLACE));
+	await expect
+		.element(screen.getByText(m.hpi_profile_credit({ credit: META.attribution.credit })))
+		.toBeVisible();
+	await screen.getByRole("button", { name: m.hpi_profile_credit_label() }).click();
+	const status = () =>
+		[...screen.container.querySelectorAll("[role=status]")].map((e) => e.textContent).join("");
+	const citation = citationText(META, new Date());
+	expect(citation).toContain(`Accessed ${formatDate(new Date())}.`);
+	await expect.poll(status).toContain(citation);
+	expect(status()).toContain(META.attribution.copyright.slice(0, 60));
+	expect(status()).toContain(META.attribution.license);
+	expect(status()).toContain(META.attribution.url);
+});
+
+test("the bar's accessible name carries the level label and the percentile words", async () => {
+	const screen = await show(profile(TRACT_PLACE));
+	await expect
+		.element(
+			screen.getByRole("img", {
+				name: m.hpi_profile_bar_label({
+					label: "Healthy Places Index score",
+					level: SCORE_LEVEL,
+					text: percentileText(META, TRACT.hpi_p!)
+				})
+			})
+		)
+		.toBeVisible();
 });
