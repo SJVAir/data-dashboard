@@ -621,4 +621,27 @@ describe("a Neighborhood profile's point", () => {
 		const swapped = withSwaps(doc, await pointSwaps(doc));
 		expect(swapped.body.placeBar).toEqual({ place: { kind: "region", ...TRACT } });
 	});
+
+	it("a profile and a Chart at different points each swap on their own", async () => {
+		const other = { ...POINT, lat: 36.8 };
+		mocked.tractAt.mockImplementation(async (lat) => (lat === POINT.lat ? "06019000100" : null));
+		const doc = withBar(docWith(profile("h", POINT), dataWidget("c", other)), other);
+		const swapped = withSwaps(doc, await pointSwaps(doc));
+		expect(swapped.body.widgets[1].data.place).toEqual({ kind: "region", ...TRACT });
+		expect(swapped.body.widgets[2].data.place).toEqual({
+			kind: "region",
+			type: "zipcode",
+			code: "93721"
+		});
+		expect(swapped.body.placeBar).toEqual({
+			place: { kind: "region", type: "zipcode", code: "93721" }
+		});
+	});
+
+	it("the bar is dropped when only a profile with no region is at its point", async () => {
+		mocked.tractAt.mockResolvedValue(null);
+		const doc = withBar(docWith(profile("h", POINT)), POINT);
+		const swapped = withSwaps(doc, await pointSwaps(doc));
+		expect("placeBar" in swapped.body).toBe(false);
+	});
 });

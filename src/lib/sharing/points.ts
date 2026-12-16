@@ -95,7 +95,8 @@ function lookupInput(
 
 /**
  * Each point widget's region (via `placeRegion`: the widget's own query, so the region it shows
- * now; a Neighborhood profile's is its 2020 tract); rejects when a lookup fails, `signal` aborts, or 20 seconds pass.
+ * now; a Neighborhood profile's is its 2020 tract); rejects when a lookup fails, `signal`
+ * aborts, or 20 seconds pass.
  */
 export async function pointSwaps(doc: Dashboard, signal?: AbortSignal): Promise<PointSwap[]> {
 	const found = pointWidgets(doc);
