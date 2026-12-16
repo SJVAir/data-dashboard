@@ -165,11 +165,11 @@ function profileDoc(place: Place) {
 	};
 }
 
-/** Opens `doc` through a share link (which saves a copy) and waits for its widget. */
-async function openDoc(page: Page, doc: ReturnType<typeof profileDoc>): Promise<void> {
+/** Opens `doc` through a share link (which saves a copy) and waits for its `count` widgets. */
+async function openDoc(page: Page, doc: ReturnType<typeof profileDoc>, count = 1): Promise<void> {
 	await page.goto(shareLinkFor(doc));
 	await expect(page).toHaveURL(DASHBOARD_URL);
-	await expect(widgetTitles(page)).toHaveCount(1);
+	await expect(widgetTitles(page)).toHaveCount(count);
 }
 
 function placePicker(page: Page): Locator {
@@ -404,42 +404,71 @@ test("the profile has no WCAG 2.2 AA violations", async ({ page }) => {
 	await expectNoViolations(page);
 });
 
-test("a Map's HPI shades only the tracts of its Where (the city of Fresno)", async ({
-	page,
-	context
-}) => {
-	const lists: URLSearchParams[] = [];
-	await routeMapHPI(context, lists);
-	const doc = profileDoc({ kind: "region", type: "city", code: "0627000" });
-	Object.assign(doc.body.widgets[0], {
+/** A Map widget at `place` with HPI on, shading by PM2.5 and drawing no monitors. */
+function hpiMapWidget(id: string, x: number, place: Place) {
+	return {
+		id,
 		type: "map",
-		rect: { x: 0, y: 0, w: 8, h: 10 },
+		title: null,
+		rect: { x, y: 0, w: 6, h: 10 },
 		data: {
-			place: { kind: "region", type: "city", code: "0627000" },
+			place,
 			layers: [{ dataset: "air-quality", entryType: "pm25", monitorTypes: [] }, { dataset: "hpi" }]
 		},
 		options: { hpiField: "hpi-pm25" }
-	});
-	await openDoc(page, doc);
-	const title = "PM2.5 map · Fresno";
-	await expect(widgetTitles(page)).toHaveText([title]);
+	};
+}
+
+/** The tract rows of `map`'s feature list (it opens the list). */
+async function listedTracts(map: Locator): Promise<Locator> {
+	const button = map.getByRole("button", { name: "List of features on the map" });
+	await button.focus();
+	await button.press("Enter");
+	return map
+		.getByRole("listbox", { name: "Features on the map" })
+		.getByRole("option", { name: /^Census Tract / });
+}
+
+test("a Map's HPI shades only the tracts of its Where", async ({ page, context }) => {
+	const lists: URLSearchParams[] = [];
+	await routeMapHPI(context, lists);
+	// Side by side: the city of Fresno, whose tracts the list fixture has (all three of the Map's),
+	// and Madera County, which has none there. Every region's outline is Fresno County's in the
+	// fixtures, so the Madera map's view holds the same three tract shapes.
+	const doc = profileDoc({ kind: "region", type: "city", code: "0627000" });
+	doc.body.widgets = [
+		hpiMapWidget("w0", 0, { kind: "region", type: "city", code: "0627000" }),
+		hpiMapWidget("w1", 6, { kind: "region", type: "county", code: "06039" })
+	] as never;
+	await openDoc(page, doc, 2);
+	const fresno = "PM2.5 map · Fresno";
+	const madera = "PM2.5 map · Madera County";
+	await expect(widgetTitles(page)).toHaveText([fresno, madera]);
 	test.skip(!(await hasWebGL(page)), "no WebGL: the map draws no tracts");
 
-	const map = page.getByRole("region", { name: title, exact: true });
-	// The city's tracts (the list's, all three of the Map's fixture tracts), each counted.
+	// The city's tracts, each counted: the values and shapes have loaded (shared by both maps).
+	const city = page.getByRole("region", { name: fresno, exact: true });
 	await expect(
-		map.getByText(
+		city.getByText(
 			`${PM25}: 1 Healthier than 0–20% of California tracts, ` +
 				"1 Healthier than 60–80% of California tracts, 1 No HPI score",
 			{ exact: true }
 		)
 	).toBeVisible();
-	// Looked up as Ranked tracts looks a city up: its server id, tracts overlapping it.
-	const city = lists.filter((l) => l.get("region_id") === "njyup");
-	expect(city.length).toBeGreaterThan(0);
-	expect(city.every((l) => l.get("within_mode") === "overlaps")).toBe(true);
-	expect(city.every((l) => !l.has("least_healthy_25pct"))).toBe(true);
-	// Never every Valley tract.
+	await expect(await listedTracts(city)).toHaveCount(3);
+	// Madera County's: none, though the three shapes are in its view.
+	await expect(
+		await listedTracts(page.getByRole("region", { name: madera, exact: true }))
+	).toHaveCount(0);
+
+	// Looked up as Ranked tracts looks each up: by server id, tracts overlapping a city and
+	// contained in a county; never every Valley tract.
+	const asked = (id: string) => lists.filter((l) => l.get("region_id") === id);
+	expect(asked("njyup").length).toBeGreaterThan(0);
+	expect(asked("njyup").every((l) => l.get("within_mode") === "overlaps")).toBe(true);
+	expect(asked("4fjmg").length).toBeGreaterThan(0);
+	expect(asked("4fjmg").every((l) => l.get("within_mode") === "contained")).toBe(true);
+	expect(lists.every((l) => !l.has("least_healthy_25pct"))).toBe(true);
 	expect(lists.filter((l) => !l.has("region_id"))).toEqual([]);
 });
 
