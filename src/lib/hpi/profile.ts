@@ -41,21 +41,27 @@ export type Profile = {
 	context: { label: string | null; rows: ProfileRow[] };
 };
 
+/** An HPI entry type's catalog label and units; the id and "" when the catalog lacks it. */
+export function typeText(
+	catalog: CatalogEntry[] | undefined,
+	id: string
+): { label: string; units: string } {
+	const type = catalog?.find((entry) => entry.id === HPI)?.entryTypes?.find((t) => t.id === id);
+	return { label: type?.label ?? id, units: type?.units ?? "" };
+}
+
 /** One tract's Healthy Places Index record arranged by the meta's groups, for the profile. */
 export function profileOf(
 	meta: HPIMeta,
 	tract: HPITract,
 	catalog: CatalogEntry[] | undefined
 ): Profile {
-	const types = catalog?.find((entry) => entry.id === HPI)?.entryTypes ?? [];
 	const rowOf = (id: string): ProfileRow | null => {
 		if (!Object.hasOwn(meta.fields, id)) return null;
 		const info = meta.fields[id];
-		const type = types.find((t) => t.id === id);
 		return {
 			id,
-			label: type?.label ?? id,
-			units: type?.units ?? "",
+			...typeText(catalog, id),
 			info,
 			...fieldValue(tract, info),
 			scale: hpiScale(meta, id)
