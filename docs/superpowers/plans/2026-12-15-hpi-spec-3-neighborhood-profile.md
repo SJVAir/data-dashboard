@@ -25,7 +25,9 @@ record through meta's `column` (sjvair.com, `@sjvair/sdk` 5.3.0), so Tasks 7–1
   (`/home/alex/workspace/sjvair/sdk-js/.worktrees/hpi-meta-column`).
 - **Gate (the controller stops and asks):** Task 6 needs `@sjvair/sdk` `5.3.0` released. Until then
   `package.json` and the lockfile keep `5.2.0`; never commit a `file:` or link pin. Tasks 1–5 don't
-  need it. 5.2.0's meta schema strips `column`, so nothing may read `column` before Task 6.
+  need it. 5.2.0's types lack `column`, so nothing may read `column` before Task 6. _(Corrected
+  2026-12-16: 5.2.0 doesn't strip it. The SDK never parses responses at runtime (`jsonCall`, and
+  `HPIMeta` spreads each field), so `column` reached the dashboard; only the type lacked it.)_
 - The shared local stack serves sjvair.com `main` without `column` until the server PR merges and
   the coordinator fast-forwards it: tests use fakes and fixtures, never live `column`.
 - Metadata is the source of truth: every label, unit, format, precision, colour, level label, text
