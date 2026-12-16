@@ -1,6 +1,6 @@
 # HPI spec 4: the Ranked tracts widget — design
 
-Status: draft, for the user's approval (builder check done; my calls marked). Part of the HPI design
+Status: approved by the user, 2026-12-15 (builder check done; my calls marked). Part of the HPI design
 (`docs/superpowers/specs/2026-12-15-hpi-design.md`, approved 2026-12-15; "3. Ranked tracts", "Shared
 rules"), after spec 3 (`2026-12-15-hpi-spec-3-neighborhood-profile-design.md`, built on the same
 branch). Branch `feature/hpi` (data-dashboard), which merges into `main` once, after this spec.
