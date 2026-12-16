@@ -8,7 +8,7 @@
 
 	// The ranked tracts as a real table: a caption, column headers as sort buttons (aria-sort on
 	// the sorted one), one row per tract with its name as a row header. The sort is the parent's
-	// view state (never saved; kept across reloads, reset when the columns change). Every row is
+	// view state (never saved; kept when the data reloads, reset when the columns change). Every row is
 	// shown: about a thousand at most.
 	let {
 		meta,

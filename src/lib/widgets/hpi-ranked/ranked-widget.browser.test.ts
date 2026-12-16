@@ -179,6 +179,12 @@ function rowCodes(screen: Screen): string[] {
 	);
 }
 
+test("a repeated field makes one column, not a crash", async () => {
+	const { screen } = await show(ranked(COUNTY, undefined, ["hpi-score", "hpi-score"]));
+	await expect.poll(() => rowCodes(screen).length).toBe(3);
+	expect(screen.container.querySelectorAll("thead th")).toHaveLength(2);
+});
+
 test("header counts tracts and least healthy", async () => {
 	const { screen } = await show(ranked(COUNTY));
 	await expect

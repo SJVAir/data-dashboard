@@ -38,13 +38,22 @@ function memoFor(deps: TractsDeps): Map<string, Promise<TractsIn>> {
 	return memo;
 }
 
+/** The lists' tracts merged by tract code, first seen first. */
+function mergeByCode(lists: HPITract[][]): HPITract[] {
+	const merged = new Map<string, HPITract>();
+	for (const list of lists)
+		for (const tract of list) if (!merged.has(tract.tract)) merged.set(tract.tract, tract);
+	return [...merged.values()];
+}
+
 async function load(
 	areas: { type: string; code: string }[],
 	leastHealthyOnly: boolean,
 	deps: TractsDeps
 ): Promise<TractsIn> {
 	const extra = leastHealthyOnly ? { least_healthy_25pct: true } : {};
-	if (areas.length === 0) return { tracts: await deps.list({ ...extra }), missing: [] };
+	if (areas.length === 0)
+		return { tracts: mergeByCode([await deps.list({ ...extra })]), missing: [] };
 	const found = await Promise.all(
 		areas.map(async (area) => ({ area, id: await deps.regionId(area.type, area.code) }))
 	);
@@ -56,10 +65,7 @@ async function load(
 			deps.list({ region_id: f.id, within_mode: withinMode(f.area.type), ...extra })
 		)
 	);
-	const merged = new Map<string, HPITract>();
-	for (const list of lists)
-		for (const tract of list) if (!merged.has(tract.tract)) merged.set(tract.tract, tract);
-	return { tracts: [...merged.values()], missing };
+	return { tracts: mergeByCode(lists), missing };
 }
 
 /**

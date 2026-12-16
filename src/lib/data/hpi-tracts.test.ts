@@ -1,6 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { HPITract } from "@sjvair/sdk";
-import { hpiTractsIn, resetHpiTracts, withinMode, type TractsDeps } from "./hpi-tracts";
+import {
+	appTractsDeps,
+	hpiTractsIn,
+	resetHpiTracts,
+	withinMode,
+	type TractsDeps
+} from "./hpi-tracts";
+
+const resolve = vi.hoisted(() => vi.fn());
+vi.mock("./index", () => ({ getResolvers: () => ({ regions: { resolve } }) }));
 
 const t = (tract: string) => ({ tract }) as unknown as HPITract;
 
@@ -30,6 +39,12 @@ describe("hpiTractsIn", () => {
 		expect(d.list).toHaveBeenCalledTimes(1);
 		expect(d.list).toHaveBeenCalledWith({});
 		expect(d.regionId).not.toHaveBeenCalled();
+	});
+
+	it("no areas merges repeated codes in the list by code", async () => {
+		const d = deps({ list: vi.fn(async () => [t("a"), t("b"), t("a")]) });
+		const result = await hpiTractsIn([], false, undefined, d);
+		expect(result.tracts.map((x) => x.tract)).toEqual(["a", "b"]);
 	});
 
 	it("the switch adds least_healthy_25pct=true", async () => {
@@ -143,5 +158,16 @@ describe("hpiTractsIn", () => {
 		await expect(other).resolves.toBeDefined();
 		expect(d.list).toHaveBeenCalledTimes(1);
 		expect(vi.mocked(d.list).mock.calls[0][1]).toBeUndefined();
+	});
+});
+
+describe("appTractsDeps.regionId", () => {
+	it("maps a found region to its id, and not found or unsupported to null", async () => {
+		resolve.mockResolvedValueOnce({ id: "sq1" });
+		expect(await appTractsDeps.regionId("county", "06019")).toBe("sq1");
+		resolve.mockResolvedValueOnce(null);
+		expect(await appTractsDeps.regionId("county", "x")).toBeNull();
+		resolve.mockResolvedValueOnce("unsupported");
+		expect(await appTractsDeps.regionId("zip", "x")).toBeNull();
 	});
 });

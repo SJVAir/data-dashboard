@@ -3120,9 +3120,9 @@ editing. Viewing is described in "Security baseline for untrusted content".
   meta's quartile words for screen readers, and each cell's percentile in meta's words over the
   value. An unscored tract shows meta's `no_score_label` only in cells it has no value for. Sorting
   (`src/lib/hpi/ranked.ts`) is by percentile, by value for a context field; rows with no value sort
-  last in either direction, ties by tract code. The sort is view state: never saved, kept across
-  reloads, back to the default when the columns change. The edge and missing-areas notes, then the
-  credit (`widgets/shared/HpiCredit.svelte`, shared with the profile).
+  last in either direction, ties by tract code. The sort is view state: never saved, kept when
+  the data reloads (the switch, the areas, Retry), back to the default when the columns change.
+  The edge and missing-areas notes, then the credit (`widgets/shared/HpiCredit.svelte`, shared with the profile).
 - **The switch** ("Least healthy 25% only", `LeastHealthySwitch.svelte`, a native checkbox with
   `role="switch"`) is the server's `least_healthy_25pct=true` filter. It goes through
   `TileOptionsContext` like the Map's toolbar: saved in edit mode, held for the visit in view mode

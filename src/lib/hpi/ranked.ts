@@ -17,13 +17,13 @@ export type RankedSort = {
 	dir: "asc" | "desc";
 };
 
-/** The chosen fields as columns, in order; ids the meta doesn't know are left out. */
+/** The chosen fields as columns, in order; a repeated id is one column, and ids the meta doesn't know are left out. */
 export function rankedColumns(
 	meta: HPIMeta,
 	catalog: CatalogEntry[] | undefined,
 	fields: string[]
 ): RankedColumn[] {
-	return fields.flatMap((id) =>
+	return [...new Set(fields)].flatMap((id) =>
 		Object.hasOwn(meta.fields, id) ? [{ id, ...typeText(catalog, id), info: meta.fields[id] }] : []
 	);
 }

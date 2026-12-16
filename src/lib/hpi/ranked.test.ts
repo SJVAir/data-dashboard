@@ -49,6 +49,13 @@ const tract = (
 		least_healthy_25pct: lh
 	}) as unknown as HPITract;
 
+describe("rankedColumns with a repeated field", () => {
+	it("makes one column for an id it has already emitted", () => {
+		const c = rankedColumns(META, CATALOG, ["hpi-score", "hpi-score", "hpi-population"]);
+		expect(c.map((x) => x.id)).toEqual(["hpi-score", "hpi-population"]);
+	});
+});
+
 const cols = rankedColumns(META, CATALOG, ["hpi-score", "hpi-population"]);
 const codes = (rows: { code: string }[]) => rows.map((r) => r.code);
 

@@ -295,7 +295,7 @@ export async function downloadDataCsv(
 	type?: string,
 	options?: unknown
 ): Promise<CsvResult> {
-	// A Neighborhood profile's file is its own layout; its code stays out of the other chunks.
+	// An HPI type's file is its own layout; its code stays out of the other chunks.
 	if (type === HPI_RANKED_TYPE) {
 		const { downloadRankedCsv } = await import("$lib/hpi/ranked-csv");
 		return downloadRankedCsv(config, save, options);
