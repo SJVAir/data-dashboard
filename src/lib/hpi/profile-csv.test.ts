@@ -1,10 +1,22 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { HPIMeta, HPITract } from "@sjvair/sdk";
 import type { CatalogEntry } from "$lib/data/metadata";
 import { profileFileName } from "$lib/sharing/file-names";
-import { attributionLines, profileCsv } from "./profile-csv";
+import { attributionLines, downloadProfileCsv, profileCsv } from "./profile-csv";
 import { citationText } from "./format";
 import { profileOf } from "./profile";
+
+const fake = vi.hoisted(() => ({
+	record: null as unknown,
+	meta: null as unknown,
+	catalog: undefined as unknown
+}));
+vi.mock("$lib/data", () => ({ getMetadata: () => ({ catalog: async () => fake.catalog }) }));
+vi.mock("$lib/data/hpi-meta", () => ({
+	hpiMeta: async () => fake.meta,
+	hpiTract: async () => fake.record,
+	hpiScale: () => null
+}));
 
 const field = (column: string, role: string, group: string, percentile = true) => ({
 	column,
@@ -167,5 +179,38 @@ describe("profileFileName", () => {
 		expect(profileFileName("Census Tract 5.02, Fresno County")).toBe(
 			"neighborhood-profile-census-tract-502-fresno-county.csv"
 		);
+	});
+});
+
+describe("downloadProfileCsv", () => {
+	const saved: { name: string; contents: string; type: string }[] = [];
+	const save = (name: string, contents: string, type: string) => {
+		saved.push({ name, contents, type });
+	};
+	const config = { place: { kind: "region", type: "tract", code: CODE }, layers: [] } as never;
+	beforeEach(() => {
+		saved.length = 0;
+		fake.meta = META;
+		fake.catalog = CATALOG;
+	});
+
+	it("a tract HPI has no row for saves the note and only the header, named from the code", async () => {
+		fake.record = null;
+		await downloadProfileCsv(config, save);
+		expect(saved).toHaveLength(1);
+		expect(saved[0].name).toBe(profileFileName(CODE));
+		const out = lines(saved[0].contents);
+		expect(out[6]).toBe('"HPI has no row here."');
+		expect(out[8]).toBe("tract,tract_name,group,entry_type,field,value,unit,percentile");
+		expect(out.slice(9)).toEqual([""]);
+	});
+
+	it("an unscored tract saves the note and every row", async () => {
+		fake.record = tract({ hpi_quartile: null, hpi: null, hpi_p: null });
+		await downloadProfileCsv(config, save);
+		expect(saved[0].name).toBe(profileFileName("Census Tract 5.02, Fresno County"));
+		const out = lines(saved[0].contents);
+		expect(out[6]).toBe('"HPI does not score this tract."');
+		expect(out.slice(9, -1)).toHaveLength(5);
 	});
 });

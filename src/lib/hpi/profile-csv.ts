@@ -76,20 +76,14 @@ export function profileCsv(
 	else if (!profile.scored) lines.push(quote(meta.texts.not_scored));
 	lines.push("", COLUMNS.join(","));
 	if (profile) {
-		const rows: [ProfileRow | null, string][] = [
-			[profile.overall, profile.overall ? groupLabel(meta, profile.overall.id) : ""],
-			[
-				profile.lifeExpectancy,
-				profile.lifeExpectancy ? groupLabel(meta, profile.lifeExpectancy.id) : ""
-			]
+		const rows: (ProfileRow | null)[] = [
+			profile.overall,
+			profile.lifeExpectancy,
+			...profile.areas.flatMap((area) => [area.row, ...area.indicators]),
+			...profile.context.rows
 		];
-		for (const area of profile.areas) {
-			const label = area.label || area.key;
-			rows.push([area.row, label], ...area.indicators.map((r): [ProfileRow, string] => [r, label]));
-		}
-		const context = profile.context.label;
-		for (const r of profile.context.rows) rows.push([r, context ?? groupLabel(meta, r.id)]);
-		for (const [row, group] of rows) if (row) lines.push(rowOf(code, profile, row, group));
+		for (const row of rows)
+			if (row) lines.push(rowOf(code, profile, row, groupLabel(meta, row.id)));
 	}
 	return `${lines.join("\r\n")}\r\n`;
 }
