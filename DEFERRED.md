@@ -2575,6 +2575,17 @@ parentheses; search for its title.
 
 ## UI & UX
 
+- **Empty states tell viewers to use the Data Portal, which they can't open.** _Deferred 2026-12-16
+  (the user; found in review on `feature/hpi`)._ `widget_empty_add_layers`, `map_empty_add_layers`
+  and `map_empty_add_place` say "…in the Data Portal" on a dashboard (and "…under What/Where" in the
+  Data Portal's preview, `isDraft`). A viewer of a live share link (tile options `mode: "view"`) or
+  a dashboard opened read-only (`readOnly`, e.g. `"unkept"`) gets the dashboard wording, though
+  they have no "Open in Data Portal". The old "…in Edit data" wording had the same gap. Checked in the code
+  (`MapWidget.svelte`'s `idleText`, `idle-text.ts`, `RankedWidget.svelte`), not seen on a live share
+  link. A fragment share link isn't affected: it saves the person's own copy (`Import.svelte` →
+  `saveCopy`). **Why deferred:** the user's call; it needs view-only wording, as the sites' note has
+  ("This map has no place, so {layers} can't be shown."). **Revisit when** live share links or
+  read-only dashboards get their next change, or someone reports it.
 - **The top bar is three rows on a phone.** _Deferred 2026-11-25 (the user, after #77)._ With the
   logo on its own and "Dashboard" and "Data Portal" as ghost-button nav links
   (`src/lib/components/shell/TopNav.svelte`), a phone-width top bar wraps to three rows (`data-dashboard-d4`'s finding). The user saw it in the
