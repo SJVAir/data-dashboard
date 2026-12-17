@@ -1477,45 +1477,51 @@
 			data-testid="get-data-preview-column"
 			{@attach scrollFocusable}
 		>
-			<!-- Show as, then the type's own options on a row of their own (a button opening a panel
-			     over the preview). The row is kept, empty, for a type without options, so Show as
-			     keeps its width and the preview doesn't move when the type changes. -->
-			<ShowAs types={showAs} value={plain.type} onchange={setType} />
-			<div class="flex min-h-8 items-center" data-testid="get-data-type-options-row">
-				{#if showTypeOptions && type?.optionsLabel}
-					<TypeOptionsButton label={type.optionsLabel()} bind:open={optionsOpen}>
-						{#if plain.type === HPI_RANKED_TYPE}
-							<LeastHealthySwitch
-								checked={rankedOptions(plain.options).leastHealthyOnly}
-								onchange={setLeastHealthyOnly}
-							/>
-						{:else if plain.type === MAP_TYPE}
-							<MapOptions
-								groups={locationGroups}
-								ticked={tickedLocations}
-								onlocations={(types) => setLocationTypes(draft, types, locationGroups)}
-								fill={mapOptions(plain).fill}
-								{fillTypes}
-								onfill={(t) => setMapFill(draft, t)}
-							/>
-						{:else if isNow}
-							<!-- A now type's alert levels, one per pollutant (chosen in Air quality). -->
-							<NowControls
-								alerts={nowAlerts}
-								onthreshold={setThreshold}
-								onretry={(e) => void levelsOf(e)}
-							/>
-						{:else if shownLevels}
-							<ThresholdLineControl
-								levels={shownLevels}
-								thresholds={plain.thresholds}
-								onthreshold={setLineThreshold}
-								onretry={() => void levelsOf(lineEntryType)}
-								marks={isCalendarType(plain.type)}
-							/>
-						{/if}
-					</TypeOptionsButton>
-				{/if}
+			<!-- Show as, then the type's own options (a button opening a panel over the preview). From
+			     md up the button has a row of its own, kept, empty, for a type without options, so
+			     Show as keeps its width and the preview doesn't move when the type changes. On a
+			     phone it sits beside Show as, at the row's bottom, so the preview stays high enough to
+			     clear the sticky "Add to" bar. -->
+			<div class="flex flex-wrap items-end gap-2 md:flex-col md:flex-nowrap md:items-stretch">
+				<div class="min-w-0 flex-1 md:flex-none">
+					<ShowAs types={showAs} value={plain.type} onchange={setType} />
+				</div>
+				<div class="flex items-center md:min-h-8" data-testid="get-data-type-options-row">
+					{#if showTypeOptions && type?.optionsLabel}
+						<TypeOptionsButton label={type.optionsLabel()} bind:open={optionsOpen}>
+							{#if plain.type === HPI_RANKED_TYPE}
+								<LeastHealthySwitch
+									checked={rankedOptions(plain.options).leastHealthyOnly}
+									onchange={setLeastHealthyOnly}
+								/>
+							{:else if plain.type === MAP_TYPE}
+								<MapOptions
+									groups={locationGroups}
+									ticked={tickedLocations}
+									onlocations={(types) => setLocationTypes(draft, types, locationGroups)}
+									fill={mapOptions(plain).fill}
+									{fillTypes}
+									onfill={(t) => setMapFill(draft, t)}
+								/>
+							{:else if isNow}
+								<!-- A now type's alert levels, one per pollutant (chosen in Air quality). -->
+								<NowControls
+									alerts={nowAlerts}
+									onthreshold={setThreshold}
+									onretry={(e) => void levelsOf(e)}
+								/>
+							{:else if shownLevels}
+								<ThresholdLineControl
+									levels={shownLevels}
+									thresholds={plain.thresholds}
+									onthreshold={setLineThreshold}
+									onretry={() => void levelsOf(lineEntryType)}
+									marks={isCalendarType(plain.type)}
+								/>
+							{/if}
+						</TypeOptionsButton>
+					{/if}
+				</div>
 			</div>
 			{#if overlayFor}
 				<label class="flex flex-wrap items-center gap-2 text-sm">

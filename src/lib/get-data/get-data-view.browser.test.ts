@@ -3193,6 +3193,22 @@ test("the options button sits under Show as, and switching types moves neither S
 	}
 });
 
+// On a phone the options button sits beside Show as, at the bottom of its row (the 2026-11-25
+// phone design), not on a row of its own: the extra row pushed the preview's centre (the Map's
+// no-WebGL Retry) under the sticky "Add to" bar.
+test("on a phone the options button sits beside Show as, not on a row under it", async () => {
+	await page.viewport(390, 844);
+	const { host } = await show(monitorsDraft(["m1"]));
+	const showAs = page.getByRole("group", { name: m.get_data_show_as(), exact: true });
+	const button = page.getByRole("button", { name: "Chart options" });
+	await expect.element(button).toBeVisible();
+	const showAsBox = showAs.element().getBoundingClientRect();
+	const buttonBox = button.element().getBoundingClientRect();
+	expect(buttonBox.top).toBeLessThan(showAsBox.bottom);
+	expect(buttonBox.left).toBeGreaterThanOrEqual(showAsBox.right - 0.5);
+	host.remove();
+});
+
 test("a Chart's Threshold line defaults to Off and saves the chosen level", async () => {
 	const { host, current } = await show(monitorsDraft(["m1"]));
 	const select = page.getByRole("combobox", { name: m.get_data_line_at_level() });

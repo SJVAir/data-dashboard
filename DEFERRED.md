@@ -2591,18 +2591,6 @@ parentheses; search for its title.
 
 ## UI & UX
 
-- **The options row under Show as pushes the phone preview's Retry under the sticky "Add to" bar
-  (Firefox CI fails).** _Deferred 2026-12-16 (the user)._ PR #83's CI run 49949683349 failed
-  `e2e-full (firefox)` in `e2e/get-data.spec.ts` "on a phone the Map options panel fits the screen,
-  scrolls inside, and passes axe" (light and dark): axe `target-size`, a button partly obscured (55
-  x 15.7 px visible). Checked locally in Firefox with WebGL off (as on CI): the Map preview's
-  no-WebGL error state shows a centred Retry at y 798-826 px, and the sticky bar's "Add to" button
-  sits at y 804-836 px (390 x 844 screen, Map options open). With 5548462 (the options button on its
-  own row under Show as) undone in the working tree, both tests pass; with it, both fail. Chromium
-  (which draws the map) and WebKit passed. Options offered, none chosen: (1) on phones only, put the
-  options button back beside Show as (the 2026-11-25 phone design); (2) keep the row and give the
-  phone layout enough bottom space that the preview's centre isn't under the sticky bar. **Why
-  deferred:** the user's call. **Revisit before** #83 merges: its Firefox CI job fails until then.
 - **Empty states tell viewers to use the Data Portal, which they can't open.** _Deferred 2026-12-16
   (the user; found in review on `feature/hpi`)._ `widget_empty_add_layers`, `map_empty_add_layers`
   and `map_empty_add_place` say "…in the Data Portal" on a dashboard (and "…under What/Where" in the

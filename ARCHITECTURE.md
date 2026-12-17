@@ -322,7 +322,9 @@ now inside the dataset sections.
   the user; it was beside Show as from 2026-11-25, so an always-open section there wouldn't push the
   preview down, but sharing the row took width from Show as only for types with options, so Show as
   rewrapped and the button moved whenever the type changed). The row is kept, empty, for a type
-  without options, so neither Show as nor the preview moves. The button is named by one whole message
+  without options, so neither Show as nor the preview moves. **On a phone (below `md`) the button
+  stays beside Show as, at the bottom of its row** (2026-12-17, the user): the extra row pushed the
+  preview's centre, e.g. the Map's no-WebGL Retry, under the sticky "Add to" bar. The button is named by one whole message
   per type held on its registry entry (`optionsLabel`): the **level line** for the Chart and both
   calendars ("Chart options", "Calendar options"), the **alert levels** for Current conditions
   and "Can we go outside?" ("Alert levels"), and **"Map options"** (below). The button opens a

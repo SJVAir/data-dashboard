@@ -6,11 +6,12 @@
 	import { cn } from "$lib/utils";
 
 	/**
-	 * A type's own settings (e.g. "Chart options"), on their own row under Show as: a button that
-	 * opens them in a panel floating over the preview, so the preview doesn't move. The panel opens
-	 * from the button's start, over the preview below. Esc, a click outside or Tab past its last
-	 * control closes it. The panel follows the button in the page (not portalled), so Tab moves on
-	 * from it to what comes next. On a phone it takes the screen's width less its margins.
+	 * A type's own settings (e.g. "Chart options"), on their own row under Show as (beside it on a
+	 * phone): a button that opens them in a panel floating over the preview, so the preview doesn't
+	 * move. The panel opens from the button's start, over the preview below. Esc, a click outside or
+	 * Tab past its last control closes it. The panel follows the button in the page (not portalled),
+	 * so Tab moves on from it to what comes next. On a phone it takes the screen's width less its
+	 * margins.
 	 */
 	let {
 		label,
