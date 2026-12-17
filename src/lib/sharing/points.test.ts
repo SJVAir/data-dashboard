@@ -21,6 +21,7 @@ import {
 } from "./points";
 
 const mocked = vi.hoisted(() => ({
+	tractAt: vi.fn<(lat: number, lon: number, signal?: AbortSignal) => Promise<string | null>>(),
 	placeRegion:
 		vi.fn<
 			(input: QueryInput, signal?: AbortSignal) => Promise<{ type: string; code: string } | null>
@@ -33,6 +34,8 @@ vi.mock("$lib/data", () => ({
 	getMetadata: () => ({ catalog: mocked.catalog }),
 	getResolvers: () => ({ regions: { resolve: mocked.resolve } })
 }));
+
+vi.mock("$lib/data/hpi-tract", () => ({ tractAt: mocked.tractAt }));
 
 const POINT = { kind: "point", lat: 36.7378, lon: -119.7871 } as const;
 const RANGE = { kind: "trailing", amount: 30, unit: "day" } as const;
@@ -62,6 +65,8 @@ beforeEach(() => {
 	registerWidgetType(forecastType);
 	registerWidgetType(mapType);
 	mocked.placeRegion.mockReset();
+	mocked.tractAt.mockReset();
+	mocked.tractAt.mockResolvedValue("06019000100");
 	mocked.resolve.mockReset();
 	mocked.catalog.mockReset();
 	mocked.catalog.mockResolvedValue(FIXTURE_CATALOG);
@@ -559,5 +564,99 @@ describe("summarizeSwaps and swapNotice", () => {
 		expect(swapNotice(summary)).toBe(
 			"Your location is outside the area SJVAir covers, so it's left out."
 		);
+	});
+});
+
+/** A Neighborhood profile at `place`. */
+function profile(id: string, place?: PlaceRef): WidgetInstance {
+	return {
+		id,
+		type: "hpi-profile",
+		title: null,
+		rect: { x: 0, y: 0, w: 4, h: 6 },
+		data: { ...(place ? { place } : {}), layers: [] }
+	};
+}
+
+describe("a Neighborhood profile's point", () => {
+	const TRACT = { type: "tract", code: "06019000100" };
+
+	it("pointSwaps looks up a profile's point as its tract", async () => {
+		const doc = docWith(profile("h", POINT));
+		const swaps = await pointSwaps(doc);
+		expect(swaps).toEqual([
+			{ widgetId: "h", point: { lat: POINT.lat, lon: POINT.lon }, region: TRACT }
+		]);
+		expect(mocked.tractAt).toHaveBeenCalledWith(POINT.lat, POINT.lon, expect.any(AbortSignal));
+		expect(mocked.placeRegion).not.toHaveBeenCalled();
+	});
+
+	it("a point outside every tract has no region", async () => {
+		mocked.tractAt.mockResolvedValue(null);
+		const swaps = await pointSwaps(docWith(profile("h", POINT)));
+		expect(swaps[0].region).toBeNull();
+	});
+
+	it("withSwaps gives a profile its tract", async () => {
+		const doc = docWith(profile("h", POINT));
+		const swapped = withSwaps(doc, await pointSwaps(doc));
+		expect(swapped.body.widgets[1].data.place).toEqual({ kind: "region", ...TRACT });
+	});
+
+	const withBar = (doc: Dashboard, place: ChosenPlace): Dashboard => ({
+		...doc,
+		body: { ...doc.body, placeBar: { place } }
+	});
+
+	it("the bar prefers another widget's area", async () => {
+		const doc = withBar(docWith(profile("h", POINT), dataWidget("c", POINT)), POINT);
+		const swapped = withSwaps(doc, await pointSwaps(doc));
+		expect(swapped.body.placeBar).toEqual({
+			place: { kind: "region", type: "zipcode", code: "93721" }
+		});
+	});
+
+	it("the bar takes the tract when only a profile is at its point", async () => {
+		const doc = withBar(docWith(profile("h", POINT)), POINT);
+		const swapped = withSwaps(doc, await pointSwaps(doc));
+		expect(swapped.body.placeBar).toEqual({ place: { kind: "region", ...TRACT } });
+	});
+
+	it("a profile and a Chart at different points each swap on their own", async () => {
+		const other = { ...POINT, lat: 36.8 };
+		mocked.tractAt.mockImplementation(async (lat) => (lat === POINT.lat ? "06019000100" : null));
+		const doc = withBar(docWith(profile("h", POINT), dataWidget("c", other)), other);
+		const swapped = withSwaps(doc, await pointSwaps(doc));
+		expect(swapped.body.widgets[1].data.place).toEqual({ kind: "region", ...TRACT });
+		expect(swapped.body.widgets[2].data.place).toEqual({
+			kind: "region",
+			type: "zipcode",
+			code: "93721"
+		});
+		expect(swapped.body.placeBar).toEqual({
+			place: { kind: "region", type: "zipcode", code: "93721" }
+		});
+	});
+
+	it("the bar is dropped when only a profile with no region is at its point", async () => {
+		mocked.tractAt.mockResolvedValue(null);
+		const doc = withBar(docWith(profile("h", POINT)), POINT);
+		const swapped = withSwaps(doc, await pointSwaps(doc));
+		expect("placeBar" in swapped.body).toBe(false);
+	});
+});
+
+describe("Ranked tracts and points", () => {
+	it("ranked tracts never holds a point, so nothing is swapped", async () => {
+		const ranked: WidgetInstance = {
+			id: "r",
+			type: "hpi-ranked",
+			title: null,
+			rect: { x: 0, y: 0, w: 8, h: 8 },
+			data: { place: { kind: "region", type: "county", code: "06019" }, layers: [] }
+		};
+		const doc = docWith(ranked);
+		expect(hasPoints(doc)).toBe(false);
+		expect(await pointSwaps(doc)).toEqual([]);
 	});
 });

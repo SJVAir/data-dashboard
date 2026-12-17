@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { toast } from "svelte-sonner";
 import { render } from "vitest-browser-svelte";
 import { page, userEvent } from "vitest/browser";
-import { getRegionsMeta } from "@sjvair/sdk";
+import { getHPIMeta, getRegionsMeta } from "@sjvair/sdk";
 import { announce, announcer } from "$lib/a11y/announcer.svelte";
 import { placePicker, requested } from "$lib/components/dialogs/lazy.svelte";
 import type { AdapterContext, RegionResolver } from "$lib/data/adapters/registry";
@@ -47,6 +47,13 @@ vi.mock("$lib/data", () => ({
 	placeRegion: (input: unknown, signal?: AbortSignal) => fake.placeRegion!(input, signal)
 }));
 
+const tracts = vi.hoisted(() => ({
+	tractAt: undefined as undefined | ((lat: number, lon: number) => Promise<string | null>)
+}));
+vi.mock("$lib/data/hpi-tract", () => ({
+	tractAt: (lat: number, lon: number) => tracts.tractAt!(lat, lon)
+}));
+
 const META = {
 	types: {
 		county: { type: "county", label: "County", count: 8, parents: [], browsable: false },
@@ -83,6 +90,8 @@ let placeRegion: ReturnType<
 beforeEach(async () => {
 	await page.viewport(1280, 800);
 	vi.mocked(getRegionsMeta).mockResolvedValue(META as never);
+	// HPI tiles (Ranked tracts) stay loading here: only their place matters.
+	vi.mocked(getHPIMeta).mockReturnValue(new Promise(() => {}));
 	fake.metadata = fixtureMetadata();
 	const regions: RegionResolver = {
 		resolve: async (type, code) => {
@@ -322,6 +331,19 @@ test("on a live-shared dashboard, Use my location saves the region and says so (
 	expect(placeRegion.mock.calls[0][1]).toBeInstanceOf(AbortSignal);
 	session.undo();
 	expect(layerOf(session).place).toBeUndefined();
+});
+
+test("on a live-shared dashboard, a point picked for a profile becomes its tract", async () => {
+	tracts.tractAt = vi.fn(async () => "06019000100");
+	const { app, platform, session } = await show(widget({}, "hpi-profile"));
+	platform.geolocation.script({ ok: true, lat: 36.75, lon: -119.79 });
+	await openFromMenu();
+	shareByLink(app, session);
+	await page.getByRole("button", { name: m.place_picker_use_location() }).click();
+	await expect.element(dialog()).not.toBeInTheDocument();
+	expect(tracts.tractAt).toHaveBeenCalledWith(36.75, -119.79);
+	expect(layerOf(session).place).toEqual({ kind: "region", type: "tract", code: "06019000100" });
+	expect(placeRegion).not.toHaveBeenCalled();
 });
 
 test("on a live-shared dashboard, a now tile's location is looked up as the tile reads it", async () => {
@@ -608,7 +630,7 @@ test("a minimized widget's taskbar menu has Change place too", async () => {
 	await expect.element(page.getByRole("combobox", { name: m.place_picker_label() })).toBeVisible();
 });
 
-for (const type of ["chart", "data-table"]) {
+for (const type of ["chart", "data-table", "hpi-ranked"]) {
 	test(`Change place on a ${type} offers areas only: no schools or "my location"`, async () => {
 		await show(widget({ place: COUNTY }, type));
 		await openFromMenu();

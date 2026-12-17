@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { m } from "$lib/paraglide/messages.js";
 import {
+	compareNames,
 	dateTimeFormat,
 	formatDate,
 	formatDayOfMonth,
@@ -186,5 +187,13 @@ describe("format", () => {
 		} finally {
 			spy.mockRestore();
 		}
+	});
+});
+
+describe("compareNames", () => {
+	it("reads digit runs as numbers", () => {
+		expect(compareNames("Census Tract 2", "Census Tract 10")).toBeLessThan(0);
+		expect(compareNames("Census Tract 10", "Census Tract 2")).toBeGreaterThan(0);
+		expect(compareNames("Census Tract 2", "Census Tract 2")).toBe(0);
 	});
 });

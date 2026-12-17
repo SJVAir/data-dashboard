@@ -8,6 +8,7 @@ vi.mock("@sjvair/sdk", () => ({
 	getForecastsMeta: vi.fn(),
 	getCalHeatScoreMeta: vi.fn(),
 	getPesticidesMeta: vi.fn(),
+	getHPIMeta: vi.fn(),
 	getRegionsMeta: vi.fn()
 }));
 
@@ -16,6 +17,7 @@ import {
 	getDatasetCatalog,
 	getForecastsMeta,
 	getHMSMeta,
+	getHPIMeta,
 	getMonitorsList,
 	getMonitorsMeta,
 	getPesticidesMeta,
@@ -28,6 +30,7 @@ import {
 	type CatalogEntry,
 	type Level
 } from "./metadata";
+import { resetHpiMeta } from "./hpi-meta";
 import { resetPesticideMeta } from "./pesticide-meta";
 import { fixtureMetadata } from "./testing/fixtures";
 import {
@@ -251,7 +254,7 @@ describe("createWebMetadata().catalog", () => {
 							units: "",
 							resolutions: ["raw", "decade" as never, "day"],
 							aggregate: null,
-							display: { precision: 1, chart: "line", y_min: 0 },
+							display: { precision: 1, chart: "line", y_min: 0, format: null },
 							retired: { since: "2026-01-01T00:00:00Z", replaced_by: "pm25" }
 						},
 						{
@@ -261,7 +264,7 @@ describe("createWebMetadata().catalog", () => {
 							units: "",
 							resolutions: [],
 							aggregate: null,
-							display: { precision: null, chart: null, y_min: null },
+							display: { precision: null, chart: null, y_min: null, format: null },
 							retired: { since: "2026-02-01T00:00:00Z", replaced_by: null }
 						}
 					],
@@ -920,6 +923,29 @@ describe("serverScale and monitorTypeInterval", () => {
 		expect(await md.levels("spray-notice")).toEqual([]);
 		expect(getPesticidesMeta).toHaveBeenCalledTimes(1);
 		resetPesticideMeta();
+	});
+
+	it("the HPI scales come from the HPI meta, a field's or the outline", async () => {
+		resetHpiMeta();
+		const pm25 = {
+			id: "hpi-pm25",
+			label: "PM2.5",
+			kind: "range",
+			levels: [lvl("low", "Low", "#111111", 0, null, 5)]
+		};
+		const outline = {
+			id: "outline",
+			label: "Least healthy",
+			levels: [lvl("o", "Outline", "#000000", 0, null, null)]
+		};
+		vi.mocked(getHPIMeta).mockResolvedValue({ scales: { "hpi-pm25": pm25 }, outline } as never);
+		const md = createWebMetadata();
+		expect(await md.serverScale("hpi", "hpi-pm25")).toBe(pm25);
+		expect(await md.serverScale("hpi", "outline")).toBe(outline);
+		expect(await md.serverScale("hpi", "nope")).toBeNull();
+		expect((await md.datasetLevels("hpi", "hpi-pm25")).map((l) => l.key)).toEqual(["low"]);
+		expect(getHPIMeta).toHaveBeenCalledTimes(1);
+		resetHpiMeta();
 	});
 
 	it("reads a monitor type's reporting interval", async () => {

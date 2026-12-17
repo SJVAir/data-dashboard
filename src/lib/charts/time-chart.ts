@@ -368,6 +368,7 @@ export function createTimeChart(
 					}
 				],
 				setCursor: [(u) => events.onCursor(u.cursor.idx ?? null)],
+				setSize: [reshowCursor],
 				setScale: [
 					(u, key) => {
 						if (key !== "x") return;
@@ -484,6 +485,7 @@ export function createTimeChart(
 					}
 				],
 				hooks: {
+					setSize: [reshowCursor],
 					draw: [
 						(p) => {
 							const r = ratio();
@@ -575,6 +577,19 @@ export function createTimeChart(
 			u.redraw(false);
 		}
 	};
+}
+
+/**
+ * Shows a plot's cursor again after a resize. uPlot hides a cursor placed outside its plot area
+ * (as a strip's is when the cursor moves before the strip is laid out and it has no height yet),
+ * and a resize leaves it hidden if its position hasn't changed. Moving it off and back shows it.
+ */
+function reshowCursor(p: uPlot): void {
+	const { left, top } = p.cursor;
+	// A plot resized from no width scales the cursor to Infinity or NaN; leave that one hidden.
+	if (left === undefined || !Number.isFinite(left) || left < 0) return;
+	p.setCursor({ left: -10, top: -10 }, false);
+	p.setCursor({ left, top: top ?? 0 }, false);
 }
 
 /** uPlot's `setCursor` with its `pub` argument, which its type declarations leave out. */

@@ -24,6 +24,7 @@
 	import MarkPulse from "$lib/thresholds/MarkPulse.svelte";
 	import { watchKeys } from "$lib/thresholds/watched";
 	import { getWidgetType } from "$lib/widgets/registry";
+	import { shownWidget, useTileOptions } from "$lib/widgets/shared/tile-options.svelte";
 	import { PLACE_VIEWER_KEY, type PlaceViewer } from "$lib/widgets/shared/viewer";
 
 	let {
@@ -42,6 +43,7 @@
 	} = $props();
 
 	const app = useApp();
+	const tileCtx = useTileOptions();
 	/** Who is looking (a share link's page says "shared"): names a point in a CSV file. */
 	const viewer = getContext<PlaceViewer | undefined>(PLACE_VIEWER_KEY) ?? "owner";
 	let bar = $state<HTMLElement | null>(null);
@@ -54,7 +56,7 @@
 		return (ctx) => [
 			...(readOnly ? viewerTypeItems(app, () => widget, ctx) : []),
 			...placeItems(app, () => widget),
-			...downloadItems(app, () => widget, viewer),
+			...downloadItems(app, () => shownWidget(tileCtx, widget), viewer),
 			...base(ctx)
 		];
 	}

@@ -318,17 +318,22 @@ now inside the dataset sections.
   (`role="status"`) stays outside the collapsible part so a note that appears while it is
   closed is still announced.
 - **"More options" is gone (2026-11-24, the user; it held the threshold line since step 5 spec
-  7a).** A type's own settings open from a **button beside Show as** (2026-11-25, the user: an
-  always-open section there took a row and pushed the preview down), named by one whole message
+  7a).** A type's own settings open from a **button on its own row under Show as** (2026-12-16,
+  the user; it was beside Show as from 2026-11-25, so an always-open section there wouldn't push the
+  preview down, but sharing the row took width from Show as only for types with options, so Show as
+  rewrapped and the button moved whenever the type changed). The row is kept, empty, for a type
+  without options, so neither Show as nor the preview moves. **On a phone (below `md`) the button
+  stays beside Show as, at the bottom of its row** (2026-12-17, the user): the extra row pushed the
+  preview's centre, e.g. the Map's no-WebGL Retry, under the sticky "Add to" bar. The button is named by one whole message
   per type held on its registry entry (`optionsLabel`): the **level line** for the Chart and both
   calendars ("Chart options", "Calendar options"), the **alert levels** for Current conditions
   and "Can we go outside?" ("Alert levels"), and **"Map options"** (below). The button opens a
   non-modal panel (bits-ui Popover, `role="dialog"`, named by the label) floating over the
-  preview, aligned to the button's end, kept 8 px off the screen edges (on a phone, the screen's
+  preview, aligned to the button's start, kept 8 px off the screen edges (on a phone, the screen's
   width less those margins) and scrolling inside when taller. It follows the button in the page
   (not portalled) and doesn't trap focus: Esc closes it and returns focus to the button; a click
   elsewhere, or Tab past its last control, closes it and focus stays where the person put it. It
-  sits at the bottom of the Show as row, so the panel never covers a wrapped Show as; a type
+  sits under Show as, so the panel never covers Show as; a type
   change closes it, and so does losing its last control (focus then goes to the chosen type);
   changes apply live. The button shows only when the panel has a control to show right now
   (the level line needs its pollutant's scale; alert levels need a ticked pollutant with levels;
@@ -345,6 +350,20 @@ now inside the dataset sections.
   elsewhere the pesticide layers) then **Notices** (its switch; greyed "Only for Map" on the
   Chart and Data table), then, on the Map, the one shared filter set below both while either is
   on. Types that show neither grey the whole section. Closed, it names what's chosen in both.
+- **Healthy Places Index section** (HPI spec 2, 2026-12-15). One of the Map's own sections, in
+  catalog order (other types grey it out, "Only for Neighborhood profile, Ranked tracts, and
+  Map"). For the Neighborhood profile (HPI spec 3) it is the only section, with its
+  description and attribution and no switch, picker or outline (the profile shows every field).
+  For Ranked tracts (HPI spec 4) it is the only section too, with the fields as a list
+  (`HPIFieldList.svelte`, "Columns, in order"): each a row with Move up, Move down and Remove
+  (named for the field; Remove disabled on the last one), then "Add a field" (spec 2's grouped
+  picker, leaving out the chosen fields, hidden at 8). Each change is announced in a status
+  region and focus stays on a sensible control.
+  On the Map: a switch, "Shade tracts by" (a grouped Select in meta's groups,
+  with "None"; the chosen field's summary below it), the outline checkbox, and the credit and
+  licence with the full notice in a toggletip. Turned on, it is the score with no outline; it
+  can't stay on with both None and no outline. It edits the same Map options as the toolbar (see
+  "Map SDK" → "Healthy Places Index").
 - **Right:** a large live preview with a **Show as** switch (Chart | Data table today), then the
   type's own options (below), and a
   **"Dashboard size"** switch that shows it at the size it will land (the type's `defaultSize`).
@@ -1675,6 +1694,12 @@ analyze data that doesn't line up."
 
 It covers the dashboard only, not monitor-map or mobile.
 
+**Exception: context layers with no time** (decided 2026-12-15, the user). A dataset whose
+catalog entry types all have `resolutions: []` (HPI) has no dates, so the rule doesn't cover it.
+`isTimeless` (`TIMELESS_DATASETS` is the fallback for a catalog that doesn't list it yet) marks
+such layers; `datasetOffers`, `misfitsAt` and `effectiveResolution` skip them, they never add
+levels, and the Data resolution choices and the Map's "not shown" notes never name them.
+
 - **One stored resolution per dataset.** `WidgetDataConfig.resolution` (missing means
   **Automatic**, which is never stored) is used for every layer. There is no per-layer
   resolution: an earlier document's `Layer.resolution` is dropped by the schema and opens as
@@ -1928,7 +1953,9 @@ kinds (not `default-place`, which only the built-in starter uses). Server suppor
     notice offers an explicit **"Share my exact location instead"** option, off by
     default and chosen per share, with a warning that anyone with the link will see it.
     The region is the one the point's widget shows now (`placeRegion`); a point with no region
-    is left out of the shared content (its widget shows the idle state). The exact option
+    is left out of the shared content (its widget shows the idle state). A Neighborhood profile's
+    point swaps for its 2020 census tract (HPI spec 3; see "Widget catalog" → "The Neighborhood
+    profile as built"). The exact option
     lives only in the Share dialog: the ⋯ menu's **Export** always exports the regions, with
     the same notice. If a region can't be looked up, nothing is offered until Retry succeeds
     (never a silent fallback to the point). Copies made from a share, including imported
@@ -2570,6 +2597,21 @@ for the data that tile holds.
 - **Settings** keeps monitor-map's set: marker clusters, basemap, basemap theme (the variant), and
   Reset to defaults.
 - **Values are saved with the tile**, in its options.
+- **The Data Portal's preview toolbar edits the draft** (the user, 2026-12-16, replacing the
+  read-only preview toolbar of 2026-11-13). Every row in the preview's toolbar edits the widget
+  being set up (the draft's `options`) exactly as the same row edits saved options on a dashboard:
+  monitor types stay a view filter (`hiddenTypes`, never the Air quality section's
+  `monitorTypes`; hand-picked monitors stay exempt), layer rows are show/hide switches
+  (`fillShown`, `useShown`, `hpiShown`, …), and pesticide use's figure, HPI's field and outline,
+  Inactive/Inside, clusters, basemap and theme, and Reset work as there. The day stepper's stop
+  (`at`) is written to the draft the same way. The changes are saved when the Data Portal is
+  applied and dropped when it's discarded, like the rest of the draft; there is no undo of their
+  own. Where the left panel edits the same option (HPI's field and outline), the two stay in step
+  because both edit the draft, and the toolbar's HPI rules (field None with no outline hides the
+  HPI in the same change; acting on the field or outline shows it again) apply in the preview too.
+  Built as a third `TileOptionsContext` mode, `draft` (see "Viewer changes" below), which
+  `Preview.svelte` provides. Show in a chart / table and the section card's button still don't
+  show in the preview (D23).
 - **The theme can differ from the dashboard's.** It opens on the basemap style's own default
   variant, as monitor-map does today. There is no "Follow the dashboard" option: the list offers
   only the variants MapTiler defines.
@@ -2793,6 +2835,34 @@ for the data that tile holds.
     (`map.pin`), while the townships plugin lists the township.
   - **Failures.** A failed load shows the note banner with Retry; a gone filter makes the sources
     `unavailable` (`filter-gone`), with the banner and the reason in the legend.
+- **Healthy Places Index** (HPI spec 2, built 2026-12-15,
+  `docs/superpowers/specs/2026-12-15-hpi-spec-2-portal-and-map-design.md`). The catalog's `hpi`, a
+  context layer with no dates (see "Datasets line up"). It is stored as the place-less layer
+  `{ dataset: "hpi" }` and three Map options, all toolbar keys: `hpiField` (the shaded field, or
+  `"none"` for the outline only; missing means `hpi-score`, and a field the catalog no longer lists
+  draws `hpi-score`), `hpiOutline` (only `true` stored) and `hpiShown` (only `false` stored).
+  `HPIBlock` (`data/hpi-block.svelte.ts`) loads HPI meta, the field's values, the score's and life
+  expectancy's (each once a page) and every current tract's shape, and joins them by tract code; it
+  never polls. **HPI follows Where** (spec amendment, 2026-12-16): like the monitors and the schools
+  and child-care sites, it draws only inside the person's places, so only the Where's tracts are
+  drawn. `hpiWhereCodes` (`data/hpi-where.ts`) gives their codes: the Where's regions
+  (`whereRegionRefs` in `data/locations.ts`, shared with the sites, so a school is the first of its
+  fallback keys the server has and a point is `placeRegion`'s region) through `hpiTractsIn`, the
+  Ranked tracts rule, so the two widgets agree. The block looks the codes up again when the Where
+  changes (the last request aborted) and filters the Valley-wide shapes and values without loading
+  them again. If the server has none of the Where's areas, it draws no tracts and shows no error
+  (the frame says the region is unresolved, and Retry couldn't help); a failed load is the HPI's
+  error note with Retry. With no Where it loads and draws nothing (`hpiDrawn` needs a Where) and
+  joins the Map's "needs a place" state (`needsPlace`): a Map whose only layer is HPI asks for a
+  place, and beside other layers the sites' note names it ("Add a place to show …", one note for the
+  ticked sites and HPI). `HPILayers.svelte` draws those tracts shaded by the field's percentile on
+  meta's scale (below the fill), and the least healthy 25% of them as an outline (above the fill,
+  not pickable, on meta's `outline` scale), each with its own legend section; a tract with no figure
+  is one "No HPI score" row, with the server's reason in its accessible name and tooltip. A tract's
+  card (`HPITractCard.svelte`) shows the field, the overall rank and quartile and life expectancy,
+  in meta's words. The toolbar has a Layers row and an HPI group (the field, in meta's groups, and
+  the outline). The Map frames on its places and takes its main input from the pollutant layer,
+  never HPI.
 - **Schools and child care** (step 5 spec 7c, built 2026-11-22; spec
   `docs/superpowers/specs/2026-11-21-step-5-spec-7-data-portal-design.md`). The locations layer
   is drawn with map-sdk's schools preset.
@@ -2967,6 +3037,8 @@ Decided 2026-09-23 (IDEA.md Open Question #8). All charts use uPlot. "SDK+" = ne
 | Alerts feed               | Recently fired alerts from the user's alert inbox (pollutant, forecast, pesticide-notice rules)                     | Requires login               |
 | Data table                | Exact numbers for researchers; sortable, CSV export; the accessibility fallback for maps/charts                     |                              |
 | Notes                     | Markdown text for annotating shared dashboards (built in step 4 spec 6)                                             | No data source; see below    |
+| Neighborhood profile      | One census tract's California Healthy Places Index: overall rank, life expectancy, 8 policy areas, context          | HPI spec 3; see below        |
+| Ranked tracts             | An area's census tracts (or every Valley tract) ranked by up to 8 HPI fields; least-healthy flag and switch; CSV    | HPI spec 4; see below        |
 
 **Notes as built (step 4 spec 6, 2026-11-10).** Spec:
 `docs/superpowers/specs/2026-11-10-step-4-spec-6-notes-and-starter-design.md`. A Note is a
@@ -2979,6 +3051,133 @@ widget menu, double-click on an empty Note, or at once after "Add widget" → No
 formatted as you type, a toolbar of Bold, Italic, Heading (one level), bulleted and numbered
 lists and Link. Saving stores the normalized Markdown as one undo step. Read-only views offer no
 editing. Viewing is described in "Security baseline for untrusted content".
+
+**The Neighborhood profile as built (HPI spec 3, 2026-12-15).** Spec:
+`docs/superpowers/specs/2026-12-15-hpi-spec-3-neighborhood-profile-design.md`.
+
+- **The type.** `hpi-profile` (`src/lib/widgets/hpi-profile/`): `time: "none"`, accepting the
+  `hpi` dataset and one place (`maxPlaces: 1`), `placePicker: true`, `downloadable: true`, not
+  analyzable, no thresholds or options, 4 × 10 by default, lazy. It stores one place and the place-less layer
+  `{ dataset: "hpi" }`; no HPI text is stored. **The timeless HPI types** live in
+  `src/lib/widgets/hpi-types.ts` (in the initial bundle, importing nothing): `isHPIType` (the
+  profile and Ranked tracts) marks a type whose only data is HPI, and
+  `onlyTracts` a type that shows one tract and never an area. The Data Portal's conversions to and
+  from them are `src/lib/get-data/hpi-types.ts` (to: the first place and the HPI layer, with the
+  usual "left out" notes; from: a Chart at that place, so the existing conversions run from there;
+  to a Map turns its HPI section on at the overall score).
+- **Which tract.** `profileTract` (`src/lib/data/hpi-tract.ts`): a `tract` region is the tract;
+  a school or point is looked up with `lookupRegionPlace({ lat, lon, type: ["tract"] })` (a POST
+  body, rounded) and the tract whose `boundary.version` is meta's `vintage.tract_year` (2020) is
+  taken (the server also returns the retired 2010 tract); any other region is an area (a note with
+  Change place); a point in no tract says HPI has no tract there. The record is `hpiTract`
+  (`src/lib/data/hpi-meta.ts`, `hpi/3.0/<code>/`, memoised for the page; a 404 is `null`, shown
+  as meta's `not_covered` with the region's name). Every field is read through meta's `column`
+  (`@sjvair/sdk` 5.3.0), so the dashboard holds no list of columns.
+  A percentile is in meta's words through `percentileText` (`src/lib/hpi/format.ts`): the overall
+  score's as `texts.percentile` ("Healthier conditions than 35% of California census tracts"), every
+  other field's as `texts.field_percentile` ("Better than 64% of …"; `@sjvair/sdk` 5.5.0). Every
+  percentile points toward healthier (a high PM2.5 has a low one), but under a single field such as
+  Education "healthier conditions" read as if it were a health condition (the user, 2026-12-16).
+- **The widget.** The tract's name (and "The tract containing {place}" for a school or point),
+  the overall rank as a bar with meta's percentile and quartile words, life expectancy, the 8
+  policy areas in meta's order (disclosure buttons opening each area's indicators; open state is
+  never saved), context as a plain list labelled as Census figures, meta's `estimates` line, and
+  the credit with a toggletip (the citation's `{date}` filled with today, Pacific).
+- **Sharing a profile's point** (`src/lib/sharing/points.ts`): its point swaps for its 2020 tract
+  (`tractAt`), not the ZIP, city or county other types swap to, and the notice names the tract as
+  the regions name it ("Your location is shared as Census Tract 06019000602, not your exact
+  position.": the server names tracts by their code). The bar's point takes a non-profile
+  widget's region at that point when there is one, so the shared dashboard's place stays an area;
+  only when the profile is the only widget there does the bar take the tract.
+- **The change-place bar** (`src/lib/places/replace.ts`): never moves an `onlyTracts` widget to
+  an area (it keeps its own place, as a Chart keeps its areas when the bar picks a school); a
+  school, point or tract moves it like any one-place widget. The place picker's `regionOf`
+  resolves a point picked for a profile to its tract.
+- **The Map's tract card** has "Open as Neighborhood profile" (`src/lib/widgets/map/open-profile.ts`):
+  like "Show in a chart", the Data Portal opens with a profile draft for `region:tract:<code>` in
+  history state, targeting the Map's dashboard unless it is read-only. Since HPI spec 4 the
+  hand-offs live in `src/lib/widgets/shared/hpi-hand-off.ts` (see "Ranked tracts" below).
+- **The HPI CSV layout** (`src/lib/hpi/profile-csv.ts`, its shared parts in
+  `src/lib/hpi/csv-shared.ts`; HPI spec 4's Ranked tracts CSV reuses them): leading lines, each one quoted cell (the widget's "Data: {credit}" with meta's credit, the
+  citation with `{date}` filled with the download date, Pacific, each paragraph of the copyright,
+  the licence, the url, any empty part left out; then, only when it applies, `not_scored` or
+  `not_covered`), one blank line, then the header
+  `tract,tract_name,group,entry_type,field,value,unit,percentile` and one row per field in meta
+  order (blank values as empty cells; context fields have no percentile). A field whose meta
+  `format` is `"percent"` writes its 0–1 share ×100, so the catalog's "%" beside it is true
+  (rounded to 15 significant digits, which drops float noise and keeps every digit HPI
+  publishes); every other value, and every percentile (0–1), as published (the user,
+  2026-12-15). With no dataset catalog the download fails, as the widget does, rather than write
+  ids for labels. The number of leading lines varies with the copyright's paragraphs: a reader
+  skips to the header row. The file is named by the tract (`profileFileName`), with no dates. The
+  other data CSVs have no leading lines.
+
+**Ranked tracts as built (HPI spec 4, 2026-12-16).** Spec:
+`docs/superpowers/specs/2026-12-15-hpi-spec-4-ranked-tracts-design.md`.
+
+- **The type.** `hpi-ranked` (`src/lib/widgets/hpi-ranked/`): `time: "none"`, accepting the
+  `hpi` dataset and any number of areas (no `maxPlaces`; `areasOnly` in `places/replace.ts`, not
+  `onlyTracts`), `placePicker: true`, `downloadable: true`, not analyzable, no thresholds,
+  `optionsLabel` "Ranked tracts options", 8 × 8 by default (4 × 6 at least), lazy. It stores its
+  areas as a Chart does (`data.place` / `data.selection`; none is every Valley tract), one layer
+  `{ dataset: "hpi", entryType }` per field (1–8, unique; layer order is column order, and the
+  first field is the default sort), and `options: { leastHealthyOnly: true }` only when the switch
+  is on (`RankedOptionsSchema`, strict; `rankedOptions` reads anything invalid as off). No HPI text
+  is stored. A new widget starts with the overall score as its one field.
+- **Which tracts (the `within_mode` rule, the user, 2026-12-15).** `hpiTractsIn`
+  (`src/lib/data/hpi-tracts.ts`): for each area, its region id through the regions resolver, then
+  the list endpoint (`getHPITracts`, every page) with `within_mode=contained` for a `county` or
+  `tract` area (tracts nest in counties; a tract area lists that tract) and `overlaps` for every
+  other area type (city, ZIP, school district, …), which shows the note "Tracts on an area's edge
+  are included." No area is the list with no `region_id` (978 tracts locally). The lists are merged
+  by tract code; an area the resolver can't find is left out with a note naming it, and the widget
+  errors only when every area fails or a request fails. Memoised per (area set, switch) for the
+  page; one caller's abort rejects only that caller. A school or point place (the Data Portal and the
+  change-place bar never give it one) isn't an area: the widget says so with Change place, and never lists
+  every Valley tract (`rankedNotArea`, `src/lib/hpi/ranked-areas.ts`).
+- **The widget.** The areas in words as its heading and title ("Fresno", the Valley wording with
+  none), a count ("6 tracts · 2 least healthy"), the switch, then a real table
+  (`RankedTable.svelte`): a caption, column headers as sort buttons with `aria-sort`, one row per
+  tract (every row, no paging) with the tract's name as a row header, the ⚑ least-healthy mark with
+  meta's quartile words for screen readers, and each cell's percentile in meta's words over the
+  value. An unscored tract shows meta's `no_score_label` only in cells it has no value for. Sorting
+  (`src/lib/hpi/ranked.ts`) is by percentile, by value for a context field; rows with no value sort
+  last in either direction, ties by tract code. The sort is view state: never saved, kept when
+  the data reloads (the switch, the areas, Retry), back to the default when the columns change.
+  The edge and missing-areas notes, then the credit (`widgets/shared/HpiCredit.svelte`, shared with
+  the profile).
+- **The switch** ("Only the least healthy 25% of California tracts", reworded 2026-12-16 so it
+  says the flag compares with all of California; `LeastHealthySwitch.svelte`, a native checkbox with
+  `role="switch"`) is the server's `least_healthy_25pct=true` filter. It goes through
+  `TileOptionsContext` like the Map's toolbar: saved in edit mode, held for the visit in view mode
+  (read-only and share views), and into the draft's options in the Data Portal's preview (draft
+  mode).
+- **The shared HPI hand-off** (`src/lib/widgets/shared/hpi-hand-off.ts`, light, so no widget loads
+  the Map's chunk for it): `openProfile` (a tract name in the table; the Map's tract card) and
+  `openRanked` (the profile's area note, "Show as Ranked tracts"). Both open the Data Portal with
+  the draft in history state, targeting the widget's dashboard when it is editable, else `/data`
+  (with `skip` for a read-only dashboard). They are hidden in the Data Portal's preview or with no
+  tile-options context (`isPreview`); read-only and share views keep them. In the preview, the
+  profile's "Show as Ranked tracts" converts the draft instead, through the preview's optional
+  `showAs` on the draft `TileOptionsContext`.
+- **The Data Portal.** Show as lists "Ranked tracts". To it, a type's areas are kept (a school or
+  point becomes its area, as for a Chart; a starter's `default-place` reads as no area), its layers
+  become the overall score, and dates and the rest drop with the usual notes; a profile's tract
+  becomes its county (a tract code's first five digits: 06019000602 → `county:06019`), and when the
+  regions resolver can't find that county, no area (every Valley tract) with its own note
+  (`get-data/hpi-types.ts`: `toRankedDraft`, `countyToCheck`, `withoutCounty`). From it: the
+  profile keeps the first area and shows its area note; the Map turns HPI on shading the first
+  field.
+- **The CSV** (`src/lib/hpi/ranked-csv.ts`): the profile's attribution lines (`csv-shared.ts`),
+  then only the notes that apply (the switch, the edge, the areas not found), a blank line, the
+  header `tract,tract_name,least_healthy_25pct` then `<entry_type>_value`, `_unit` and
+  `_percentile` per field in column order, and one row per listed tract in the default sort (a
+  reader's own re-sorting doesn't change the file). Percent fields ×100 as the profile's file;
+  `least_healthy_25pct` empty when HPI doesn't score the tract. A school or point place downloads
+  nothing and fails like the widget. Named by the areas (or the Valley wording), no dates.
+  **Downloads follow the options the tile shows:** the frame menu passes `shownWidget(ctx, widget)`
+  (`widgets/shared/tile-options.svelte.ts`), so a viewer's switch held for the visit is in the
+  file, not the saved options.
 
 **The hour × weekday heatmap widget was dropped** (the user, 2026-11-09, step 4 spec 5: "just do
 the two calendars"; an average of every Tuesday at 3 pm didn't seem useful). Starter analysis #2
@@ -3127,7 +3326,8 @@ maxPollutantLayers: 1, maxPlaces: 25 }`, `thresholds`, `analyzable` and `downloa
     left-out count, whether it's over the cap, the Map's dashboard when read-only (`skip`) and
     the conversion's notes.
   - **Not in previews:** the items and the section button don't show in the Data Portal's Map
-    preview, where nothing else changes.
+    preview, whose widget is in no dashboard (its toolbar edits the draft; see "The Map tile's
+    toolbar").
   - **Viewers:** `MenuItem.forViewers` opts an item into read-only frames, and
     `viewerTypeItems(app, widget, ctx)` (`src/lib/actions/widget.ts`) lists them for
     `WidgetFrame` and the taskbar. Only the Map's two items opt in; the calendars' "Open these
@@ -3887,6 +4087,13 @@ documents }`, with its own version separate from `schemaVersion`. A shared docum
     `changeTileOptions` writes them: on an editable dashboard one undoable `applyChange` (a
     starter's edit goes to its copy), on a read-only view held in memory; `viewerReset` drops held
     keys. There is no undo for viewer changes.
+  - **A third mode, `draft`** (the user, 2026-12-16): the Data Portal's preview
+    (`src/lib/get-data/Preview.svelte`) provides `{ mode: "draft", write(widgetId, next) }`.
+    `tileOptions` returns the preview widget's own options (it is built from the draft), and
+    `changeTileOptions` hands the new options to `write` (nothing when equal), which replaces the
+    draft's options; the draft has no undo of its own (`amend` means nothing there), since it is
+    applied or discarded whole. Elsewhere draft mode behaves like edit mode: the toolbar's HPI
+    rules and the day stepper write as an editor's do.
   - **Reset Map Options, for a viewer,** goes back to the owner's view, not the bare defaults: the
     toolbar's defaults are the owner's effective values, so Reset reports only the keys where the
     viewer differs, and those held keys are dropped.

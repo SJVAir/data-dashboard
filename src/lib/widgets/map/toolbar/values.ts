@@ -2,7 +2,7 @@ import type { OptionValues } from "@sjvair/map-sdk";
 import { decodeRef, type MonitorFeatureProperties } from "@sjvair/map-sdk/data";
 import type { FeatureCollection, Geometry } from "geojson";
 import type { Layer } from "$lib/data/schema";
-import { MAP_TOOLBAR_KEYS, type MapOptions } from "../options";
+import { HPI_SCORE, MAP_TOOLBAR_KEYS, type MapOptions } from "../options";
 
 /** The toolbar value key of the spray notices row. */
 export const NOTICES_KEY = "notices";
@@ -13,6 +13,11 @@ export const LOCATION_PREFIX = "location:";
 /** The toolbar value keys of the pesticide use rows (the Layers row, the figure). */
 export const USE_KEY = "use";
 export const USE_FIGURE_KEY = "useFigure";
+
+/** The toolbar value keys of the Healthy Places Index rows (the Layers row, the field, the outline). */
+export const HPI_KEY = "hpi";
+export const HPI_FIELD_KEY = "hpiField";
+export const HPI_OUTLINE_KEY = "hpiOutline";
 
 /** What the tile's data offers the toolbar. */
 export type MapOffer = {
@@ -31,6 +36,8 @@ export type MapOffer = {
 	locations: { key: string; label: string }[];
 	/** The tile has a drawable pesticide use layer: its figures. */
 	use: { figures: string[] } | null;
+	/** The tile has the HPI layer, the catalog lists it and names it: its row and group. */
+	hpi: boolean;
 };
 
 export type MonitorFilters = {
@@ -48,7 +55,8 @@ export function toValues(
 	offer: MapOffer,
 	defaults: OptionValues,
 	drawn: string | undefined,
-	drawnFigure?: string
+	drawnFigure?: string,
+	hpiField?: string
 ): OptionValues {
 	const values: OptionValues = { ...defaults };
 	for (const key of FLAT_KEYS) {
@@ -59,6 +67,9 @@ export function toValues(
 	values[NOTICES_KEY] = options.noticesShown !== false;
 	values[USE_KEY] = options.useShown !== false;
 	if (drawnFigure !== undefined) values[USE_FIGURE_KEY] = drawnFigure;
+	values[HPI_KEY] = options.hpiShown !== false;
+	values[HPI_OUTLINE_KEY] = options.hpiOutline === true;
+	if (hpiField !== undefined) values[HPI_FIELD_KEY] = hpiField;
 	if (drawn !== undefined) values.pollutant = drawn;
 	const hidden = new Set(options.hiddenTypes);
 	for (const type of offer.types) values[`${TYPE_PREFIX}${type}`] = !hidden.has(type);
@@ -105,6 +116,15 @@ export function toOptions(
 		} else if (key === USE_FIGURE_KEY) {
 			if (typeof value !== "string" || value === firstFigure) delete out.useFigure;
 			else out.useFigure = value;
+		} else if (key === HPI_KEY) {
+			if (value === false) out.hpiShown = false;
+			else delete out.hpiShown;
+		} else if (key === HPI_FIELD_KEY) {
+			if (typeof value !== "string" || value === HPI_SCORE) delete out.hpiField;
+			else out.hpiField = value;
+		} else if (key === HPI_OUTLINE_KEY) {
+			if (value === true) out.hpiOutline = true;
+			else delete out.hpiOutline;
 		} else if ((FLAT_KEYS as readonly string[]).includes(key)) {
 			if (value === undefined || value === defaults[key]) delete out[key];
 			else out[key] = value;
@@ -146,7 +166,7 @@ export function activeFilters(
 export function groupsShown(
 	offer: MapOffer,
 	monitorRowCount: number
-): { pollutant: boolean; monitors: boolean; layers: boolean; use: boolean } {
+): { pollutant: boolean; monitors: boolean; layers: boolean; use: boolean; hpi: boolean } {
 	return {
 		pollutant: offer.pollutants.length >= 2,
 		monitors: monitorRowCount >= 2,
@@ -155,8 +175,10 @@ export function groupsShown(
 			offer.fill ||
 			offer.notices ||
 			offer.locations.length > 0 ||
-			offer.use !== null,
-		use: offer.use !== null
+			offer.use !== null ||
+			offer.hpi,
+		use: offer.use !== null,
+		hpi: offer.hpi
 	};
 }
 
@@ -201,3 +223,5 @@ export function filterMonitors<T extends FeatureCollection<Geometry, MonitorFeat
 		})
 	};
 }
+
+export { hpiChoicesOf, type HPIChoice } from "../hpi-choices";

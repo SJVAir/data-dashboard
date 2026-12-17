@@ -11,7 +11,6 @@ import { areaToLookUp, withArea, type NowConversion } from "$lib/get-data/now";
 import { report } from "$lib/safety/report";
 import { starterAreaOf } from "$lib/starter/area";
 import type { Draft } from "$lib/get-data/draft.svelte";
-import { STARTER_ID } from "$lib/starter/starter";
 import type { AppContext } from "$lib/store/app.svelte";
 import { CHART_TYPE, chartType } from "$lib/widgets/chart";
 import type { WidgetType } from "$lib/widgets/registry";
@@ -21,6 +20,7 @@ import { navigate } from "../../../router";
 import { HAND_OFF_DROPPED, type HandOff, type HandOffNotes } from "./hand-off";
 import { AIR_QUALITY, PESTICIDE_USE, mapOptions, useFigureOf } from "./options";
 import { mapSend } from "./send-registry";
+import { showInTarget } from "../shared/hpi-hand-off";
 
 /** What a Map sends: its sent marks (in mark order), or one pinned section card. */
 export type MapSend =
@@ -51,25 +51,7 @@ function withMarks(layer: Layer, ids: string[]): Layer {
 
 export { HandOffSchema, type HandOff, type HandOffNotes } from "./hand-off";
 
-export type ShowInTarget = { path: "/dashboards/:id/widgets/new"; id: string } | { path: "/data" };
-
-/**
- * Where to open (D2, D11): the current dashboard's new widget when it holds `widgetId` and is
- * editable (the starter as `STARTER_ID`), else `/data`, with `skip` the dashboard's id when it
- * holds the widget but is read-only. No session (a share link) is `/data`.
- */
-export function showInTarget(
-	app: AppContext,
-	widgetId: string
-): { target: ShowInTarget; skip?: string } {
-	const { session, isStarter } = app.current;
-	const holds = !!session?.doc.body.widgets.some((w) => w.id === widgetId);
-	if (!session || !holds) return { target: { path: "/data" } };
-	if (session.readOnly) return { target: { path: "/data" }, skip: session.doc.id };
-	return {
-		target: { path: "/dashboards/:id/widgets/new", id: isStarter ? STARTER_ID : session.doc.id }
-	};
-}
+export { showInTarget, type ShowInTarget } from "../shared/hpi-hand-off";
 
 /** The conversion's notes the Data Portal shows (`HandOffNotes`). */
 function handOffNotes(converted: NowConversion): HandOffNotes {

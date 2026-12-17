@@ -419,6 +419,30 @@ test("keyboard stepping moves the strips' cursors with the main one", async () =
 	await expect.poll(() => Math.abs(cursorX(strips()[0]) - cursorX(main))).toBeLessThan(0.5);
 });
 
+test("a strip's cursor shows once the strip is laid out, after a key pressed before", async () => {
+	// A frame animation, paused until the key is in, holds back the strips' first resize (their
+	// plots start with no height).
+	const hold = frame.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 400 });
+	hold.pause();
+	const { chart } = await renderChart(oneplace(), { strips: [temperature()] });
+	await expect.poll(() => strips()[0]?.querySelector("canvas")).not.toBeNull();
+	const el = chart.element() as HTMLElement;
+	el.focus();
+	await expect.poll(() => document.activeElement).toBe(el);
+	await userEvent.keyboard("{End}");
+	await expect.poll(() => readout().textContent).toContain("Oct 10, 2026");
+	expect(strips()[0].querySelector<HTMLElement>(".u-cursor-x")!.classList).toContain("u-off");
+	hold.finish();
+	await hold.finished;
+	const cursor = () => strips()[0].querySelector<HTMLElement>(".u-cursor-x")!;
+	await expect.poll(() => getComputedStyle(cursor()).display).not.toBe("none");
+	const main = frame.querySelector<HTMLElement>(".u-over")!.parentElement!;
+	const x = (root: Element) =>
+		new DOMMatrixReadOnly(getComputedStyle(root.querySelector(".u-cursor-x")!).transform).m41;
+	await expect.poll(() => Math.abs(x(strips()[0]) - x(main))).toBeLessThan(0.5);
+	expect(x(main)).toBeGreaterThan(0);
+});
+
 test("a monthly chart's strip draws plain monthly bars with no whole-period tag", async () => {
 	const sept = Date.UTC(2026, 8, 1, 7);
 	const oct = Date.UTC(2026, 9, 1, 7);

@@ -1,5 +1,7 @@
 import { TZDate } from "@date-fns/tz";
-import { addDays, startOfWeek, subMonths } from "date-fns";
+import { addDays } from "date-fns/addDays";
+import { startOfWeek } from "date-fns/startOfWeek";
+import { subMonths } from "date-fns/subMonths";
 import type { DateRangeSpec, Resolution } from "$lib/data/schema";
 import { TIME_ZONE, WEEK_STARTS_ON, pacificDay, parseDateKey, toKey, todayPacific } from "./index";
 

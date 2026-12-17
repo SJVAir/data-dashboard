@@ -16,6 +16,10 @@
 		type WidgetModule
 	} from "$lib/widgets/registry";
 	import WidgetSkeleton from "$lib/widgets/shared/WidgetSkeleton.svelte";
+	import {
+		TILE_OPTIONS_KEY,
+		type TileOptionsContext
+	} from "$lib/widgets/shared/tile-options.svelte";
 	import { PLACE_VIEWER_KEY, type PlaceViewer } from "$lib/widgets/shared/viewer";
 
 	let {
@@ -24,9 +28,14 @@
 		size,
 		gridWidth,
 		phone,
-		onsize
+		onsize,
+		onoptions,
+		onshowas
 	}: {
-		/** A view-only widget: it's in no dashboard, so nothing in it edits. */
+		/**
+		 * The draft as a widget: it's in no dashboard. Changes made inside it (the Map's toolbar)
+		 * go to the draft through `onoptions`.
+		 */
 		widget: WidgetInstance;
 		title: string;
 		size: PreviewSize;
@@ -35,7 +44,27 @@
 		/** The dashboard is one column on phones. */
 		phone: boolean;
 		onsize: (size: PreviewSize) => void;
+		/** The widget's options changed from inside it: the draft's options become `next`. */
+		onoptions: (next: WidgetInstance["options"]) => void;
+		/**
+		 * The widget asked to be shown as widget type `type` (the profile's "Show as Ranked
+		 * tracts"): the draft converts as Show as converts it.
+		 */
+		onshowas?: (type: string) => void;
 	} = $props();
+
+	// A tile's own changes (the Map's toolbar) edit the draft, as the same control edits saved
+	// options on a dashboard, with no undo of their own: the draft is applied or discarded whole.
+	// A tile's "Show as" (the profile's Show as Ranked tracts) converts the draft.
+	setContext<TileOptionsContext>(TILE_OPTIONS_KEY, {
+		mode: "draft",
+		write: (widgetId, next) => {
+			if (widgetId === widget.id) onoptions(next);
+		},
+		showAs: (widgetId, type) => {
+			if (widgetId === widget.id) onshowas?.(type);
+		}
+	});
 
 	// The draft's own places are the owner's: "your location", not "shared location".
 	setContext<PlaceViewer>(PLACE_VIEWER_KEY, "owner");

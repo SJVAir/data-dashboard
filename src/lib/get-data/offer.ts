@@ -1,5 +1,5 @@
 import type { DatasetAdapter } from "$lib/data/adapters/registry";
-import { MAP_LEVELS, isLevel, type Level } from "$lib/data/dataset-rules";
+import { MAP_LEVELS, isLevel, isTimeless, type Level } from "$lib/data/dataset-rules";
 import { drawsAsBands } from "$lib/data/adapters/bands";
 import type { CatalogEntry, EntryTypeMeta } from "$lib/data/metadata";
 import type { WidgetDataConfig } from "$lib/data/schema";
@@ -45,11 +45,13 @@ export function offeredDatasets(
 		// An entry type the adapter can fetch at no level (weather's raw-only wind direction) is left
 		// out; the target is only a stand-in, as `offered` decides by the entry type's own levels.
 		const stand: Target = { kind: "monitors", ids: [] };
+		// A dataset with no dates (HPI) has no levels to offer; its entry types stay.
+		const timeless = isTimeless({ dataset: dataset.id }, catalog);
 		const entryTypes = dataset.entryTypes.filter(
 			(e) =>
 				!e.retired &&
 				e.available !== false &&
-				(adapter.offered?.(e.resolutions, stand).length ?? 1) > 0
+				(timeless || (adapter.offered?.(e.resolutions, stand).length ?? 1) > 0)
 		);
 		const standAlone = !entryTypes.some((e) => e.kind === "pollutant") && !drawsAsBands(dataset.id);
 		const layerTypes = standAlone ? entryTypes : [];

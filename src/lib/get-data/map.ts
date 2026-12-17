@@ -9,10 +9,12 @@ import { addDays, parseDateKey } from "$lib/format";
 import { resolveRange } from "$lib/format/range";
 import { fromWhere } from "$lib/places/selection";
 import { mapType } from "$lib/widgets/map";
+import { HPI_SCORE } from "$lib/widgets/map/options";
 import {
 	AIR_QUALITY,
 	HMS_FIRE,
 	HMS_SMOKE,
+	HPI,
 	LOCATIONS,
 	MAP_MAX_STOPS,
 	MAP_TYPE,
@@ -155,6 +157,70 @@ function isMapUse(layer: Layer): boolean {
 	return layer.dataset === PESTICIDE_USE && !layer.entryType;
 }
 
+/** Whether `data` has the Map's Healthy Places Index layer. */
+export function hasHPI(data: WidgetDataConfig): boolean {
+	return data.layers.some((l) => l.dataset === HPI);
+}
+
+/** The HPI options, which go with the HPI layer. */
+const HPI_OPTIONS = ["hpiField", "hpiOutline", "hpiShown"] as const;
+
+/**
+ * Adds the place-less HPI layer last (its field is the default, the score); or removes it with
+ * its options.
+ */
+export function setHPI(draft: Draft, on: boolean): void {
+	const { data } = draft;
+	if (on) {
+		if (hasHPI(data)) return;
+		data.layers.push({ dataset: HPI });
+		const stale = { ...mapOptions(draft) };
+		if (stale.hpiField) {
+			delete stale.hpiField;
+			writeOptions(draft, stale);
+		}
+		return;
+	}
+	const options = { ...mapOptions(draft) };
+	data.layers = data.layers.filter((l) => l.dataset !== HPI);
+	for (const key of HPI_OPTIONS) delete options[key];
+	writeOptions(draft, options);
+}
+
+/**
+ * Shades `field` (`"hpi-score"` is the default and stored as missing). `"none"` with no outline
+ * turns HPI off.
+ */
+export function setHPIField(draft: Draft, field: string): void {
+	if (!hasHPI(draft.data)) return;
+	const options = { ...mapOptions(draft) };
+	if (field === "none" && !options.hpiOutline) {
+		setHPI(draft, false);
+		return;
+	}
+	if (field === HPI_SCORE) delete options.hpiField;
+	else options.hpiField = field;
+	if (field !== "none" || options.hpiOutline) delete options.hpiShown;
+	writeOptions(draft, options);
+}
+
+/** Outlines the tracts; turning it off with no field shaded turns HPI off. */
+export function setHPIOutline(draft: Draft, on: boolean): void {
+	if (!hasHPI(draft.data)) return;
+	const options = { ...mapOptions(draft) };
+	if (on) {
+		options.hpiOutline = true;
+		delete options.hpiShown;
+	} else {
+		if (options.hpiField === "none") {
+			setHPI(draft, false);
+			return;
+		}
+		delete options.hpiOutline;
+	}
+	writeOptions(draft, options);
+}
+
 /** Whether `layer` is the Map's notices layer or its own use layer. */
 function isMapPesticide(layer: Layer): boolean {
 	return layer.dataset === PESTICIDE_NOTICES || isMapUse(layer);
@@ -244,8 +310,8 @@ export function setMapPesticideFilters(
  * selection and no date range the Map's span rules out at its resolution (`mapLevelOf`, with
  * `catalog`; none is Now); zero or one air-quality layer first, and at most `maxPlaces` places in
  * its Where; then only smoke and fire layers, then at most one spray notices layer, at most one
- * locations layer and, last, at most one use layer (each with no entry type, and optional
- * filters).
+ * locations layer, at most one use layer and, last, at most one HPI layer (each with no entry
+ * type, and optional filters).
  */
 export function isMapShaped(
 	draft: Draft,
@@ -275,7 +341,9 @@ export function isMapShaped(
 					? 2
 					: l.dataset === PESTICIDE_USE
 						? 3
-						: -1;
+						: l.dataset === HPI
+							? 4
+							: -1;
 	let last = 0;
 	for (const layer of rest) {
 		const at = step(layer);
@@ -374,7 +442,7 @@ export function tickEveryTypeIfNone(data: WidgetDataConfig, catalog: CatalogEntr
  * `"range-cut"` note and `cutAt`, the level; none,
  * or a default range, is Now). A day selection is dropped with
  * a `"selection"` note. A Map draft (one opened over its place cap, say) keeps its one pollutant,
- * its smoke and fire, its notices and use, and its options.
+ * its smoke and fire, its notices, use and HPI, and its options.
  *
  * From another type, the first pesticide use layer becomes the Map's use: its filters are the
  * Map's filter set and its entry type the `useFigure` (unless it's the catalog's first, the
@@ -440,6 +508,9 @@ export function toMapDraft(
 			}
 		}
 	}
+	// The HPI is the Map's own too: kept, last, with its options.
+	const hpi = fromMap ? draft.data.layers.find((l) => l.dataset === HPI) : undefined;
+	if (hpi) data.layers.push(structuredClone(hpi));
 	const shown = chosenRange(draft, !!use);
 	const level = shown ? mapLevelOf(data, catalog, shown, now) : "day";
 	const range = shown ? mapRange(shown, now, level) : {};
@@ -455,7 +526,8 @@ export function toMapDraft(
 			!isHms(l) &&
 			l !== notices &&
 			l !== locations &&
-			l !== use
+			l !== use &&
+			l !== hpi
 	);
 	// A pollutant replaces the source layer only when the Map has one and the source wasn't the
 	// use, which the Map keeps as its own.

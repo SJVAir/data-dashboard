@@ -1,8 +1,11 @@
 import "../../app.css";
+import type { HPIMeta, HPITract } from "@sjvair/sdk";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { toast } from "svelte-sonner";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
+import metaFixture from "../../../e2e/fixtures/hpi-meta.json";
+import tractFixture from "../../../e2e/fixtures/hpi-tract.json";
 import Harness from "$lib/components/dashboard/test-harness/Harness.svelte";
 import type { AdapterRequest, RegionResolver } from "$lib/data/adapters/registry";
 import type { MetadataSource } from "$lib/data/metadata";
@@ -21,7 +24,31 @@ const fake = vi.hoisted(() => ({
 }));
 vi.mock("$lib/data", () => ({
 	getQueryClient: () => fake.client!,
-	getMetadata: () => fake.metadata!
+	getMetadata: () => fake.metadata!,
+	// A tract place needs no resolving; the import only has to find the export.
+	getResolvers: () => ({})
+}));
+
+// The profile's data: the meta and one tract record (the real tract resolution runs).
+vi.mock("$lib/data/hpi-meta", () => ({
+	HPI_OUTLINE: "outline",
+	hpiScale: (meta: HPIMeta, field: string) =>
+		field === "outline"
+			? (meta.outline ?? null)
+			: ((meta.scales as Record<string, unknown>)[field] ?? null),
+	hpiMeta: async () => metaFixture.data,
+	hpiTract: async () => tractFixture.data
+}));
+
+// Ranked tracts' list: the tract fixture, listed for any area.
+vi.mock("$lib/data/hpi-tracts", async (orig) => ({
+	...(await orig<object>()),
+	hpiTractsIn: async (_areas: unknown, leastHealthyOnly: boolean) => ({
+		tracts: leastHealthyOnly
+			? [tractFixture.data]
+			: [tractFixture.data, { ...tractFixture.data, tract: "06019009999" }],
+		missing: []
+	})
 }));
 
 let requests: AdapterRequest[];
@@ -190,4 +217,87 @@ test("while the CSV is prepared the button is disabled, a toast says so, and it 
 	await expect.element(button).toBeEnabled();
 	await new Promise((r) => setTimeout(r, 100));
 	expect(platform.files.saved).toHaveLength(1);
+});
+
+test("a profile's menu downloads its CSV through the platform", async () => {
+	const meta = metaFixture.data as unknown as HPIMeta;
+	const tract = tractFixture.data as unknown as HPITract;
+	const platform = await show([
+		{
+			id: "p1",
+			type: "hpi-profile",
+			title: "Profile",
+			rect: { x: 0, y: 0, w: 6, h: 10 },
+			data: {
+				place: { kind: "region", type: "tract", code: tract.tract },
+				layers: [{ dataset: "hpi" }]
+			}
+		}
+	]);
+	await page.getByRole("button", { name: "Actions for Profile" }).click();
+	await page.getByRole("menuitem", { name: m.widget_download_csv() }).click();
+	await expect.poll(() => platform.files.saved.length).toBe(1);
+	const saved = platform.files.saved[0];
+	expect(saved.type).toBe("text/csv");
+	expect(saved.name).toMatch(/^neighborhood-profile-.*\.csv$/);
+	const lines = saved.contents.split("\r\n");
+	const credit = m.hpi_profile_credit({ credit: meta.attribution.credit });
+	expect(credit.startsWith("Data: ")).toBe(true);
+	expect(lines[0]).toBe(`"${credit.replaceAll('"', '""')}"`);
+	expect(lines).toContain("tract,tract_name,group,entry_type,field,value,unit,percentile");
+	expect(saved.contents).toContain(tract.tract);
+});
+
+function withHpiCatalog() {
+	const catalog = [
+		...FIXTURE_CATALOG,
+		{
+			id: "hpi",
+			label: "Healthy Places Index",
+			geographies: [],
+			entryTypes: [{ id: "hpi-score", label: "Healthy Places Index score", units: "score" }]
+		}
+	] as unknown as typeof FIXTURE_CATALOG;
+	fake.metadata = fixtureMetadata({ catalog: async () => catalog });
+}
+
+const RANKED: WidgetInstance = {
+	id: "r1",
+	type: "hpi-ranked",
+	title: "Ranked",
+	rect: { x: 0, y: 0, w: 6, h: 10 },
+	data: { layers: [{ dataset: "hpi", entryType: "hpi-score" }] }
+};
+
+test("Ranked tracts' menu downloads its CSV through the platform", async () => {
+	const meta = metaFixture.data as unknown as HPIMeta;
+	const tract = tractFixture.data as unknown as HPITract;
+	withHpiCatalog();
+	const platform = await show([RANKED]);
+	await page.getByRole("button", { name: "Actions for Ranked" }).click();
+	await page.getByRole("menuitem", { name: m.widget_download_csv() }).click();
+	await expect.poll(() => platform.files.saved.length).toBe(1);
+	const saved = platform.files.saved[0];
+	expect(saved.type).toBe("text/csv");
+	expect(saved.name).toBe("ranked-tracts-san-joaquin-valley.csv");
+	const lines = saved.contents.split("\r\n");
+	const credit = m.hpi_profile_credit({ credit: meta.attribution.credit });
+	expect(lines[0]).toBe(`"${credit.replaceAll('"', '""')}"`);
+	expect(lines).toContain(
+		"tract,tract_name,least_healthy_25pct,hpi-score_value,hpi-score_unit,hpi-score_percentile"
+	);
+	expect(saved.contents).toContain(tract.tract);
+});
+
+test("a read-only view's held switch is what the menu downloads", async () => {
+	withHpiCatalog();
+	const platform = await show([RANKED]);
+	await page.getByRole("switch", { name: m.hpi_ranked_least_healthy_only() }).click();
+	await page.getByRole("button", { name: "Actions for Ranked" }).click();
+	await page.getByRole("menuitem", { name: m.widget_download_csv() }).click();
+	await expect.poll(() => platform.files.saved.length).toBe(1);
+	const saved = platform.files.saved[0];
+	expect(saved.contents).toContain(m.hpi_ranked_csv_least_healthy_only());
+	expect(saved.contents).toContain((tractFixture.data as HPITract).tract);
+	expect(saved.contents).not.toContain("06019009999");
 });

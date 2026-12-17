@@ -11,6 +11,7 @@ import {
 	type SchoolGuidelines,
 	type Retired
 } from "@sjvair/sdk";
+import { hpiMeta, hpiScale } from "./hpi-meta";
 import { pesticideMeta } from "./pesticide-meta";
 import type { Level as DatasetLevel } from "./dataset-rules";
 import type { Resolution } from "./schema";
@@ -424,9 +425,13 @@ export function createWebMetadata(): MetadataSource {
 			if (dataset === "pesticide-notices") {
 				return mapScaleLevels((await pesticideMeta(signal)).scales[entryType]?.levels);
 			}
+			if (dataset === "hpi") {
+				return mapScaleLevels(hpiScale(await hpiMeta(signal), entryType)?.levels);
+			}
 			return monitorLevels(entryType, signal);
 		},
 		async serverScale(dataset, entryType, signal) {
+			if (dataset === "hpi") return hpiScale(await hpiMeta(signal), entryType);
 			const scales = async () =>
 				dataset === "forecasts"
 					? (await forecastsMeta(signal)).scales
@@ -456,6 +461,7 @@ export function createWebMetadata(): MetadataSource {
 			return (await meta(signal)).entries[entryType]?.school_guidelines ?? null;
 		},
 		async scaleSource(dataset, entryType, signal) {
+			if (dataset === "hpi") return hpiScale(await hpiMeta(signal), entryType)?.source ?? null;
 			const scale =
 				dataset === "forecasts"
 					? (await forecastsMeta(signal)).scales[entryType]

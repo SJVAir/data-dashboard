@@ -7,6 +7,7 @@ import {
 	filterMonitors,
 	placeMonitors,
 	groupsShown,
+	hpiChoicesOf,
 	toOptions,
 	toValues,
 	withoutToolbar,
@@ -29,7 +30,8 @@ const offer: MapOffer = {
 	fill: false,
 	notices: false,
 	locations: [],
-	use: null
+	use: null,
+	hpi: false
 };
 const rows = { types: true, inactive: true, inside: true };
 
@@ -349,5 +351,80 @@ describe("location group rows", () => {
 	});
 	it("Reset removes hiddenLocationGroups", () => {
 		expect(withoutToolbar({ hiddenLocationGroups: ["school"] })).toEqual({});
+	});
+});
+
+describe("HPI", () => {
+	it("toOptions: the row stores only false, the field only when not the score, the outline only true", () => {
+		const d: OptionValues = {};
+		expect(toOptions({}, { hpi: false }, ["hpi"], d)).toEqual({ hpiShown: false });
+		expect(toOptions({ hpiShown: false }, { hpi: true }, ["hpi"], d)).toEqual({});
+		expect(toOptions({}, { hpiField: "hpi-pm25" }, ["hpiField"], d)).toEqual({
+			hpiField: "hpi-pm25"
+		});
+		expect(toOptions({ hpiField: "none" }, { hpiField: "hpi-score" }, ["hpiField"], d)).toEqual({});
+		expect(toOptions({}, { hpiOutline: true }, ["hpiOutline"], d)).toEqual({ hpiOutline: true });
+		expect(toOptions({ hpiOutline: true }, { hpiOutline: false }, ["hpiOutline"], d)).toEqual({});
+	});
+
+	it("toValues shows the row on, the outline off and the field given", () => {
+		const v = toValues({}, offer, {}, undefined, undefined, "hpi-pm25");
+		expect(v).toMatchObject({ hpi: true, hpiOutline: false, hpiField: "hpi-pm25" });
+		expect(toValues({ hpiShown: false, hpiOutline: true }, offer, {}, undefined)).toMatchObject({
+			hpi: false,
+			hpiOutline: true
+		});
+	});
+
+	it("hpiChoicesOf: the score stays in the meta group that lists it", () => {
+		const listed = [
+			{ id: "hpi-score", label: "HPI score", units: "" },
+			{ id: "hpi-life-expectancy", label: "Life expectancy", units: "years" }
+		];
+		const meta = {
+			groups: [{ label: "Overall", entry_types: ["hpi-score", "hpi-life-expectancy"] }]
+		};
+		expect(hpiChoicesOf(meta, listed)).toEqual([
+			{ id: "hpi-score", label: "HPI score", group: "Overall" },
+			{ id: "hpi-life-expectancy", label: "Life expectancy", group: "Overall", unit: "years" }
+		]);
+	});
+
+	it("hpiChoicesOf: a policy area lists its own field, then its indicators, indented", () => {
+		const listed = [
+			{ id: "hpi-score", label: "HPI score", units: "" },
+			{ id: "hpi-economic", label: "Economic", units: "" },
+			{ id: "hpi-employed", label: "Employed", units: "%" }
+		];
+		const meta = {
+			groups: [
+				{ label: "Overall", entry_types: ["hpi-score"] },
+				{ label: "Economic", entry_type: "hpi-economic", entry_types: ["hpi-employed"] }
+			]
+		};
+		expect(hpiChoicesOf(meta, listed)).toEqual([
+			{ id: "hpi-score", label: "HPI score", group: "Overall" },
+			{ id: "hpi-economic", label: "Economic", group: "Economic" },
+			{ id: "hpi-employed", label: "Employed", group: "Economic", unit: "%", indent: true }
+		]);
+	});
+
+	it("hpiChoicesOf: no group lists the score, so it comes first, ungrouped", () => {
+		const listed = [
+			{ id: "hpi-score", label: "HPI score", units: "" },
+			{ id: "hpi-pm25", label: "Fine particles", units: "µg/m³" }
+		];
+		expect(hpiChoicesOf(null, listed)).toEqual([]);
+		expect(
+			hpiChoicesOf(
+				{
+					groups: [{ label: "Environment", entry_types: ["hpi-pm25", "hpi-gone", "hpi-pm25"] }]
+				},
+				listed
+			)
+		).toEqual([
+			{ id: "hpi-score", label: "HPI score" },
+			{ id: "hpi-pm25", label: "Fine particles", group: "Environment", unit: "µg/m³" }
+		]);
 	});
 });

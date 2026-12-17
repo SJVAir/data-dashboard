@@ -8,6 +8,9 @@ import {
 	getCommodityDetails,
 	getHMSFire,
 	getHMSSmoke,
+	getHPIMeta,
+	getHPITracts,
+	getHPIValues,
 	getPesticideLocations,
 	getPesticidesMeta,
 	getPesticideSections,
@@ -39,8 +42,10 @@ import type { QueryClient } from "$lib/data/query/client";
 import type { PlaceInfo, QueryInput, QueryLayer } from "$lib/data/types";
 import { FIXTURE_CATALOG, fixtureMetadata } from "$lib/data/testing/fixtures";
 import type { Dashboard, WidgetInstance } from "$lib/documents/schema";
+import { resetHpiMeta } from "$lib/data/hpi-meta";
+import { resetHpiTracts } from "$lib/data/hpi-tracts";
 import { resetPesticideMeta } from "$lib/data/pesticide-meta";
-import { formatNumber, pacificDay, todayPacific } from "$lib/format";
+import { formatList, formatNumber, pacificDay, todayPacific } from "$lib/format";
 import { m } from "$lib/paraglide/messages.js";
 import { setPlatform } from "$lib/platform";
 import { createMemoryPlatform, type MemoryPlatform } from "$lib/platform/memory";
@@ -78,6 +83,8 @@ import MapWidget from "./MapWidget.svelte";
 import { resetUseLegendNote } from "./UseLegendNote.svelte";
 import { mapSend } from "./send-registry";
 import { showIn } from "./show-in";
+import { openProfile } from "./open-profile";
+import { report } from "$lib/safety/report";
 import RenderSnippet from "./test-harness/RenderSnippet.svelte";
 import SessionMap from "./test-harness/SessionMap.svelte";
 
@@ -147,6 +154,9 @@ vi.mock("@sjvair/sdk", async (original) => ({
 	getMonitorSummariesBulkYearly: vi.fn(),
 	getHMSSmoke: vi.fn(),
 	getHMSFire: vi.fn(),
+	getHPIMeta: vi.fn(),
+	getHPITracts: vi.fn(),
+	getHPIValues: vi.fn(),
 	getActivePesticideNotices: vi.fn(),
 	getChemicalDetails: vi.fn(),
 	getCommodityDetails: vi.fn(),
@@ -162,6 +172,10 @@ vi.mock("@sjvair/sdk", async (original) => ({
 }));
 vi.mock("$lib/data/now", () => ({ getNowClient: vi.fn() }));
 vi.mock("./show-in", () => ({ showIn: vi.fn() }));
+const toastError = vi.fn();
+vi.mock("svelte-sonner", () => ({ toast: { error: (...a: unknown[]) => toastError(...a) } }));
+vi.mock("$lib/safety/report", () => ({ report: vi.fn() }));
+vi.mock("./open-profile", () => ({ openProfile: vi.fn(async () => {}) }));
 vi.mock("./host/metadata", () => ({ mapMetadata: () => ({}) }));
 vi.mock("./host/config", () => ({ mapConfig: vi.fn() }));
 vi.mock("$lib/data", () => ({
@@ -411,6 +425,7 @@ beforeEach(async () => {
 	vi.mocked(getRegionSummariesBulkMonthly).mockResolvedValue([] as never);
 	vi.mocked(getRegionSummariesBulkYearly).mockResolvedValue([] as never);
 	resetPesticideMeta();
+	resetHpiMeta();
 	resetUseCaches();
 	resetUseLegendNote();
 	vi.mocked(getPesticideTownships).mockResolvedValue(useTownships() as never);
@@ -481,17 +496,25 @@ function mapWidget(at: LayerAt): WidgetInstance {
 	};
 }
 
-async function show(widget: WidgetInstance, viewer?: PlaceViewer) {
+async function show(
+	widget: WidgetInstance,
+	viewer?: PlaceViewer,
+	tileOptions?: TileOptionsContext
+) {
 	await openSession(widget);
 	return render(MapWidget, {
 		target: frame,
 		props: { widget },
 		context: new Map<unknown, unknown>([
 			[APP_CONTEXT_KEY, shownApp],
-			...(viewer ? [[PLACE_VIEWER_KEY, viewer] as const] : [])
+			...(viewer ? [[PLACE_VIEWER_KEY, viewer] as const] : []),
+			...(tileOptions ? [[TILE_OPTIONS_KEY, tileOptions] as const] : [])
 		])
 	});
 }
+
+/** The Data Portal preview's context: a draft. */
+const drafting = (): TileOptionsContext => ({ mode: "draft", write() {} });
 
 /**
  * Shows the Map as the session's document holds it, following its changes (undo, redo); with
@@ -537,6 +560,66 @@ async function madeMap(): Promise<FakeMap> {
 	return fakeMaps.last;
 }
 
+/*
+ * Waits before a check that something did NOT happen. Each waits until the path that would do
+ * it has had its chance, whatever the machine's speed; never a fixed time.
+ */
+
+/**
+ * Lets the tile finish the work it has already started: Svelte's updates and every promise
+ * already settled or settling (the fakes here answer at once) run before the next task. It can
+ * run ahead of anything that arrives as a task of its own: frames, observers, timers, IndexedDB
+ * callbacks, BroadcastChannel or MessageChannel messages, fetch, an uncached dynamic import(),
+ * and answers still to come. A check after any of those passes without testing anything; wait on
+ * the thing itself (below).
+ */
+const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+/**
+ * Waits until every call of `mocks` so far has answered and the tile has acted on the answers.
+ * Only for mocks with no answer held back.
+ */
+async function answered(...mocks: Array<(...args: never[]) => unknown>): Promise<void> {
+	await Promise.allSettled(
+		mocks.flatMap((fn) => vi.mocked(fn).mock.results.map((result) => result.value))
+	);
+	await nextTask();
+}
+
+/**
+ * Waits until the tile has heard back on its catalog and the map's pollutants, and acted on them.
+ * It asked as it mounted, before this asks the same source, so it hears first.
+ */
+async function metadataHeard(): Promise<void> {
+	const metadata = vi.mocked(getMetadata).mock.results.at(-1)!.value as MetadataSource;
+	await Promise.allSettled([metadata.catalog(), metadata.mapPollutants()]);
+	await nextTask();
+}
+
+/**
+ * Waits until a camera move the tile asks for now has reached the map: once the tile settles, the
+ * camera fits two frames later (`camera.svelte.ts`), so three frames is past it.
+ */
+async function cameraSettled(): Promise<void> {
+	await nextTask();
+	for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
+}
+
+/**
+ * Waits until the browser has reported intersections to the observers made before now (they
+ * hear first, in the order they were made) and the tile has acted on the report.
+ */
+async function intersectionReported(): Promise<void> {
+	await new Promise<void>((resolve) => {
+		const observer = new IntersectionObserver(() => {
+			observer.disconnect();
+			resolve();
+		});
+		observer.observe(frame);
+	});
+	await nextTask();
+}
+
 const region = (code: string) => ({ place: { kind: "region" as const, type: "county", code } });
 
 /** A Map whose air-quality layer has no pollutant (None keeps its ticks), plus `more` layers. */
@@ -559,8 +642,11 @@ test("a Map with nothing to draw says what to add, and loads nothing", async () 
 	const widget = mapWidget(region("019"));
 	widget.data.layers = [];
 	const screen = await show(widget);
-	await expect.element(screen.getByText(m.map_empty_add_layers())).toBeVisible();
-	await new Promise((r) => setTimeout(r, 100));
+	// "Open in Data Portal" (the widget menu) leads there.
+	await expect
+		.element(screen.getByText("Choose what this map shows in the Data Portal."))
+		.toBeVisible();
+	await metadataHeard();
 	expect(fakeMaps.made).toHaveLength(0);
 	expect(getMonitors).not.toHaveBeenCalled();
 	expect(nowClient.entries()).toEqual([]);
@@ -611,10 +697,23 @@ test("map: a new Map's every type ticked draws every monitor in Where", async ()
 	);
 });
 
+test("in the Data Portal's preview, the empty Map points at What and Where on the page", async () => {
+	// The preview is already the Data Portal: its What and Where sections are where to act.
+	const nothing = mapWidget(region("019"));
+	nothing.data.layers = [];
+	let screen = await show(nothing, undefined, drafting());
+	await expect.element(screen.getByText("Choose what this map shows under What.")).toBeVisible();
+	await screen.unmount();
+	screen = await show(mapWidget({ monitorTypes: ["purpleair"] }), undefined, drafting());
+	await expect.element(screen.getByText("Choose a place for this map under Where.")).toBeVisible();
+});
+
 test("with no Where, ticked types alone draw nothing: the Map asks for a place", async () => {
 	const screen = await show(mapWidget({ monitorTypes: ["purpleair"] }));
-	await expect.element(screen.getByText(m.map_empty_add_place())).toBeVisible();
-	await new Promise((r) => setTimeout(r, 100));
+	await expect
+		.element(screen.getByText("Choose a place for this map in the Data Portal."))
+		.toBeVisible();
+	await metadataHeard();
 	expect(fakeMaps.made).toHaveLength(0);
 	expect(getMonitors).not.toHaveBeenCalled();
 });
@@ -832,7 +931,7 @@ test("fits once the monitors are loaded", async () => {
 	map.ready = true;
 	await expect.poll(() => vi.mocked(getMonitors).mock.calls.length).toBe(1);
 	// Nothing known to fit yet: the map stays on the Valley's view.
-	await new Promise((r) => setTimeout(r, 50));
+	await cameraSettled();
 	expect(map.cameraCalls).toEqual([]);
 	load([reading("a", -120, 36), reading("b", -119, 37), reading("c", -100, 30)]);
 	await expect
@@ -876,9 +975,10 @@ test("a style reload doesn't refit (the person's pan stays)", async () => {
 	await expect.poll(() => map.cameraCalls).toHaveLength(1);
 	// Still attached: a basemap or theme change reloads the style.
 	map.ready = false;
-	await new Promise((r) => setTimeout(r, 20));
+	// The camera sees the reload before the map is ready again.
+	flushSync();
 	map.ready = true;
-	await new Promise((r) => setTimeout(r, 100));
+	await cameraSettled();
 	expect(map.cameraCalls).toHaveLength(1);
 });
 
@@ -1107,8 +1207,8 @@ test("an off-screen map stays detached", async () => {
 	frame.style.top = "5000px";
 	await show(mapWidget(region("019")));
 	const map = await madeMap();
-	await expect.poll(() => map.view.active).toBe(false);
-	await new Promise((r) => setTimeout(r, 100));
+	// False before the browser's first report too: wait for that report.
+	await intersectionReported();
 	expect(map.view.active).toBe(false);
 });
 
@@ -1239,12 +1339,14 @@ test("a click pins the card and never selects", async () => {
 		pickWith: "modifier"
 	});
 	map.ready = true;
-	await new Promise((r) => setTimeout(r, 50));
+	// What the map being ready sets runs before the counts are taken.
+	flushSync();
 	const calls = map.selectionCalls.length;
 	const before = JSON.parse(JSON.stringify(app().current!.session!.doc.body));
 	frame.querySelector<HTMLElement>(`[data-fake-map="${map.uid}"]`)!.click();
 	await expect.poll(() => map.pinned?.hit.refKey).toBe("monitor:a");
-	await new Promise((r) => setTimeout(r, 100));
+	// The pinned card renders in the same update as anything the tile does about the pin.
+	await expect.poll(() => frame.querySelector('[data-fake-card="monitor:a"]')).toBeTruthy();
 	expect(map.selectionCalls).toHaveLength(calls);
 	expect(app().current!.session!.doc.body).toEqual(before);
 });
@@ -1815,7 +1917,7 @@ test("hides Select/Remove and ignores Shift-click on a view-only dashboard", asy
 	expect(screen.getByRole("button", { name: m.map_mark_remove() }).query()).toBeNull();
 	map.shiftClick("monitors", monitor("b"));
 	map.listShiftEnter("monitors", monitor("b"));
-	await new Promise((r) => setTimeout(r, 50));
+	await nextTask();
 	expect(marksOf()).toEqual(["a"]);
 });
 
@@ -1992,16 +2094,10 @@ describe("Show in a chart / Show in a table", () => {
 		vi.mocked(getMonitors).mockResolvedValue([reading("a")] as never);
 		registerWidgetType(mapType);
 		const widget = { ...mapWidget(region("019")), options: { marks: ["a"] } };
-		await openSession(widget);
-		await render(Preview, {
-			target: frame,
-			props: { widget, title: "Map", size: "large", gridWidth: 1200, phone: false, onsize() {} },
-			context: new Map<unknown, unknown>([[APP_CONTEXT_KEY, app()]])
-		});
+		await showPreview(widget);
 		const map = await madeMap();
 		map.ready = true;
-		// Drawn: the effect that would set the entry has run (it returns at once with no tile
-		// options).
+		// Drawn: the effect that would set the entry has run (it returns at once in a preview).
 		await expect.poll(() => drawn(map)).toEqual(["a"]);
 		expect(mapSend(widget.id)).toBeNull();
 		expect(menuIds(widget)).toEqual([]);
@@ -2149,10 +2245,10 @@ test("a viewer's change is held for the visit, kept through fullscreen, and Rese
 	expect(optionsOf()).toEqual({ hiddenTypes: ["airnow"] });
 
 	await screen.rerender({ widget, fullscreen: true });
-	await new Promise((r) => setTimeout(r, 50));
+	await nextTask();
 	expect(drawn(map)).toEqual(["a", "b"]);
 	await screen.rerender({ widget, fullscreen: false });
-	await new Promise((r) => setTimeout(r, 50));
+	await nextTask();
 	expect(drawn(map)).toEqual(["a", "b"]);
 	await expect.element(screen.getByRole("checkbox", { name: "airnow" })).toBeChecked();
 
@@ -2216,35 +2312,77 @@ test("a viewer back at a default the owner changed sees it, and Reset puts the o
 	expect(optionsOf()).toEqual({ clustered: false, inactive: true });
 });
 
-test("Get data's preview shows the toolbar read-only: its rows are disabled and change nothing", async () => {
-	vi.mocked(getMonitors).mockResolvedValue(twoTypes() as never);
+/** `widget` with `options` (none: no options key). */
+function withOptions(widget: WidgetInstance, options: WidgetInstance["options"]): WidgetInstance {
+	const next: WidgetInstance = { ...widget };
+	if (options) next.options = options;
+	else delete next.options;
+	return next;
+}
+
+/**
+ * Shows `widget` in the Data Portal's preview as `GetDataView` does: its changes from inside
+ * (the toolbar) go to `draft.options`, and the preview shows the draft again.
+ */
+async function showPreview(widget: WidgetInstance) {
 	registerWidgetType(mapType);
-	const widget = mapWidget(region("019"));
 	await openSession(widget);
+	const draft: { options: WidgetInstance["options"]; writes: number } = {
+		options: widget.options,
+		writes: 0
+	};
+	const props = () => ({
+		widget: withOptions(widget, draft.options),
+		title: "Map",
+		size: "large" as const,
+		gridWidth: 1200,
+		phone: false,
+		onsize() {},
+		onoptions(next: WidgetInstance["options"]) {
+			draft.options = next;
+			draft.writes++;
+			void screen.rerender(props());
+		}
+	});
 	const screen = await render(Preview, {
 		target: frame,
-		props: { widget, title: "Map", size: "large", gridWidth: 1200, phone: false, onsize() {} },
+		props: props(),
 		context: new Map<unknown, unknown>([[APP_CONTEXT_KEY, app()]])
 	});
+	return { screen, draft };
+}
+
+test("the Data Portal's preview toolbar edits the draft, as the dashboard's edits saved options", async () => {
+	vi.mocked(getMonitors).mockResolvedValue(twoTypes() as never);
+	const widget = mapWidget(region("019"));
+	const { screen, draft } = await showPreview(widget);
 	const map = await madeMap();
 	map.ready = true;
 	await expect.poll(() => drawn(map)).toEqual(["a", "b"]);
-	expect(fakeToolbars.last?.readonly).toBe(true);
+	expect(fakeToolbars.last?.readonly).toBe(false);
 	const airnow = screen.getByRole("checkbox", { name: "airnow" });
 	const clusters = screen.getByRole("checkbox", {
 		name: mapMessages("mapsdk_options_marker_clusters")
 	});
-	await expect.element(airnow).toHaveAttribute("aria-disabled", "true");
-	await expect.element(clusters).toHaveAttribute("aria-disabled", "true");
-	// A pointer's click (Playwright won't click a disabled-looking control).
-	(airnow.element() as HTMLElement).click();
-	(clusters.element() as HTMLElement).click();
-	await new Promise((r) => setTimeout(r, 50));
-	await expect.element(airnow).toBeChecked();
-	await expect.element(clusters).toBeChecked();
-	expect(drawn(map)).toEqual(["a", "b"]);
-	expect(map.plugins.find((p) => p.id === "monitors")!.options).toMatchObject({ clustered: true });
+	await expect.element(airnow).not.toHaveAttribute("aria-disabled", "true");
+	// A monitor type off is a view filter (hiddenTypes), never the layer's monitor types.
+	await airnow.click();
+	await expect.poll(() => draft.options).toEqual({ hiddenTypes: ["airnow"] });
+	await expect.poll(() => drawn(map)).toEqual(["a"]);
+	await expect.element(airnow).not.toBeChecked();
+	expect(draft.options).not.toHaveProperty("monitorTypes");
+	await clusters.click();
+	await expect.poll(() => draft.options).toEqual({ hiddenTypes: ["airnow"], clustered: false });
+	await expect
+		.poll(() => map.plugins.find((p) => p.id === "monitors")!.options)
+		.toMatchObject({ clustered: false });
+	// Reset removes every toolbar key from the draft.
+	await screen.getByRole("button", { name: mapMessages("mapsdk_options_reset") }).click();
+	await expect.poll(() => draft.options).toBeUndefined();
+	await expect.poll(() => drawn(map)).toEqual(["a", "b"]);
+	// The dashboard's document is untouched: the draft is saved only when applied.
 	expect(optionsOf()).toBeUndefined();
+	expect(app().current.session!.canUndo).toBe(false);
 });
 
 test("the toolbar's filters never hide the tile's own monitors, and offer no rows for them", async () => {
@@ -2273,7 +2411,7 @@ test("the toolbar's filters never hide the tile's own monitors, and offer no row
 	await expect.poll(() => drawn(map)).toEqual(["a", "b"]);
 	await expect.poll(() => fakeToolbars.last?.groups.map((g) => g.id)).toEqual(["settings"]);
 	// The marked one is drawn, so no "hidden by the options" line.
-	await new Promise((r) => setTimeout(r, 50));
+	await nextTask();
 	expect(frame.querySelector("[data-map-marks-hidden]")?.textContent?.trim()).toBe("");
 });
 
@@ -2323,7 +2461,7 @@ test("switching a type off leaves the camera where it is", async () => {
 	await expect.poll(() => drawn(map)).toEqual(["a", "b"]);
 	await screen.getByRole("checkbox", { name: "airnow" }).click();
 	await expect.poll(() => drawn(map)).toEqual(["a"]);
-	await new Promise((r) => setTimeout(r, 100));
+	await cameraSettled();
 	expect(map.cameraCalls).toHaveLength(1);
 });
 
@@ -2336,6 +2474,8 @@ test("an options-only change (the same places) never clears the focus area", asy
 	const map = await madeMap();
 	map.ready = true;
 	await expect.poll(() => focusOf(map).geometry).toEqual(SHAPES["county:019"].geometry);
+	// The opening fit lands first, so a refit can't take its place.
+	await expect.poll(() => map.cameraCalls).toHaveLength(1);
 	const before = focusHistory(map).length;
 	// The same places looked up again resolve slowly: the outline must stay meanwhile.
 	vi.mocked(regionShapes).mockImplementation(() => new Promise(() => {}));
@@ -2354,7 +2494,7 @@ test("an options-only change (the same places) never clears the focus area", asy
 		options: { from: current.options, to: { clustered: true } }
 	});
 	await expect.poll(optionsOf).toEqual({ clustered: true });
-	await new Promise((r) => setTimeout(r, 100));
+	await cameraSettled();
 	expect(focusHistory(map).slice(before)).not.toContain(null);
 	expect(focusOf(map).geometry).toEqual(SHAPES["county:019"].geometry);
 	expect(map.cameraCalls).toHaveLength(1);
@@ -2382,7 +2522,7 @@ test("another tab's change sets the toolbar's values and applies nothing", async
 	expect(fakeToolbars.last?.values.clustered).toBe(false);
 	await expect.element(screen.getByRole("checkbox", { name: "airnow" })).not.toBeChecked();
 	await expect.poll(() => drawn(map)).toEqual(["a"]);
-	await new Promise((r) => setTimeout(r, 50));
+	await nextTask();
 	expect(apply).not.toHaveBeenCalled();
 	expect(optionsOf()).toEqual({ hiddenTypes: ["airnow"], clustered: false });
 });
@@ -2418,7 +2558,7 @@ test("no smoke and fire failure note while Fire & Smoke is off", async () => {
 	map.ready = true;
 	await expect.poll(() => drawn(map)).toEqual(["a"]);
 	await expect.poll(() => getHMSSmoke).toHaveBeenCalled();
-	await new Promise((r) => setTimeout(r, 50));
+	await answered(getHMSSmoke, getHMSFire);
 	expect(frame.querySelector("[data-map-hms-note]")).toBeNull();
 });
 
@@ -2516,6 +2656,20 @@ const monthsAsked = () =>
 /** The days the bulk daily summaries were asked for, in order. */
 const daysAsked = () =>
 	vi.mocked(getMonitorSummariesBulkDaily).mock.calls.map((c) => (c[0] as { start: string }).start);
+
+/**
+ * Waits until the daily figures asked for `days` have answered and the tile has acted on them
+ * (other days' answers may still be held back).
+ */
+async function answersFor(days: string[]): Promise<void> {
+	const { calls, results } = vi.mocked(getMonitorSummariesBulkDaily).mock;
+	await Promise.allSettled(
+		calls.flatMap((call, i) =>
+			days.includes((call[0] as { start: string }).start) ? [results[i].value] : []
+		)
+	);
+	await nextTask();
+}
 
 /** A Map of `layer` over `range`. */
 function rangedMap(
@@ -2654,7 +2808,7 @@ test("stepping fast: a late answer for a day stepped past is never drawn", async
 	// The days stepped past answer late: none is drawn.
 	held.get("2026-09-09")!();
 	held.get("2026-09-08")!();
-	await new Promise((r) => setTimeout(r, 50));
+	await answersFor(["2026-09-09", "2026-09-08"]);
 	expect(drawnValues(map)).toBeUndefined();
 	held.get("2026-09-07")!();
 	await expect.poll(() => drawnValues(map)).toEqual({ a: 7 });
@@ -2754,7 +2908,7 @@ test("stepping back to a day still fetched ahead never asks for it twice", async
 	await expect.poll(dayLabel).toBe("Tuesday, September 8, 2026");
 	await nextDay().click();
 	await expect.poll(dayLabel).toBe("Wednesday, September 9, 2026");
-	await new Promise((r) => setTimeout(r, 50));
+	await nextTask();
 	// Each day asked for once: the one in flight was kept, never aborted and asked again.
 	expect(daysAsked().filter((d) => d === "2026-09-09")).toHaveLength(1);
 	expect(daysAsked().filter((d) => d === "2026-09-08")).toHaveLength(1);
@@ -2836,8 +2990,9 @@ test("a day with no figures for the places' monitors says so, once it has loaded
 	const map = await madeMap();
 	const notes = () => frame.querySelector("[data-map-marks-hidden]")?.textContent;
 	await expect.poll(() => vi.mocked(getMonitorSummariesBulkDaily).mock.calls.length).toBe(2);
-	// Never while the day loads.
-	await new Promise((r) => setTimeout(r, 50));
+	// Never while the day loads (the places and the day ahead have answered).
+	await answered(getMonitors);
+	await answersFor(["2026-09-08"]);
 	expect(notes()).toBe("");
 	answer();
 	await expect.poll(notes).toBe(m.map_day_no_figures());
@@ -3221,7 +3376,7 @@ test("a saved day outside the range opens on the last stop, writing nothing", as
 	const map = await madeMap();
 	await expect.poll(() => drawnValues(map)).toEqual({ a: 9 });
 	expect(dayLabel()).toBe("Wednesday, September 9, 2026");
-	await new Promise((r) => setTimeout(r, 50));
+	await nextTask();
 	expect(apply).not.toHaveBeenCalled();
 	expect(amend).not.toHaveBeenCalled();
 	expect(optionsOf()).toEqual({ at: "2026-01-01" });
@@ -3234,7 +3389,7 @@ test("a range with no days yet says so and asks for nothing", async () => {
 	);
 	const map = await madeMap();
 	await expect.element(screen.getByText(m.map_day_none_yet())).toBeVisible();
-	await new Promise((r) => setTimeout(r, 50));
+	await nextTask();
 	expect(pluginIds(map)).toEqual(["focus"]);
 	expect(getMonitors).not.toHaveBeenCalled();
 	expect(getMonitorSummariesBulkDaily).not.toHaveBeenCalled();
@@ -3304,7 +3459,7 @@ test("a step that goes nowhere (End on the last stop) writes nothing and starts 
 	const slider = page.getByRole("slider");
 	(slider.element() as HTMLElement).focus();
 	await userEvent.keyboard("{End}");
-	await new Promise((r) => setTimeout(r, 50));
+	await nextTask();
 	expect(apply).not.toHaveBeenCalled();
 	expect(amend).not.toHaveBeenCalled();
 	// The next step, at once, is a run's first: its own undo step.
@@ -3331,7 +3486,7 @@ test("a viewer of a read-only view steps for themselves, writing nothing; Make a
 	await previousDay().click();
 	await expect.poll(() => drawnValues(map)).toEqual({ a: 8 });
 	expect(changes.get(widget.id)).toEqual({ at: "2026-09-08" });
-	await new Promise((r) => setTimeout(r, 50));
+	await nextTask();
 	expect(apply).not.toHaveBeenCalled();
 	expect(amend).not.toHaveBeenCalled();
 	expect(commit).not.toHaveBeenCalled();
@@ -3342,6 +3497,24 @@ test("a viewer of a read-only view steps for themselves, writing nothing; Make a
 	await nextDay().click();
 	await expect.poll(() => drawnValues(map)).toEqual({ a: 9 });
 	expect(changes.get(widget.id)).toBeUndefined();
+});
+
+test("in the Data Portal's preview, a step writes the day to the draft, with no undo step", async () => {
+	rated();
+	vi.mocked(getMonitors).mockResolvedValue([reading("a")] as never);
+	dailyFigures({ "2026-09-08": { a: 8 }, "2026-09-09": { a: 9 } });
+	const { draft } = await showPreview(rangedMap(region("019")));
+	const map = await madeMap();
+	await expect.poll(() => drawnValues(map)).toEqual({ a: 9 });
+	await previousDay().click();
+	await expect.poll(() => draft.options).toEqual({ at: "2026-09-08" });
+	await expect.poll(() => drawnValues(map)).toEqual({ a: 8 });
+	// The last stop is stored as missing.
+	await nextDay().click();
+	await expect.poll(() => draft.options).toBeUndefined();
+	await expect.poll(() => drawnValues(map)).toEqual({ a: 9 });
+	expect(optionsOf()).toBeUndefined();
+	expect(app().current.session!.canUndo).toBe(false);
 });
 
 test("a step doesn't move the camera, even when a monitor place has no figure that day", async () => {
@@ -3362,7 +3535,7 @@ test("a step doesn't move the camera, even when a monitor place has no figure th
 	});
 	await previousDay().click();
 	await expect.poll(() => drawnValues(map)).toEqual({ a: 8, b: 8 });
-	await new Promise((r) => setTimeout(r, 100));
+	await cameraSettled();
 	expect(map.cameraCalls).toHaveLength(1);
 });
 
@@ -3423,7 +3596,7 @@ test("on a day, a thin monitor reads Not enough data and the figure is named; on
 	await previousDay().click();
 	await expect.poll(() => drawnValues(map)).toEqual({ a: 20, b: null });
 	await expect.poll(() => monitorsOptionsOf(map)?.figureLabel).toBe(PM25_FIGURE.label);
-	await new Promise((r) => setTimeout(r, 50));
+	await nextTask();
 	// One new monitors plugin for the step, with its detail and figure name together.
 	expect(added.mock.calls.filter(([p]) => p.id === "monitors")).toHaveLength(1);
 	added.mockRestore();
@@ -3725,7 +3898,7 @@ test("a saved fill the regions meta doesn't list draws no fill, offers no row, w
 		map.ready = true;
 		await expect.poll(() => drawn(map)).toEqual(["a"]);
 		await expect.poll(() => vi.mocked(getRegionsMeta).mock.calls.length).toBeGreaterThan(0);
-		await new Promise((r) => setTimeout(r, 50));
+		await answered(getRegionsMeta);
 		expect(pluginIds(map)).toEqual(["focus", "monitors"]);
 		expect(screen.getByRole("checkbox", { name: "Sections" }).query()).toBeNull();
 		expect(
@@ -3823,6 +3996,7 @@ type NoticesPlugin = {
 		id: string;
 		layerLabel: string;
 		legendUnits?: string;
+		legendThresholds?: boolean;
 		legendNote?: Snippet;
 		count?: { property: string };
 		cluster?: { radius: number; maxZoom: number; properties?: unknown };
@@ -4323,7 +4497,7 @@ test("with only filters that don't apply, the legend names none as filtering", a
 		)
 		.toBeVisible();
 	await expect.element(note.getByText(PESTICIDES_META.notes.noi_meaning.summary)).toBeVisible();
-	await new Promise((r) => setTimeout(r, 50));
+	await answered(getCommodityDetails);
 	expect(note.container.textContent).not.toContain("Grapes");
 	expect(note.container.textContent).not.toContain(
 		m.map_notices_legend_filters({ filters: "" }).trim()
@@ -4455,6 +4629,7 @@ type UsePlugin = {
 		selectable?: boolean;
 		zoomRange?: { min?: number; max?: number };
 		legendUnits?: string;
+		legendThresholds?: boolean;
 		legendNote?: Snippet;
 		parents?: { id: string };
 		source: {
@@ -4633,10 +4808,11 @@ test("a pinned section's card names its township, a button that pins the townshi
 describe("a section card's Show in a chart", () => {
 	const SECTION = encodeRef({ kind: "feature", id: "section:s1" });
 	/** The Map with a section loaded in the lens, its card pinned. */
-	async function pinnedSection(live = true) {
+	/** With `tile` null, no tile-options context. */
+	async function pinnedSection(tile: TileOptionsContext | null = editing()) {
 		vi.mocked(getMonitors).mockResolvedValue([reading("a")] as never);
 		const widget = useMap();
-		const screen = live ? await showLive(widget, editing()) : await show(widget);
+		const screen = tile ? await showLive(widget, tile) : await show(widget);
 		const map = await madeMap();
 		map.ready = true;
 		await expect.poll(() => townshipFeatures(map)).toHaveLength(2);
@@ -4691,7 +4867,12 @@ describe("a section card's Show in a chart", () => {
 	});
 
 	test("isn't in a preview", async () => {
-		const { screen } = await pinnedSection(false);
+		const { screen } = await pinnedSection(null);
+		expect(button(screen).query()).toBeNull();
+	});
+
+	test("isn't in the Data Portal's preview, whose toolbar edits the draft", async () => {
+		const { screen } = await pinnedSection({ mode: "draft", write() {} });
 		expect(button(screen).query()).toBeNull();
 	});
 
@@ -4701,7 +4882,7 @@ describe("a section card's Show in a chart", () => {
 		el.focus();
 		// A refetch re-pins the same card (cards stay mounted).
 		map.pinned = { hit: { ...map.pinned!.hit } };
-		await new Promise((r) => setTimeout(r, 50));
+		await nextTask();
 		expect(document.activeElement).toBe(el);
 		expect(button(screen).element()).toBe(el);
 	});
@@ -5093,7 +5274,7 @@ test("a pan doesn't re-make the use plugins", async () => {
 	// A pan far north (where the section zoom at the camera's latitude would differ).
 	map.camera.center = [-119.7, 70];
 	map.bounds = { west: -120, south: 69.9, east: -119.4, north: 70.1 };
-	await new Promise((r) => setTimeout(r, 100));
+	await nextTask();
 	expect(useOf(map, "townships")).toBe(made);
 });
 
@@ -5496,5 +5677,532 @@ describe("schools and child care on the Map", () => {
 			.poll(() => focusOf(map)?.geometry)
 			.toEqual({ type: "Point", coordinates: [lon, lat] });
 		expect(focusOf(map)!.label).toBe("Site s1");
+	});
+});
+
+describe("Healthy Places Index", () => {
+	const HPI_CATALOG: CatalogEntry[] = [
+		...CATALOG,
+		{
+			id: "hpi",
+			label: "Healthy Places Index",
+			entryTypes: [
+				{ id: "hpi-score", label: "HPI score", units: "" },
+				{ id: "hpi-pm25", label: "Fine particles", units: "µg/m³" }
+			] as CatalogEntry["entryTypes"],
+			geographies: ["region"]
+		}
+	];
+	const HPI_META = {
+		fields: {
+			"hpi-score": { column: "hpi", percentile: true },
+			"hpi-pm25": { column: "pm25", percentile: true }
+		},
+		texts: {
+			percentile: "Healthier than {percent}",
+			field_percentile: "Better than {percent}",
+			quartile: { "1": "Least healthy 25%", "2": "2", "3": "3", "4": "4" },
+			not_scored: "Not scored.",
+			not_covered: "Not covered.",
+			no_value: "No value.",
+			estimates: "Estimates.",
+			no_score_label: "No HPI score"
+		},
+		vintage: { data_years: "2015–2019", published: 2022, tract_year: 2020 },
+		attribution: { credit: "HPI credit" },
+		scales: {},
+		outline: { levels: [] },
+		groups: [{ key: "environment", label: "Environment", entry_types: ["hpi-pm25"] }]
+	};
+	const tract = (code: string, x: number) => ({
+		...square(x, 0),
+		properties: { id: `t${code}`, name: code, type: "tract", external_id: code }
+	});
+	const values = (field: string) => ({
+		field,
+		tracts: {
+			"001": {
+				name: "Census Tract 1, Fresno County",
+				value: 1,
+				percentile: 0.5,
+				scored: true,
+				least_healthy: true
+			},
+			"002": { name: "002", value: null, percentile: null, scored: false, least_healthy: null }
+		}
+	});
+
+	beforeEach(async () => {
+		const { getMetadata } = await import("$lib/data");
+		vi.mocked(getMetadata).mockReturnValue(fixtureMetadata({ catalog: async () => HPI_CATALOG }));
+		vi.mocked(getRegionsMeta).mockResolvedValue(ZIP_META as never);
+		vi.mocked(getHPIMeta).mockResolvedValue(HPI_META as never);
+		vi.mocked(getHPIValues).mockImplementation((async (field: string) => values(field)) as never);
+		vi.mocked(regionTypeShapes).mockResolvedValue([tract("001", 0), tract("002", 1)] as never);
+		// The Where's tracts: both, for any area.
+		resetHpiTracts();
+		vi.mocked(getHPITracts).mockResolvedValue([{ tract: "001" }, { tract: "002" }] as never);
+	});
+
+	type HPIPlugin = {
+		options: {
+			layerLabel: string;
+			style?: string;
+			pickable?: boolean;
+			listed?: boolean;
+			noFigureLabel?: string;
+			legendUnits?: string;
+			source: { features: { features: { properties: Record<string, unknown> }[] } | null };
+			legendThresholds?: boolean;
+		};
+	};
+	const pluginOf = (map: FakeMap, id: string) =>
+		map.plugins.find((p) => p.id === id) as unknown as HPIPlugin | undefined;
+
+	test("pollutant None with HPI on: the Map draws, never saying no monitors are chosen", async () => {
+		const widget = noPollutant({ ...region("019"), monitorTypes: [] }, [{ dataset: "hpi" }]);
+		const screen = await show(widget);
+		const map = await madeMap();
+		map.ready = true;
+		await expect.poll(() => pluginIds(map)).toContain("hpi");
+		expect(screen.getByText(m.map_no_monitors_chosen()).query()).toBeNull();
+		expect(screen.getByText(m.map_empty_add_layers()).query()).toBeNull();
+		// Framed on the Where, as a Map with no pollutant is.
+		expect(placeRegion).not.toHaveBeenCalled();
+		expect(regionShapes).toHaveBeenCalledWith([{ type: "county", code: "019" }], expect.anything());
+	});
+
+	test("with no Where, HPI alone asks for a place, making no map", async () => {
+		const screen = await show(noPollutant({ monitorTypes: [] }, [{ dataset: "hpi" }]));
+		await expect.element(screen.getByText(m.map_empty_add_place())).toBeVisible();
+		expect(
+			screen.getByRole("button", { name: m.widget_state_choose_place() }).query()
+		).not.toBeNull();
+		await metadataHeard();
+		expect(fakeMaps.made).toHaveLength(0);
+		expect(getHPIValues).not.toHaveBeenCalled();
+		expect(getHPITracts).not.toHaveBeenCalled();
+	});
+
+	test("with no Where beside smoke, HPI says it needs a place and loads nothing", async () => {
+		const widget = noPollutant({ monitorTypes: [] }, [
+			{ dataset: "hpi" },
+			{ dataset: "hms-smoke" },
+			{ dataset: "hms-fire" }
+		]);
+		const screen = await show(widget);
+		const map = await madeMap();
+		map.ready = true;
+		await expect
+			.element(screen.getByText(m.map_sites_need_place({ layers: "Healthy Places Index" })))
+			.toBeVisible();
+		await answered(getHMSSmoke);
+		expect(pluginIds(map)).not.toContain("hpi");
+		// No values, shapes or tracts (the meta is the toolbar's field choices, loaded with the layer).
+		expect(getHPIValues).not.toHaveBeenCalled();
+		expect(regionTypeShapes).not.toHaveBeenCalled();
+		expect(getHPITracts).not.toHaveBeenCalled();
+	});
+
+	test("on a view-only dashboard, the note says why HPI can't be shown", async () => {
+		const widget = noPollutant({ monitorTypes: [] }, [
+			{ dataset: "hpi" },
+			{ dataset: "hms-smoke" },
+			{ dataset: "hms-fire" }
+		]);
+		const session = await openSession(widget);
+		session.readOnly = "invalid";
+		const screen = await render(MapWidget, {
+			target: frame,
+			props: { widget },
+			context: new Map<unknown, unknown>([[APP_CONTEXT_KEY, app()]])
+		});
+		await madeMap();
+		await expect
+			.element(
+				screen.getByText("This map has no place, so Healthy Places Index can't be shown.", {
+					exact: true
+				})
+			)
+			.toBeVisible();
+	});
+
+	test("with no Where, ticked sites and HPI share one note naming both", async () => {
+		const widget = noPollutant({ monitorTypes: [] }, [
+			{ dataset: "hpi" },
+			{ dataset: "locations", locationTypes: ["child_care"] },
+			{ dataset: "hms-smoke" },
+			{ dataset: "hms-fire" }
+		]);
+		const screen = await show(widget);
+		await madeMap();
+		const layers = formatList(["Child care", "Healthy Places Index"]);
+		await expect.element(screen.getByText(m.map_sites_need_place({ layers }))).toBeVisible();
+		expect(frame.querySelectorAll("[data-map-sites-need-place]")).toHaveLength(1);
+	});
+
+	test("shades and outlines only the tracts in the Where", async () => {
+		vi.mocked(getHPITracts).mockResolvedValue([{ tract: "002" }] as never);
+		const widget = noPollutant({ ...region("019"), monitorTypes: [] }, [{ dataset: "hpi" }]);
+		widget.options = { hpiField: "hpi-pm25", hpiOutline: true };
+		await show(widget);
+		const map = await madeMap();
+		map.ready = true;
+		await expect
+			.poll(() =>
+				pluginOf(map, "hpi")?.options.source.features?.features.map((f) => f.properties.code)
+			)
+			.toEqual(["002"]);
+		// The county's tracts: those it contains, by its server id.
+		expect(getHPITracts).toHaveBeenCalledWith(
+			{ region_id: "r019", within_mode: "contained" },
+			expect.anything()
+		);
+		// 001, the least healthy, is outside the Where: nothing is outlined.
+		expect(pluginOf(map, "hpi-outline")?.options.source.features?.features).toEqual([]);
+	});
+
+	test("shades the Where's tracts under the fill and outlines the least healthy over it", async () => {
+		rated({ catalog: async () => HPI_CATALOG });
+		const widget = mapWidget(region("019"));
+		widget.data.layers.push({ dataset: "hpi" });
+		widget.options = { hpiField: "hpi-pm25", hpiOutline: true, fill: "county" };
+		await show(widget);
+		const map = await madeMap();
+		map.ready = true;
+		await expect.poll(() => pluginIds(map)).toContain("hpi-outline");
+		await expect.poll(() => pluginIds(map)).toContain("fill");
+		expect(pluginIds(map).slice(0, 4)).toEqual(["hpi", "fill", "hpi-outline", "focus"]);
+		const shading = pluginOf(map, "hpi")!;
+		expect(shading.options.layerLabel).toBe("Fine particles");
+		// No units line: the legend keeps the server scale's units (none on a rank), not the field's.
+		expect(shading.options.legendUnits).toBeUndefined();
+		// The level labels state each block's range, so no "from {value}" text.
+		expect(shading.options.legendThresholds).toBe(false);
+		expect(shading.options.noFigureLabel).toBe("No HPI score");
+		await expect
+			.poll(() => shading.options.source.features?.features.map((f) => f.properties.value))
+			.toEqual([0.5, null]);
+		// Named as HPI names them, not by the tract's code.
+		expect(shading.options.source.features?.features[0].properties.name).toBe(
+			"Census Tract 1, Fresno County"
+		);
+		const outline = pluginOf(map, "hpi-outline")!;
+		expect(outline.options).toMatchObject({
+			layerLabel: "Least healthy 25%",
+			style: "outline",
+			pickable: false,
+			listed: false
+		});
+		expect(outline.options.source.features?.features.map((f) => f.properties.code)).toEqual([
+			"001"
+		]);
+	});
+
+	describe("the tract card's Open as Neighborhood profile", () => {
+		const TRACT = encodeRef({ kind: "region", type: "tract", code: "001" });
+		const button = (screen: { getByRole: typeof page.getByRole }) =>
+			screen.getByRole("button", { name: m.map_hpi_open_profile() });
+		async function pinnedTract(tile: TileOptionsContext | null = editing()) {
+			rated({ catalog: async () => HPI_CATALOG });
+			const widget = mapWidget(region("019"));
+			widget.data.layers.push({ dataset: "hpi" });
+			widget.options = { hpiField: "hpi-pm25" };
+			const screen = tile ? await showLive(widget, tile) : await show(widget);
+			const map = await madeMap();
+			map.ready = true;
+			await expect
+				.poll(() => pluginOf(map, "hpi")?.options.source.features?.features.length)
+				.toBe(2);
+			pin(map, TRACT, "hpi");
+			return { screen, widget };
+		}
+
+		test("a pinned tract card offers it, opening that tract's profile", async () => {
+			vi.mocked(openProfile).mockClear();
+			const { screen, widget } = await pinnedTract();
+			await button(screen).click();
+			await expect
+				.poll(() => vi.mocked(openProfile).mock.calls)
+				.toEqual([[expect.anything(), widget.id, "001"]]);
+		});
+
+		test("a failing open reports and says so, and a double click calls it once", async () => {
+			vi.mocked(openProfile).mockClear();
+			toastError.mockClear();
+			vi.mocked(report).mockClear();
+			let fail!: (e: Error) => void;
+			vi.mocked(openProfile).mockImplementationOnce(
+				() => new Promise<void>((_, reject) => (fail = reject))
+			);
+			const { screen } = await pinnedTract();
+			const el = button(screen).element() as HTMLButtonElement;
+			el.click();
+			el.click();
+			await expect.poll(() => vi.mocked(openProfile).mock.calls.length).toBe(1);
+			const error = new Error("gone");
+			fail(error);
+			await expect.poll(() => toastError.mock.calls).toEqual([[m.map_show_in_failed()]]);
+			expect(report).toHaveBeenCalledWith(error);
+			expect(openProfile).toHaveBeenCalledOnce();
+		});
+
+		test("a preview's card doesn't", async () => {
+			const { screen } = await pinnedTract({ mode: "draft", write() {} });
+			await expect
+				.element(screen.getByRole("button", { name: m.map_mark_select() }))
+				.not.toBeInTheDocument();
+			expect(button(screen).query()).toBeNull();
+		});
+	});
+
+	test("hidden, the HPI draws nothing and loads nothing", async () => {
+		const widget = mapWidget(region("019"));
+		widget.data.layers.push({ dataset: "hpi" });
+		widget.options = { hpiShown: false, hpiOutline: true };
+		await show(widget);
+		const map = await madeMap();
+		map.ready = true;
+		await answered(getHPIMeta, getHPIValues, regionTypeShapes);
+		expect(pluginIds(map)).not.toContain("hpi");
+		expect(pluginIds(map)).not.toContain("hpi-outline");
+		expect(getHPIValues).not.toHaveBeenCalled();
+	});
+
+	test("field None draws only the outline", async () => {
+		const widget = mapWidget(region("019"));
+		widget.data.layers.push({ dataset: "hpi" });
+		widget.options = { hpiField: "none", hpiOutline: true };
+		await show(widget);
+		const map = await madeMap();
+		map.ready = true;
+		await expect.poll(() => pluginIds(map)).toContain("hpi-outline");
+		expect(pluginIds(map)).not.toContain("hpi");
+	});
+
+	test("with no catalog entry for the HPI, nothing is fetched or drawn", async () => {
+		const { getMetadata } = await import("$lib/data");
+		vi.mocked(getMetadata).mockReturnValue(fixtureMetadata({ catalog: async () => CATALOG }));
+		const widget = mapWidget(region("019"));
+		widget.data.layers.push({ dataset: "hpi" });
+		widget.options = { hpiOutline: true };
+		await show(widget);
+		const map = await madeMap();
+		map.ready = true;
+		await nextTask();
+		expect(pluginIds(map)).not.toContain("hpi");
+		expect(getHPIMeta).not.toHaveBeenCalled();
+		expect(getHPIValues).not.toHaveBeenCalled();
+		expect(regionTypeShapes).not.toHaveBeenCalled();
+	});
+
+	test("a failed load says so with Retry, which loads the shading", async () => {
+		vi.mocked(getHPIMeta).mockRejectedValueOnce(new Error("down"));
+		const widget = mapWidget(region("019"));
+		widget.data.layers.push({ dataset: "hpi" });
+		const screen = await show(widget);
+		const map = await madeMap();
+		map.ready = true;
+		const message = m.map_hpi_failed({ layer: "Healthy Places Index" });
+		await expect.element(screen.getByText(message)).toBeVisible();
+		const note = frame.querySelector<HTMLElement>("[data-map-hpi-failed]")!;
+		expect(note.querySelectorAll("button")).toHaveLength(1);
+		await note.querySelector("button")!.click();
+		await expect.poll(() => screen.getByText(message).query()).toBeNull();
+		await expect.poll(() => pluginOf(map, "hpi")?.options.source.features?.features.length).toBe(2);
+		expect(getHPIMeta).toHaveBeenCalledTimes(2);
+	});
+
+	test("an area the server doesn't know draws no tracts and shows no HPI error", async () => {
+		vi.mocked(getResolvers).mockReturnValue({
+			locations: { resolve: async () => null },
+			regions: { resolve: async () => null }
+		} as never);
+		const widget = noPollutant({ ...region("019"), monitorTypes: [] }, [{ dataset: "hpi" }]);
+		widget.options = { hpiOutline: true };
+		await show(widget);
+		const map = await madeMap();
+		map.ready = true;
+		await expect.poll(() => pluginOf(map, "hpi")?.options.source.features?.features).toEqual([]);
+		expect(pluginOf(map, "hpi-outline")?.options.source.features?.features).toEqual([]);
+		expect(getHPITracts).not.toHaveBeenCalled();
+		expect(frame.querySelector("[data-map-hpi-failed]")).toBeNull();
+	});
+
+	test("a failed tract list says so with Retry, which shades the Where's tracts", async () => {
+		vi.mocked(getHPITracts).mockRejectedValueOnce(new Error("down"));
+		const widget = noPollutant({ ...region("019"), monitorTypes: [] }, [{ dataset: "hpi" }]);
+		const screen = await show(widget);
+		const map = await madeMap();
+		map.ready = true;
+		const message = m.map_hpi_failed({ layer: "Healthy Places Index" });
+		await expect.element(screen.getByText(message)).toBeVisible();
+		await frame.querySelector<HTMLElement>("[data-map-hpi-failed] button")!.click();
+		await expect.poll(() => screen.getByText(message).query()).toBeNull();
+		await expect.poll(() => pluginOf(map, "hpi")?.options.source.features?.features.length).toBe(2);
+		expect(getHPITracts).toHaveBeenCalledTimes(2);
+	});
+
+	const hpiSelect = () => frame.querySelector<HTMLSelectElement>('[data-option="hpiField"]');
+	const hpiBox = (id: string) => frame.querySelector<HTMLInputElement>(`[data-option="${id}"]`);
+	const hpiMap = (options: Record<string, unknown> = {}) => {
+		const widget = mapWidget(region("019"));
+		widget.data.layers.push({ dataset: "hpi" });
+		widget.options = options;
+		return widget;
+	};
+
+	test("the toolbar offers the HPI row, a grouped field select (None first) and the outline", async () => {
+		await showLive(hpiMap(), editing());
+		const map = await madeMap();
+		map.ready = true;
+		await expect.poll(() => hpiSelect()).not.toBeNull();
+		expect(hpiBox("hpi")!.checked).toBe(true);
+		expect(hpiBox("hpiOutline")!.checked).toBe(false);
+		const select = hpiSelect()!;
+		expect([...select.options].map((o) => o.textContent?.trim())).toEqual([
+			"None",
+			"HPI score",
+			"Fine particles"
+		]);
+		expect(select.value).toBe("hpi-score");
+		// The grouping is in the choices (map-sdk draws the `<optgroup>`s; the fake doesn't).
+		const field = fakeToolbars.last?.groups
+			.find((g) => g.id === "hpi")
+			?.rows.find((r) => r.id === "hpiField") as { choices: { group?: string }[] };
+		expect(field.choices.map((c) => c.group)).toEqual([undefined, undefined, "Environment"]);
+	});
+
+	test("an editor's toolbar changes are saved through the session, undoable", async () => {
+		const screen = await showLive(hpiMap(), editing());
+		const map = await madeMap();
+		map.ready = true;
+		await expect.poll(() => hpiSelect()).not.toBeNull();
+		await screen
+			.getByRole("combobox", { name: m.getdata_hpi_shade_by() })
+			.selectOptions("hpi-pm25");
+		await expect.poll(() => optionsOf()).toEqual({ hpiField: "hpi-pm25" });
+		await screen.getByRole("checkbox", { name: m.map_hpi_outline() }).click();
+		await expect.poll(() => optionsOf()).toEqual({ hpiField: "hpi-pm25", hpiOutline: true });
+		await screen.getByRole("checkbox", { name: "Healthy Places Index" }).click();
+		await expect.poll(() => optionsOf()?.hpiShown).toBe(false);
+		app().current.session!.undo();
+		await expect.poll(() => optionsOf()?.hpiShown).toBeUndefined();
+	});
+
+	test("an editor's field None with the outline off hides the HPI in the same change, either order", async () => {
+		const screen = await showLive(hpiMap({ hpiOutline: true }), editing());
+		const map = await madeMap();
+		map.ready = true;
+		await expect.poll(() => hpiSelect()).not.toBeNull();
+		// Field None first (outline still on): the outline alone draws.
+		await screen.getByRole("combobox", { name: m.getdata_hpi_shade_by() }).selectOptions("none");
+		await expect.poll(() => optionsOf()).toEqual({ hpiField: "none", hpiOutline: true });
+		// Then the outline off: HPI is hidden, one undo step.
+		await screen.getByRole("checkbox", { name: m.map_hpi_outline() }).click();
+		await expect.poll(() => optionsOf()).toEqual({ hpiField: "none", hpiShown: false });
+		app().current.session!.undo();
+		await expect.poll(() => optionsOf()).toEqual({ hpiField: "none", hpiOutline: true });
+		// Ticking the hidden row back later brings the score back.
+		await screen.getByRole("checkbox", { name: m.map_hpi_outline() }).click();
+		await expect.poll(() => optionsOf()).toEqual({ hpiField: "none", hpiShown: false });
+		await screen.getByRole("checkbox", { name: "Healthy Places Index" }).click();
+		await expect.poll(() => optionsOf() ?? {}).toEqual({});
+	});
+
+	test("an editor choosing field None with no outline hides the HPI in one undo step", async () => {
+		const screen = await showLive(hpiMap(), editing());
+		const map = await madeMap();
+		map.ready = true;
+		await expect.poll(() => hpiSelect()).not.toBeNull();
+		await screen.getByRole("combobox", { name: m.getdata_hpi_shade_by() }).selectOptions("none");
+		await expect.poll(() => optionsOf()).toEqual({ hpiField: "none", hpiShown: false });
+		app().current.session!.undo();
+		await expect.poll(() => optionsOf() ?? {}).toEqual({});
+	});
+
+	test("from the hidden state, ticking the outline or picking a field shows the HPI; undo hides it again", async () => {
+		const screen = await showLive(hpiMap({ hpiField: "none", hpiShown: false }), editing());
+		const map = await madeMap();
+		map.ready = true;
+		await expect.poll(() => hpiSelect()).not.toBeNull();
+		await screen.getByRole("checkbox", { name: m.map_hpi_outline() }).click();
+		await expect.poll(() => optionsOf()).toEqual({ hpiField: "none", hpiOutline: true });
+		await expect.poll(() => pluginIds(map)).toContain("hpi-outline");
+		app().current.session!.undo();
+		await expect.poll(() => optionsOf()).toEqual({ hpiField: "none", hpiShown: false });
+		await screen
+			.getByRole("combobox", { name: m.getdata_hpi_shade_by() })
+			.selectOptions("hpi-pm25");
+		await expect.poll(() => optionsOf()).toEqual({ hpiField: "hpi-pm25" });
+		await expect.poll(() => pluginIds(map)).toContain("hpi");
+		app().current.session!.undo();
+		await expect.poll(() => optionsOf()).toEqual({ hpiField: "none", hpiShown: false });
+	});
+
+	test("in the Data Portal's preview, the toolbar's HPI rules edit the draft as an editor's", async () => {
+		const { screen, draft } = await showPreview(hpiMap({ hpiOutline: true }));
+		const map = await madeMap();
+		map.ready = true;
+		await expect.poll(() => hpiSelect()).not.toBeNull();
+		const field = screen.getByRole("combobox", { name: m.getdata_hpi_shade_by() });
+		await field.selectOptions("none");
+		await expect.poll(() => draft.options).toEqual({ hpiField: "none", hpiOutline: true });
+		// The outline off too: hidden in the same change.
+		await screen.getByRole("checkbox", { name: m.map_hpi_outline() }).click();
+		await expect.poll(() => draft.options).toEqual({ hpiField: "none", hpiShown: false });
+		// Picking a field leaves something to draw: shown again.
+		await field.selectOptions("hpi-pm25");
+		await expect.poll(() => draft.options).toEqual({ hpiField: "hpi-pm25" });
+		await expect.poll(() => pluginIds(map)).toContain("hpi");
+		expect(optionsOf()).toEqual({ hpiOutline: true });
+	});
+
+	test("a viewer acting on a hidden HPI sees it for the visit", async () => {
+		const widget = hpiMap({ hpiShown: false });
+		const changes = new ViewerChanges();
+		const screen = await showViewer(widget, changes);
+		const map = await madeMap();
+		map.ready = true;
+		await expect.poll(() => hpiSelect()).not.toBeNull();
+		await screen
+			.getByRole("combobox", { name: m.getdata_hpi_shade_by() })
+			.selectOptions("hpi-pm25");
+		await expect.poll(() => pluginIds(map)).toContain("hpi");
+		await screen.getByRole("button", { name: mapMessages("mapsdk_options_reset") }).click();
+		await expect.poll(() => changes.get(widget.id)).toBeUndefined();
+		expect(optionsOf()).toEqual({ hpiShown: false });
+	});
+
+	test("a viewer's HPI changes are held for the visit and Reset restores them", async () => {
+		const widget = hpiMap({ hpiField: "hpi-pm25" });
+		const changes = new ViewerChanges();
+		const screen = await showViewer(widget, changes);
+		const map = await madeMap();
+		map.ready = true;
+		await expect.poll(() => hpiSelect()).not.toBeNull();
+		const apply = vi.spyOn(app().current.session!, "apply");
+		await screen.getByRole("combobox", { name: m.getdata_hpi_shade_by() }).selectOptions("none");
+		await expect.poll(() => changes.get(widget.id)).toEqual({ hpiField: "none" });
+		// Nothing shaded and nothing outlined: the HPI draws nothing.
+		await expect.poll(() => pluginIds(map)).not.toContain("hpi");
+		await screen.getByRole("checkbox", { name: m.map_hpi_outline() }).click();
+		await expect.poll(() => changes.get(widget.id)).toEqual({ hpiField: "none", hpiOutline: true });
+		await screen.getByRole("checkbox", { name: m.map_hpi_outline() }).click();
+		await expect.poll(() => changes.get(widget.id)).toEqual({ hpiField: "none" });
+		await screen.getByRole("button", { name: mapMessages("mapsdk_options_reset") }).click();
+		await expect.poll(() => changes.get(widget.id)).toBeUndefined();
+		await expect.poll(() => hpiSelect()!.value).toBe("hpi-pm25");
+		expect(apply).not.toHaveBeenCalled();
+		expect(optionsOf()).toEqual({ hpiField: "hpi-pm25" });
+	});
+
+	test("with no HPI layer the toolbar has no HPI row or group", async () => {
+		await showLive(mapWidget(region("019")), editing());
+		const map = await madeMap();
+		map.ready = true;
+		await nextTask();
+		expect(hpiBox("hpi")).toBeNull();
+		expect(hpiSelect()).toBeNull();
 	});
 });

@@ -4,6 +4,8 @@
 	import { Button } from "$lib/components/ui/button";
 	import Toggletip from "$lib/components/Toggletip.svelte";
 	import { noticeFiltersSkipped } from "$lib/data/adapters/pesticides";
+	import type { HPIMeta } from "@sjvair/sdk";
+	import { hpiMeta } from "$lib/data/hpi-meta";
 	import { AIR_QUALITY, isPollutantLayer } from "$lib/data/layer-kind";
 	import type { CatalogEntry, EntryTypeMeta } from "$lib/data/metadata";
 	import type { Layer, PesticideFilters as Filters, WidgetDataConfig } from "$lib/data/schema";
@@ -14,6 +16,8 @@
 	import { FORECAST_TYPE } from "$lib/widgets/forecast";
 	import {
 		HMS_SMOKE,
+		HPI,
+		HPI_NONE,
 		MAP_TYPE,
 		PESTICIDE_NOTICES,
 		PESTICIDE_USE,
@@ -24,7 +28,11 @@
 	import AirQualitySection from "./AirQualitySection.svelte";
 	import { PESTICIDE_FILTER_NAMES } from "./filter-names";
 	import { canAddLayer, WEATHER, type EntryPick } from "./layers";
-	import { hasNotices, hasSmokeAndFire, hasUse, mapPesticideFilters } from "./map";
+	import { HPI_RANKED_TYPE, isHPIType } from "$lib/widgets/hpi-types";
+	import { hpiChoicesOf } from "$lib/widgets/map/hpi-choices";
+	import HPIFieldList from "./HPIFieldList.svelte";
+	import HPIFieldPicker from "./HPIFieldPicker.svelte";
+	import { hasHPI, hasNotices, hasSmokeAndFire, hasUse, mapPesticideFilters } from "./map";
 	import { nowPollutants } from "./now";
 	import type { OfferedDataset } from "./offer";
 	import PesticideFilters from "./PesticideFilters.svelte";
@@ -63,7 +71,8 @@
 		onfilters,
 		onstation,
 		blocked,
-		map
+		map,
+		ranked
 	}: {
 		/** The draft's widget type. */
 		type: WidgetType;
@@ -105,6 +114,12 @@
 		 * offers); undefined while loading.
 		 */
 		guidelines?: EntryTypeMeta[];
+		/** Ranked tracts' field edits (the HPI section's list). */
+		ranked?: {
+			onadd: (id: string) => void;
+			onremove: (index: number) => void;
+			onmove: (index: number, by: -1 | 1) => void;
+		};
 		/** The Map's own sections' state and edits. */
 		map: {
 			/** The pollutants the Map offers, in order (the monitors meta's `available_pollutants`). */
@@ -129,13 +144,29 @@
 			 * (or, for use, on Now); greyed with the reason, never hidden.
 			 */
 			blocks?: { smoke?: string; notices?: string; use?: string };
+			/** The HPI field shaded (`hpiFieldOf`: `"none"` for the outline alone). */
+			hpiField: string;
+			/** The least-healthy outline is on. */
+			hpiOutline: boolean;
+			/** The Healthy Places Index on or off. */
+			onhpi: (on: boolean) => void;
+			/** The field to shade (`"none"` with no outline turns the HPI off). */
+			onhpifield: (field: string) => void;
+			/** The outline on or off (off with no field shaded turns the HPI off). */
+			onhpioutline: (on: boolean) => void;
 		};
 	} = $props();
 
 	const uid = $props.id();
 
 	const isMap = $derived(type.type === MAP_TYPE);
-	const list = $derived(whatSections(catalog, sections, data.layers));
+	/** An HPI type (the Neighborhood profile): only the HPI section, always on. */
+	const isHPI = $derived(isHPIType(type.type));
+	/** Ranked tracts: the HPI section is its field list (the profile shows every field). */
+	const isRanked = $derived(type.type === HPI_RANKED_TYPE);
+	const list = $derived(
+		whatSections(catalog, sections, data.layers).filter((s) => !isHPI || s.key === HPI)
+	);
 	/** Why `key` is greyed out for this type: the types that show it; undefined when it shows. */
 	function greyed(key: string): string | undefined {
 		const showing = sectionTypes(key, types);
@@ -225,6 +256,12 @@
 			if (noticesPart && notices) labels.push(labelOf(noticesPart));
 			return formatList(labels) || undefined;
 		}
+		if (section.key === HPI) {
+			// The profile shows every field: no one field to name.
+			if (!hpi || isHPI) return undefined;
+			if (map.hpiField === HPI_NONE) return m.map_hpi_outline();
+			return section.entry?.entryTypes.find((e) => e.id === map.hpiField)?.label;
+		}
 		return formatList(chosenLabels(section)) || undefined;
 	}
 
@@ -284,6 +321,26 @@
 		);
 		return () => controller.abort();
 	});
+	// The Healthy Places Index (the Map's own): its field picker and credit come from its meta.
+	const hpi = $derived(hasHPI(data));
+	const hpiListed = $derived((isMap || isHPI) && list.some((s) => s.key === HPI));
+	/** The HPI meta; `"unavailable"` when it couldn't be loaded. */
+	let hpiLoaded = $state.raw<HPIMeta | "unavailable" | undefined>();
+	let hpiTry = $state(0);
+	$effect(() => {
+		void hpiTry;
+		if (!hpiListed || untrack(() => hpiLoaded) !== undefined) return;
+		const controller = new AbortController();
+		hpiMeta(controller.signal).then(
+			(meta) => (hpiLoaded = meta),
+			() => {
+				if (!controller.signal.aborted) hpiLoaded = "unavailable";
+			}
+		);
+		return () => controller.abort();
+	});
+	const hpiKnown = $derived(typeof hpiLoaded === "object" ? hpiLoaded : undefined);
+
 	/** The saved filters the notices can't apply: still shown and kept, and named. */
 	const noticesSkipped = $derived(
 		notices && noticeFilters ? noticeFiltersSkipped(noticeFiltersSaved ?? {}, noticeFilters) : []
@@ -539,6 +596,85 @@
 	{/if}
 {/snippet}
 
+{#snippet hpiSection(section: WhatSection)}
+	{@const name = labelOf(section)}
+	{@render description(section.entry?.description)}
+	{#if isHPI && !isRanked}
+		<!-- The profile shows every field: nothing to switch or pick. -->
+		<p class="text-muted-foreground text-xs">{m.get_data_section_always_shown()}</p>
+	{:else if !isRanked}
+		<!-- Ranked tracts: its fields are its columns, chosen and ordered below. -->
+		<label class="flex min-h-6 items-center gap-2 text-sm">
+			<input
+				type="checkbox"
+				role="switch"
+				class="accent-primary size-4"
+				checked={hpi}
+				onchange={(e) => map.onhpi(e.currentTarget.checked)}
+			/>
+			<span>{m.getdata_hpi_switch({ dataset: name })}</span>
+		</label>
+	{/if}
+	{#if hpiLoaded === "unavailable"}
+		<p class="text-muted-foreground text-xs" data-hpi-unavailable>
+			{m.map_hpi_failed({ layer: name })}
+		</p>
+		<div>
+			<Button
+				variant="outline"
+				size="sm"
+				onclick={() => {
+					hpiLoaded = undefined;
+					hpiTry++;
+				}}>{m.get_data_retry()}</Button
+			>
+		</div>
+	{:else if hpiKnown}
+		{#if isRanked && ranked}
+			<HPIFieldList
+				fields={data.layers.flatMap((l) => (l.entryType ? [l.entryType] : []))}
+				choices={hpiChoicesOf(hpiKnown, section.entry?.entryTypes ?? [])}
+				onadd={ranked.onadd}
+				onremove={ranked.onremove}
+				onmove={ranked.onmove}
+			/>
+		{/if}
+		{#if hpi && !isHPI}
+			<HPIFieldPicker
+				choices={hpiChoicesOf(hpiKnown, section.entry?.entryTypes ?? [])}
+				value={map.hpiField}
+				summary={map.hpiField === HPI_NONE ? undefined : hpiKnown.fields[map.hpiField]?.summary}
+				onchange={map.onhpifield}
+			/>
+			<label class="flex min-h-6 items-center gap-2 text-sm">
+				<input
+					type="checkbox"
+					class="accent-primary size-4"
+					checked={map.hpiOutline}
+					onchange={(e) => map.onhpioutline(e.currentTarget.checked)}
+				/>
+				<span>{m.map_hpi_outline()}</span>
+			</label>
+		{/if}
+		<div class="flex flex-col gap-0.5" data-hpi-credit>
+			<p class="text-muted-foreground text-xs">
+				{m.getdata_hpi_credit({ credit: hpiKnown.attribution.credit })}
+			</p>
+			<div class="flex items-start gap-1">
+				<p class="text-muted-foreground flex-1 text-xs">{hpiKnown.attribution.license}</p>
+				<Toggletip
+					label={m.getdata_hpi_notice_label({ dataset: name })}
+					text={[
+						hpiKnown.attribution.credit,
+						hpiKnown.attribution.copyright,
+						hpiKnown.attribution.license
+					].join("\n\n")}
+				/>
+			</div>
+		</div>
+	{/if}
+{/snippet}
+
 <Accordion.Root type="multiple" bind:value={open} class="flex flex-col gap-2" data-what-sections>
 	{#each list as section (section.key)}
 		{@const why = greyed(section.key)}
@@ -564,6 +700,8 @@
 						{@render smokeSection(section)}
 					{:else if section.key === PESTICIDES}
 						{@render pesticidesSection(section)}
+					{:else if section.key === HPI && (isMap || isHPI)}
+						{@render hpiSection(section)}
 					{:else if section.offered}
 						{@render description(section.entry?.description)}
 						{#if type.type === FORECAST_TYPE}

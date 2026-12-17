@@ -1,6 +1,6 @@
 import "../../../app.css";
-import { tick } from "svelte";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { flushSync, tick } from "svelte";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { toast } from "svelte-sonner";
 import { m } from "$lib/paraglide/messages.js";
 import { render } from "vitest-browser-svelte";
@@ -16,7 +16,7 @@ import { registerWidgetType, type WidgetModule } from "$lib/widgets/registry";
 import { defaultStarterPlace } from "$lib/starter/place.svelte";
 import { starterDashboard } from "$lib/starter/starter";
 import { rectsOverlap } from "$lib/layout/engine";
-import { announce } from "$lib/a11y/announcer.svelte";
+import { announce, ANNOUNCE_GAP_MS } from "$lib/a11y/announcer.svelte";
 import { updateNotice } from "$lib/safety/update-notice.svelte";
 import type { Arrangement } from "$lib/layout/arrangement.svelte";
 import App from "../../../App.svelte";
@@ -155,21 +155,38 @@ test("the live region is polite and announces", async () => {
 	await expect.element(region).toHaveAttribute("aria-live", "polite");
 	const el = region.element();
 
-	// The same text again is cleared first, so it's read again.
-	announce("x");
-	await tick();
-	expect(el.textContent).toBe("");
-	// Still empty a frame later: a one-frame gap can be merged and the repeat skipped.
-	await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-	expect(el.textContent).toBe("");
-	await expect.poll(() => el.textContent).toBe("x");
+	// The rest runs on fake timers: the gap is a fixed time, and a loaded machine can let real
+	// frames or timers run past it before a check.
+	vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+	try {
+		// The same text again is cleared first, so it's read again.
+		announce("x");
+		flushSync();
+		expect(el.textContent).toBe("");
+		// Still empty two frames later: a one-frame gap can be merged and the repeat skipped.
+		vi.advanceTimersByTime(Math.ceil((2 * 1000) / 60));
+		flushSync();
+		expect(el.textContent).toBe("");
+		vi.advanceTimersByTime(ANNOUNCE_GAP_MS);
+		flushSync();
+		expect(el.textContent).toBe("x");
 
-	// A newer message replaces one still waiting.
-	announce("y");
-	announce("z");
-	await expect.poll(() => el.textContent).toBe("z");
-	await new Promise((r) => setTimeout(r, 150));
-	expect(el.textContent).toBe("z");
+		// A newer message replaces one still waiting: "y" is never shown.
+		announce("y");
+		vi.advanceTimersByTime(ANNOUNCE_GAP_MS / 2);
+		announce("z");
+		vi.advanceTimersByTime(ANNOUNCE_GAP_MS / 2);
+		flushSync();
+		expect(el.textContent).toBe("");
+		vi.advanceTimersByTime(ANNOUNCE_GAP_MS / 2);
+		flushSync();
+		expect(el.textContent).toBe("z");
+		vi.advanceTimersByTime(ANNOUNCE_GAP_MS * 2);
+		flushSync();
+		expect(el.textContent).toBe("z");
+	} finally {
+		vi.useRealTimers();
+	}
 });
 
 test("the preview shows while arranging, with the drop target outlined at the active widget's rect", async () => {

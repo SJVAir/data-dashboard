@@ -44,7 +44,7 @@ export class MapDays {
 	readonly #stopEffects: () => void;
 	#clock = $state(Date.now());
 	/**
-	 * A step where it can't be saved or held (Get data's preview): shown over the saved stop until
+	 * A step where it can't be saved or held (no tile-options context): shown over the saved stop until
 	 * that changes. `over` is the saved stop it was taken over.
 	 */
 	#local = $state.raw<{ value: string | undefined; over: string | undefined } | null>(null);
@@ -148,15 +148,21 @@ export class MapDays {
 	}
 }
 
-/** Whether the tile's session has an undone step to redo (a step then can't fold into a run). */
+/**
+ * Whether the tile's session has an undone step to redo (a step then can't fold into a run). The
+ * draft has no undo of its own.
+ */
 function canRedo(ctx: TileOptionsContext | undefined): boolean {
 	return ctx?.mode === "edit" && !!ctx.session()?.canRedo;
 }
 
-/** Whether a step can be saved (an editable dashboard holding the tile) or held (a viewer's). */
+/**
+ * Whether a step can be saved (an editable dashboard holding the tile, or the Data Portal's draft)
+ * or held (a viewer's).
+ */
 function writable(ctx: TileOptionsContext | undefined, widget: WidgetInstance): boolean {
 	if (!ctx) return false;
-	if (ctx.mode === "view") return true;
+	if (ctx.mode === "view" || ctx.mode === "draft") return true;
 	const session = ctx.session();
 	return !!session && !session.readOnly && session.doc.body.widgets.some((w) => w.id === widget.id);
 }

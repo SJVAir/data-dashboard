@@ -56,7 +56,11 @@ export type NowDropped =
 	| "fill"
 	| "area"
 	/** A Forecast strip's forecast (no pollutant of its own) became PM2.5. */
-	| "forecast";
+	| "forecast"
+	/** A Neighborhood profile's HPI, which the new type doesn't show. */
+	| "hpi"
+	/** A profile's tract's county wasn't found, so Ranked tracts has no area (every Valley tract). */
+	| "county";
 
 const AIR_QUALITY = "air-quality";
 const FORECASTS = "forecasts";

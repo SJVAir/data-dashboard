@@ -78,7 +78,7 @@ reuse existing code only if it's exactly what the new design needs.
 
 ### Related SJVAir projects
 
-- `@sjvair/map-sdk` (sibling repo `../map-sdk`) — the map library, at 1.0.0: the per-map core,
+- `@sjvair/map-sdk` (sibling repo `../map-sdk`) — the map library, at 1.3.0: the per-map core,
   plugins, `MapView` and data stores. **Dashboard map widgets use its `MapView`, not monitor-map.**
   See `ARCHITECTURE.md` → "Map SDK".
 - `@sjvair/monitor-map` (sibling repo `../monitor-map`) — SJVAir's interactive map _experience_
@@ -158,6 +158,18 @@ by being done or explicitly dropped by the user (recorded under "Dropped").
 **map-sdk, monitor-map, sdk-js, web-widget and mobile each have their own `DEFERRED.md`** (since
 2026-12-14). Record a deferral there when that project would do the work.
 
+## No flakes — standing rule
+
+**A test that fails only under load or only sometimes has a real cause: find it and fix it** (the user,
+2026-12-16: "if there was an error, fix the error"). Don't rerun it, retry it or record it in
+`DEFERRED.md` instead, and that includes CI reruns (`gh run rerun --failed`). Reproduce it on demand (a
+forced pause, a paused animation, CPU throttling), fix the cause, and show the forced reproduction now
+passes. Raise a time limit only when the work is measured to need it; a limit that hides a hang is not a
+fix.
+Two traps found fixing them (2026-12-16): Vitest's `expect.poll`, `expect.element` and `vi.waitFor`
+advance fake timers on every check, so don't poll inside a fake-timer window; and an endless animation (a
+skeleton's pulse) never finishes, so never wait on every animation in a subtree without skipping those.
+
 ## Key Libraries
 
 Installed:
@@ -184,7 +196,7 @@ Installed:
 | `lexical`, `@lexical/*`            | Notes editor (0.53.0, pinned exactly; lazy)                        |
 | `marked`                           | Notes Markdown lexer, raw HTML off (18.2.0; lazy)                  |
 | `uplot`                            | **All** charts, time-series-first (1.6.32, pinned exactly)         |
-| `@sjvair/map-sdk`                  | Map widget: core, plugins, `MapView` (1.0.0, pinned exactly; lazy) |
+| `@sjvair/map-sdk`                  | Map widget: core, plugins, `MapView` (1.3.0, pinned exactly; lazy) |
 
 Planned (decided, not yet installed — see `ARCHITECTURE.md` → "Tech stack"):
 
@@ -243,6 +255,49 @@ Decided 2026-09-28.
   (dashboard sync) on 2026-11-02** (PR #23), and **sync spec 3 (live share links) on
   2026-11-03** (PR #26), and **sync spec 4 (recovery) on 2026-11-03** (PR #29), and **the design pass on 2026-11-04** (PR #33, with its stacked PR #34), each with the user's approval. Each Foundations spec was a PR into the `foundations` branch first. Later
   steps branch from `main` the same way (e.g. a step branch, with stacked spec PRs into it).
+
+## Working notes (HPI, 2026-12-15)
+
+- **The Data Portal's preview Map toolbar works** (the user, 2026-12-16). `TileOptionsContext` has a
+  `"draft"` mode (`src/lib/widgets/shared/tile-options.svelte.ts`) that `Preview.svelte` provides:
+  toolbar changes go into the draft's options, saved on apply. A widget type with its own toolbar
+  options should honour all three modes (edit, view, draft).
+- **HPI's server shapes:** a policy area's own field is the group's `entry_type`, not one of its
+  `entry_types`; rank scales have no units; `outline` is a top-level meta scale. Check the built
+  sjvair.com code (`camp/apps/hpi/fields.py`), not spec examples.
+- **E2E fakes for Map data live in `e2e/map-data-server.ts`** (`routeMapHPI` for HPI), next to the
+  other Map fakes; `e2e/fixtures/hpi-meta.json` copies the SDK's fixture. `routeMapHPI` also serves
+  one tract record (`e2e/fixtures/hpi-tract.json`, the local stack's reply for 06019000602; other
+  codes 404), the tract point lookup (a 2010 and a 2020 tract for any point) and tract regions.
+- **A new widget type has four place-handling spots** (HPI spec 3 added the fourth):
+  `sharing/points.ts` (what a point is shared as), `PlacePickerDialog`'s `regionOf`, the Data
+  Portal's Show as conversions (`get-data/show-as.ts`), and `places/replace.ts` (what the
+  change-place bar may move it to; `onlyTracts` keeps a profile off areas).
+- **`isHPIType`** (`src/lib/widgets/hpi-types.ts`) marks the timeless HPI widget types (the
+  Neighborhood profile and Ranked tracts); `onlyTracts` is the profile alone, and Ranked tracts is
+  in `areasOnly` (`places/replace.ts`). Their Data Portal conversions live in
+  `src/lib/get-data/hpi-types.ts`.
+- **Tile options helpers** (`src/lib/widgets/shared/tile-options.svelte.ts`): `isPreview(ctx)` is
+  true in the Data Portal's preview or with no context, where a widget offers nothing that acts on
+  a dashboard (hand-offs); read-only and share views keep them. `shownWidget(ctx, widget)` is the
+  widget with a viewer's held options over the saved ones: pass it to anything that reads options
+  for output (downloads), so a file matches the screen.
+- **The HPI hand-offs** (`openProfile`, `openRanked`) live in
+  `src/lib/widgets/shared/hpi-hand-off.ts`, light so no widget imports the Map's chunk for them.
+- **The Map's HPI follows Where** (2026-12-16): `HPIBlock` draws only the tracts `hpiWhereCodes`
+  gives (`src/lib/widgets/map/data/hpi-where.ts`: the Where's regions from `whereRegionRefs`,
+  shared with the sites, through `hpiTractsIn`); with no Where it loads nothing and asks for a place
+  (the sites' note names it beside other layers).
+- **HPI's meta and tract list are in every E2E test** (`routeHPIData`, called from `e2e/fixtures.ts`,
+  so any widget type can load, e.g. in the CSP walk's Show as previews); `routeMapHPI` calls it too.
+  The tract list (`hpi/3.0/`): `e2e/fixtures/hpi-tracts-page.json`
+  (six real tracts of the city of Fresno, one unscored, one with no score but a life expectancy, two
+  least healthy) for Fresno County or the city of Fresno (`r6phe`, `njyup`), none for other regions,
+  `least_healthy_25pct=true` filtering, four to a page so paging is read. Pass a
+  `URLSearchParams[]` as its second argument to see the requests (`region_id`, `within_mode`).
+- **Subagent briefs** carry the shared-stack rule word for word: "NEVER start, stop, restart,
+  recreate or rebuild any shared container or image (sjvair db, redis, sjvaircom_*); if the stack
+  is down, stop and report." Ask reviewers whether each new test would fail on wrong behaviour.
 
 ## Code Style
 

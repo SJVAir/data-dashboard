@@ -47,6 +47,7 @@
 	} from "$lib/widgets/registry";
 	import { PHONE_FIT_KEY, rowsFor, type PhoneFit } from "$lib/layout/phone-fit.svelte";
 	import { FIT_CONTENT_KEY, REMOVE_WIDGET_KEY, type FitContent } from "$lib/widgets/shared/context";
+	import { shownWidget, useTileOptions } from "$lib/widgets/shared/tile-options.svelte";
 	import { PLACE_VIEWER_KEY, type PlaceViewer } from "$lib/widgets/shared/viewer";
 	import WidgetSkeleton from "$lib/widgets/shared/WidgetSkeleton.svelte";
 	import ResizeHandles from "./ResizeHandles.svelte";
@@ -86,6 +87,7 @@
 	} = $props();
 
 	const app = useApp();
+	const tileCtx = useTileOptions();
 	/** Who is looking (a share link's page says "shared"): names a point in a CSV file. */
 	const viewer = getContext<PlaceViewer | undefined>(PLACE_VIEWER_KEY) ?? "owner";
 	// A widget's own Remove (the "no longer available" card) takes the menu Delete's path.
@@ -152,14 +154,14 @@
 		readOnly
 			? [
 					...viewerTypeItems(app, () => widget, ctx),
-					...downloadItems(app, () => widget, viewer),
+					...downloadItems(app, () => shownWidget(tileCtx, widget), viewer),
 					...viewActions(widget.id, () => onfullscreen(), fullscreen)(ctx)
 				]
 			: editProvider(ctx);
 	const editProvider: MenuProvider = (ctx) => [
 		...(type?.menu(ctx, { app, widget: () => widget }) ?? []),
 		...placeItems(app, () => widget),
-		...downloadItems(app, () => widget, viewer),
+		...downloadItems(app, () => shownWidget(tileCtx, widget), viewer),
 		...widgetActions(app, widget.id, arrangement, {
 			fullscreen: () => onfullscreen(),
 			inFullscreen: fullscreen,

@@ -166,13 +166,17 @@ const sizeAnimations = (id: string) =>
 		.getAnimations()
 		.filter((a) => (a.effect as KeyframeEffect).getKeyframes().some((k) => k.width !== undefined));
 
-test("a keyboard resize animates the frame's size, not under reduced motion", async () => {
-	await seed(halves());
-	await focusBar("Readings");
-	const before = page.getByTestId("widget-a").element().getBoundingClientRect();
-	// Record the animations the frame starts, so the test doesn't race a 200 ms animation that may
-	// finish before a poll sees it on a loaded machine.
-	const frame = page.getByTestId("widget-a").element();
+const changesWidth = (a: Animation) =>
+	(a.effect as KeyframeEffect).getKeyframes().some((k) => k.width !== undefined);
+
+/**
+ * Records the animations widget `id`'s frame starts, so a test doesn't race a 200 ms animation
+ * that may finish before a poll sees it on a loaded machine. `sizes()` are the ones changing its
+ * width; `clear()` forgets those so far. Reading them fails if the frame's element was
+ * replaced.
+ */
+function recordAnimations(id: string) {
+	const frame = page.getByTestId(`widget-${id}`).element();
 	const started: Animation[] = [];
 	const animate = frame.animate.bind(frame);
 	frame.animate = ((...args: Parameters<Element["animate"]>) => {
@@ -180,10 +184,25 @@ test("a keyboard resize animates the frame's size, not under reduced motion", as
 		started.push(a);
 		return a;
 	}) as typeof frame.animate;
-	const sizeStarted = () =>
-		started.filter((a) =>
-			(a.effect as KeyframeEffect).getKeyframes().some((k) => k.width !== undefined)
-		);
+	// Only the patched element records: if a render replaced the frame, the record would miss
+	// what the new one animates, so every read checks it's still the one shown.
+	const recorded = () => {
+		expect(page.getByTestId(`widget-${id}`).element()).toBe(frame);
+		return started;
+	};
+	return {
+		all: () => [...recorded()],
+		sizes: () => recorded().filter(changesWidth),
+		clear: () => (started.length = 0)
+	};
+}
+
+test("a keyboard resize animates the frame's size, not under reduced motion", async () => {
+	await seed(halves());
+	await focusBar("Readings");
+	const before = page.getByTestId("widget-a").element().getBoundingClientRect();
+	const recorded = recordAnimations("a");
+	const sizeStarted = recorded.sizes;
 	await press("{Enter}");
 	await press("{Shift>}{ArrowLeft}{/Shift}");
 	await expect.poll(() => sizeStarted().length).toBe(1);
@@ -195,7 +214,7 @@ test("a keyboard resize animates the frame's size, not under reduced motion", as
 
 	await commands.setReducedMotion(true);
 	try {
-		started.length = 0;
+		recorded.clear();
 		await press("{Enter}");
 		await press("{Shift>}{ArrowLeft}{/Shift}");
 		await announced("5 columns wide, 4 rows tall.");
@@ -214,21 +233,24 @@ test("only the resized widget animates its size; a widget it pushes only slides"
 		widget("b", { x: 0, y: 4, w: 6, h: 4 }, "Map")
 	]);
 	await focusBar("Readings");
+	const a = recordAnimations("a");
+	const b = recordAnimations("b");
 	await press("{Enter}");
 	await press("{Shift>}{ArrowDown}{/Shift}");
-	await expect.poll(() => sizeAnimations("a").length).toBe(1);
-	const b = page.getByTestId("widget-b").element();
-	expect(b.getAnimations().length).toBeGreaterThan(0);
-	expect(sizeAnimations("b")).toEqual([]);
+	await expect.poll(() => a.sizes().length).toBe(1);
+	await expect.poll(() => b.all().length).toBeGreaterThan(0);
+	expect(b.sizes()).toEqual([]);
 	// Cancelling resizes it back, animated too.
 	const finishAll = () => {
 		for (const id of ["a", "b"]) {
-			for (const a of page.getByTestId(`widget-${id}`).element().getAnimations()) a.finish();
+			for (const x of page.getByTestId(`widget-${id}`).element().getAnimations()) x.finish();
 		}
+		a.clear();
+		b.clear();
 	};
 	finishAll();
 	await press("{Escape}");
-	await expect.poll(() => sizeAnimations("a").length).toBe(1);
+	await expect.poll(() => a.sizes().length).toBe(1);
 	// A size change outside an arrangement (here, undoing a dropped resize) only slides.
 	finishAll();
 	await press("{Enter}");
@@ -237,8 +259,8 @@ test("only the resized widget animates its size; a widget it pushes only slides"
 	await announced("Dropped Readings at column 1, row 1. 1 other widget moved.");
 	finishAll();
 	await press("{Control>}z{/Control}");
-	await expect.poll(() => b.getAnimations().length).toBeGreaterThan(0);
-	expect(sizeAnimations("a")).toEqual([]);
+	await expect.poll(() => b.all().length).toBeGreaterThan(0);
+	expect(a.sizes()).toEqual([]);
 });
 
 test("nothing animates across the phone breakpoint", async () => {
@@ -246,9 +268,10 @@ test("nothing animates across the phone breakpoint", async () => {
 	const frames = () => ["a", "b", "c"].map((id) => page.getByTestId(`widget-${id}`).element());
 	await focusBar("Readings");
 	await press("{Enter}");
-	// Past Smoke: the reading order becomes Map, Smoke, Readings.
+	// Past Smoke: the reading order becomes Map, Smoke, Readings, and on a desktop it slides.
+	const recorded = recordAnimations("a");
 	await press("{ArrowDown}");
-	await expect.poll(() => frames()[0].getAnimations().length).toBeGreaterThan(0);
+	await expect.poll(() => recorded.all().length).toBeGreaterThan(0);
 	for (const el of frames()) for (const a of el.getAnimations()) a.finish();
 	await page.viewport(400, 800);
 	await expect.poll(() => getComputedStyle(frames()[1]).gridColumnStart).toBe("1");
@@ -721,9 +744,13 @@ test("autoscroll asks for animation frames only while the pointer is in the edge
 		pointer(bar, "pointermove", start.x, start.y + 10);
 		await wait(50);
 		expect(await framesDuring(150)).toBe(0);
+		// Entering the zone asks for the first frame at once, and each frame asks for the next.
+		// Waited on, not counted in a fixed time: under load a frame can take longer than that.
+		const entered = raf.mock.calls.length;
 		pointer(bar, "pointermove", start.x, window.innerHeight - 10);
-		expect(await framesDuring(150)).toBeGreaterThan(0);
-		expect(window.scrollY).toBeGreaterThan(0);
+		expect(raf.mock.calls.length).toBe(entered + 1);
+		await expect.poll(() => window.scrollY).toBeGreaterThan(0);
+		await expect.poll(() => raf.mock.calls.length).toBeGreaterThan(entered + 1);
 		pointer(bar, "pointermove", start.x, window.innerHeight / 2);
 		await wait(50);
 		const y = window.scrollY;

@@ -14,14 +14,15 @@ import type { Layer, PesticideFilters } from "$lib/data/schema";
 import type { UnavailableReason } from "$lib/data/types";
 import { atKey, atOfKey, type SnapshotAt } from "$lib/data/snapshot";
 import type { WidgetInstance } from "$lib/documents/schema";
-import { hasNotices, hasSmokeAndFire, locationsLayer } from "$lib/get-data/map";
-import { widgetWhere } from "$lib/widgets/shared/input";
+import { hasHPI, hasNotices, hasSmokeAndFire, locationsLayer } from "$lib/get-data/map";
+import { hasWhere, widgetWhere } from "$lib/widgets/shared/input";
 import { mapMessages } from "../host/messages";
 import { PESTICIDE_NOTICES, PESTICIDE_USE } from "../options";
 import type { MonitorFilters } from "../toolbar/values";
 import { AHEAD, DayLayer } from "./day-layer.svelte";
 import { filtersKey } from "./filters-key";
 import { fillEntry, fillPolls, fillSourceOf, type FillData, type FillSource } from "./fill";
+import { HPI_NONE, HPIBlock } from "./hpi-block.svelte";
 import { hmsEntry, hmsPolls, hmsSourceOf, type HmsData } from "./hms";
 import { locationsEntry, locationsSourceOf, type LocationsData } from "./locations";
 import { MonitorsBlock } from "./monitors-block.svelte";
@@ -68,6 +69,16 @@ export type MapDataInput = {
 	sectionZoom: number;
 	/** The township refKey the use lens is centred on, or null. */
 	lensCenter: string | null;
+	/** The HPI field shaded, or `"none"` (`hpiFieldOf`). */
+	hpiField: string;
+	/** Whether the least healthy 25% of tracts are outlined. */
+	hpiOutline: boolean;
+	/** Whether the HPI is shown (a Layers row can hide it). */
+	hpiShown: boolean;
+	/** Whether the catalog lists the HPI: unlisted, it never loads (nothing could be drawn). */
+	hpiListed: boolean;
+	/** The shaded field's units (the catalog's), for a number field's value text. */
+	hpiUnits?: string;
 };
 
 /**
@@ -93,6 +104,8 @@ export class MapData {
 	readonly #locations: NowQuery<LocationsData>;
 	/** Pesticide use: the townships, the sections in view and the lens's block. */
 	readonly useBlock: UseBlock;
+	/** The Healthy Places Index: the tracts shaded, and the least healthy outlined. */
+	readonly hpiBlock: HPIBlock;
 
 	#getInput: () => MapDataInput;
 	#stopEffects: () => void;
@@ -148,6 +161,24 @@ export class MapData {
 	readonly use = $derived.by(() =>
 		this.#getInput().widget.data.layers.some((l) => l.dataset === PESTICIDE_USE)
 	);
+
+	/** Whether the tile has the HPI layer. */
+	readonly hpi = $derived.by(() => hasHPI(this.#getInput().widget.data));
+	/**
+	 * Whether the HPI draws anything: the tile has it, the catalog lists it, it's shown, it shades a
+	 * field or outlines the least healthy tracts, and there's a Where (it draws only the Where's
+	 * tracts; with none it loads nothing and the Map's note asks for a place).
+	 */
+	readonly hpiDrawn = $derived.by(() => {
+		const input = this.#getInput();
+		return (
+			this.hpi &&
+			hasWhere(input.widget.data) &&
+			input.hpiListed &&
+			input.hpiShown &&
+			(input.hpiField !== HPI_NONE || input.hpiOutline)
+		);
+	});
 
 	/** Whether the tile has the spray notices layer. */
 	readonly notices = $derived.by(() => hasNotices(this.#getInput().widget.data));
@@ -259,6 +290,30 @@ export class MapData {
 			},
 			get lensCenter() {
 				return getInput().lensCenter;
+			}
+		}));
+
+		const hpiOn = () => this.#loads && this.hpiDrawn;
+		const whereKey = () => this.#whereKey;
+		this.hpiBlock = new HPIBlock(() => ({
+			get on() {
+				return hpiOn();
+			},
+			get field() {
+				return getInput().hpiField;
+			},
+			get outline() {
+				return getInput().hpiOutline;
+			},
+			get units() {
+				return getInput().hpiUnits;
+			},
+			// Only the Where's tracts are drawn, looked up again when the Where changes.
+			get where() {
+				return getInput().widget.data;
+			},
+			get whereKey() {
+				return whereKey();
 			}
 		}));
 
@@ -460,6 +515,11 @@ export class MapData {
 		this.useBlock.retry();
 	}
 
+	/** Asks again for the HPI that failed (never polled: it is static). */
+	retryHPI(): void {
+		this.hpiBlock.retry();
+	}
+
 	destroy(): void {
 		this.#stopEffects();
 		this.#monitors.destroy();
@@ -469,6 +529,7 @@ export class MapData {
 		this.#locationsLookup?.abort();
 		this.#locations.destroy();
 		this.useBlock.destroy();
+		this.hpiBlock.destroy();
 	}
 
 	/**

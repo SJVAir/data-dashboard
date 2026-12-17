@@ -7,6 +7,7 @@ import {
 	type AdapterContext,
 	type DatasetAdapter
 } from "./adapters/registry";
+import { hpiAdapter } from "./adapters/hpi";
 import { pesticidesAdapter } from "./adapters/pesticides";
 import { smokeAdapter } from "./adapters/smoke";
 import { weatherAdapter } from "./adapters/weather";
@@ -25,7 +26,8 @@ const ADAPTERS: DatasetAdapter[] = [
 	forecastsAdapter,
 	weatherAdapter,
 	smokeAdapter,
-	pesticidesAdapter
+	pesticidesAdapter,
+	hpiAdapter
 ];
 
 let client: QueryClient | undefined;

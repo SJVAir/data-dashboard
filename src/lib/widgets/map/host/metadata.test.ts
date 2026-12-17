@@ -8,7 +8,7 @@ vi.mock("@sjvair/sdk", () => ({
 }));
 
 import { getDatasetCatalog, getHMSMeta, getMonitorsMeta } from "@sjvair/sdk";
-import type { MetadataSource } from "$lib/data/metadata";
+import type { CatalogEntry, MetadataSource } from "$lib/data/metadata";
 import { fixtureMetadata } from "$lib/data/testing/fixtures";
 import { mapMetadata } from "./metadata";
 import { registerUseScale, useScaleRef } from "../data/use-scale";
@@ -318,5 +318,51 @@ describe("mapMetadata pesticide use refs", () => {
 		);
 		expect(await md.scale(ref)).toMatchObject({ kind: "range" });
 		expect(await md.entryType(ref)).toMatchObject({ label: "Pounds applied", precision: 0 });
+	});
+});
+
+describe("mapMetadata HPI refs", () => {
+	it("returns the field's scale and the outline's for a dataset hpi ref", async () => {
+		const field = { id: "hpi-pm25", levels: [] };
+		const outline = { id: "outline", levels: [] };
+		const md = mapMetadata(
+			stub({
+				serverScale: async (dataset, entryType) =>
+					dataset === "hpi" ? (entryType === "outline" ? outline : field) : null
+			})
+		);
+		expect(await md.scale({ dataset: "hpi", entryType: "hpi-pm25" })).toBe(field);
+		expect(await md.scale({ dataset: "hpi", entryType: "outline" })).toBe(outline);
+	});
+
+	const scaleUnits = async (units: string, entryUnits: string) => {
+		const md = mapMetadata(
+			stub({
+				serverScale: async (dataset) =>
+					dataset === "hpi" ? { id: "hpi-field", units, levels: [] } : null,
+				catalog: async () => [
+					{
+						id: "hpi",
+						label: "Healthy Places Index",
+						entryTypes: [
+							{ id: "hpi-field", label: "Field", units: entryUnits, precision: 1 }
+						] as CatalogEntry["entryTypes"],
+						geographies: ["region"]
+					}
+				]
+			})
+		);
+		const scale = await md.scale({ dataset: "hpi", entryType: "hpi-field" });
+		return scale === "unavailable" ? scale : scale.units;
+	};
+
+	it("a rank (percentile) scale carries no units, so the legend title is the label alone", async () => {
+		// The server sends units "" on rank scales, whatever the field's raw units.
+		expect(await scaleUnits("", "µg/m³")).toBe("");
+	});
+
+	it('keeps a share field\'s "%" and a population field\'s "people"', async () => {
+		expect(await scaleUnits("%", "%")).toBe("%");
+		expect(await scaleUnits("people", "people")).toBe("people");
 	});
 });

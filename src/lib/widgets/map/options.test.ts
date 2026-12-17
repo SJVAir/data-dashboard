@@ -8,6 +8,7 @@ import {
 	mapOptions,
 	pollutantLayer,
 	useFigureOf,
+	hpiFieldOf,
 	LOCATIONS,
 	MAP_TOOLBAR_KEYS
 } from "./options";
@@ -170,5 +171,32 @@ describe("pesticide use options", () => {
 			readFileSync(p, "utf8").includes(name)
 		);
 		expect(hits).toEqual([]);
+	});
+
+	describe("HPI options", () => {
+		const HPI_CATALOG = [
+			{ id: "hpi", entryTypes: ["hpi-score", "hpi-pm25"].map((id) => ({ id })) }
+		] as unknown as CatalogEntry[];
+		it("accepts the three keys and rejects an outline of false", () => {
+			const ok = { hpiField: "hpi-pm25", hpiOutline: true, hpiShown: false };
+			expect(MapOptionsSchema.safeParse(ok).success).toBe(true);
+			expect(MapOptionsSchema.safeParse({ hpiOutline: false }).success).toBe(false);
+			expect(MapOptionsSchema.safeParse({ hpiShown: true }).success).toBe(false);
+		});
+		it("parses an old options object unchanged", () => {
+			const old = { basemap: "light", useFigure: "acres-treated" };
+			expect(MapOptionsSchema.parse(old)).toEqual(old);
+		});
+		it("the toolbar keys include the three", () => {
+			for (const k of ["hpiField", "hpiOutline", "hpiShown"]) expect(MAP_TOOLBAR_KEYS).toContain(k);
+		});
+		it("hpiFieldOf falls back to the score", () => {
+			expect(hpiFieldOf({}, HPI_CATALOG)).toBe("hpi-score");
+			expect(hpiFieldOf({ hpiField: "hpi-pm25" }, HPI_CATALOG)).toBe("hpi-pm25");
+			expect(hpiFieldOf({ hpiField: "none" }, HPI_CATALOG)).toBe("none");
+			expect(hpiFieldOf({ hpiField: "hpi-gone" }, HPI_CATALOG)).toBe("hpi-score");
+			expect(hpiFieldOf({ hpiField: "hpi-gone" }, undefined)).toBe("hpi-gone");
+			expect(hpiFieldOf({}, undefined)).toBe("hpi-score");
+		});
 	});
 });

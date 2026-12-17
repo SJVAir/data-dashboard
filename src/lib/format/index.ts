@@ -1,6 +1,7 @@
 import { TZDate } from "@date-fns/tz";
 import { m } from "$lib/paraglide/messages.js";
-import { addHours, startOfWeek } from "date-fns";
+import { addHours } from "date-fns/addHours";
+import { startOfWeek } from "date-fns/startOfWeek";
 
 export const TIME_ZONE = "America/Los_Angeles";
 export const WEEK_STARTS_ON = 0;
@@ -73,6 +74,18 @@ export function dateTimeFormat(
 		dateFormats.set(key, format);
 	}
 	return format;
+}
+
+const collators = new Map<string, Intl.Collator>();
+
+/** Compares two names for sorting, reading digit runs as numbers ("Tract 2" before "Tract 10"). */
+export function compareNames(a: string, b: string, locale: string = LOCALE): number {
+	let collator = collators.get(locale);
+	if (!collator) {
+		collator = new Intl.Collator(locale, { numeric: true });
+		collators.set(locale, collator);
+	}
+	return collator.compare(a, b);
 }
 
 /** A shared `Intl.NumberFormat` for a locale and options. */

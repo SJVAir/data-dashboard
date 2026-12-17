@@ -1,6 +1,7 @@
 import "../../../app.css";
+import { flushSync, tick } from "svelte";
 import { toast } from "svelte-sonner";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
 import { commands, page, userEvent } from "vitest/browser";
 import { announce, ANNOUNCE_GAP_MS } from "$lib/a11y/announcer.svelte";
@@ -117,17 +118,80 @@ async function readFromPage(text: string): Promise<void> {
 	expect(regions[0].closest('[role="dialog"]')).toBeNull();
 }
 
+/** Resolves once `el` has left the document. */
+function removed(el: Element): Promise<void> {
+	return new Promise((resolve) => {
+		if (!el.isConnected) return resolve();
+		const observer = new MutationObserver(() => {
+			if (el.isConnected) return;
+			observer.disconnect();
+			resolve();
+		});
+		observer.observe(document.body, { childList: true, subtree: true });
+	});
+}
+
 for (const reduce of [false, true]) {
 	const motion = reduce ? " (reduced motion)" : "";
 
+	// The two variants cover different paths, so the gap is held on fake timers until the dialog is
+	// where each needs it. Normal motion: the gap ends while the dialog is still closing on screen,
+	// so the toast waits for it to leave. Reduced motion: the gap ends after the dialog is gone, so
+	// this covers routing when the gap ends (not at the call, when the dialog's region would take
+	// it and drop it).
 	test(`a toast shown just before its dialog closes is read once, from the page${motion}`, async () => {
+		const text = "Restored the earlier version.";
 		await commands.setReducedMotion(reduce);
 		await render(DialogHarness);
 		await userEvent.click(page.getByRole("button", { name: "Open outer" }));
 		await expect.element(page.getByRole("dialog", { name: "Outer" })).toBeVisible();
-		toast("Restored the earlier version.");
-		await userEvent.keyboard("{Escape}");
-		await readFromPage("Restored the earlier version.");
+		const dialog = page.getByRole("dialog").element();
+		// Normal motion: the close animation is paused the moment the dialog starts closing, so it is
+		// still on screen when the gap ends, however slow the machine.
+		let paused: Animation[] = [];
+		const closing = new Promise<void>((resolve) => {
+			const observer = new MutationObserver(() => {
+				if (dialog.getAttribute("data-state") !== "closed") return;
+				observer.disconnect();
+				if (!reduce) paused = dialog.getAnimations();
+				for (const animation of paused) animation.pause();
+				resolve();
+			});
+			observer.observe(dialog, { attributes: true, attributeFilter: ["data-state"] });
+		});
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		try {
+			toast(text);
+			flushSync(); // the toaster hands the toast to the announcer
+			// Escape in the same moment, inside the gap (a real key's round trip can take longer than
+			// the gap on a loaded machine).
+			expect(regionsWith(text)).toHaveLength(0);
+			document.activeElement!.dispatchEvent(
+				new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })
+			);
+			await closing;
+			// The dialog's region hears it's closing from its own observer (made earlier, so it runs
+			// first) and an effect.
+			await tick();
+			if (reduce) {
+				// Not a Vitest poll: each check advances the fake clock, so a removal slower than one
+				// check (a loaded machine) would end the gap early.
+				await removed(dialog);
+			} else {
+				expect(paused.length).toBeGreaterThan(0);
+				expect(dialog.isConnected).toBe(true);
+			}
+			expect(regionsWith(text)).toHaveLength(0);
+			vi.advanceTimersByTime(ANNOUNCE_GAP_MS);
+			flushSync();
+			// Normal motion: the page's region waits while the closing dialog is on screen. Reduced
+			// motion: the dialog is gone, so the page's region reads it now.
+			expect(regionsWith(text)).toHaveLength(reduce ? 1 : 0);
+		} finally {
+			vi.useRealTimers();
+			for (const animation of paused) animation.play();
+		}
+		await readFromPage(text);
 		await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
 	});
 

@@ -13,6 +13,7 @@
 		type ShapesLens
 	} from "@sjvair/map-sdk";
 	import type { MonitorFeatureProperties, SpatialSelection } from "@sjvair/map-sdk/data";
+	import { toast } from "svelte-sonner";
 	import { hasTypedTitle } from "$lib/actions/widget";
 	import { openPlacePicker } from "$lib/components/dialogs/lazy.svelte";
 	import { Button } from "$lib/components/ui/button";
@@ -26,23 +27,25 @@
 	import {
 		HMS_FIRE,
 		HMS_SMOKE,
+		hasHPI,
 		hasNotices,
 		hasSmokeAndFire,
 		locationsLayer
 	} from "$lib/get-data/map";
 	import { m } from "$lib/paraglide/messages.js";
+	import { loadLazy } from "$lib/safety/lazy";
+	import { report } from "$lib/safety/report";
 	import { useApp } from "$lib/store/app.svelte";
 	import {
 		drawnMonitors,
 		entryMeta,
 		hasWhere,
 		idleTypes,
-		mainLayer,
 		wherePurpose,
 		widgetEffective,
 		widgetPlaceKind
 	} from "../shared/input";
-	import { useTileOptions } from "../shared/tile-options.svelte";
+	import { isDraft, isPreview, useTileOptions } from "../shared/tile-options.svelte";
 	import { PLACE_VIEWER_KEY, type PlaceViewer } from "../shared/viewer";
 	import WidgetSkeleton from "../shared/WidgetSkeleton.svelte";
 	import WidgetState from "../shared/WidgetState.svelte";
@@ -70,6 +73,8 @@
 	import { setMapSend } from "./send-registry";
 	import { runShowIn } from "./show-in-items";
 	import FillLayer from "./layers/FillLayer.svelte";
+	import HPILayers from "./layers/HPILayers.svelte";
+	import { hpiTooltips } from "./hpi-tooltip";
 	import HmsLayers from "./layers/HmsLayers.svelte";
 	import LocationsLayer from "./layers/LocationsLayer.svelte";
 	import NoticesLayer from "./layers/NoticesLayer.svelte";
@@ -83,6 +88,8 @@
 	import { periodLegendUnits, thinDetail } from "./thin-detail";
 	import { canMark, marksChange, sameIds } from "./marks";
 	import {
+		HPI,
+		hpiFieldOf,
 		MAP_MARKS_MAX,
 		mapOptions,
 		PESTICIDE_NOTICES,
@@ -93,6 +100,8 @@
 	import { mapNotShown, notShownNotes } from "./not-shown";
 	import { periodLabel, periodOfStop, type UsePeriod } from "./use-period";
 	import { monitorPositions } from "./sources";
+	import { hpiMeta as fetchHpiMeta } from "$lib/data/hpi-meta";
+	import { hpiChoicesOf } from "./toolbar/values";
 	import { MapToolbar } from "./toolbar/toolbar.svelte";
 	import { MapToolbarWiring, type MapToolbarWiringInput } from "./toolbar/wiring.svelte";
 
@@ -162,9 +171,30 @@
 	const drawsLocations = $derived(
 		Array.isArray(locationGroups) ? tickedGroups.length > 0 : locationTypes.length > 0
 	);
-	const layer = $derived(mainLayer(widget.data, known));
+	/**
+	 * The layer the Map frames and takes its main input from: its pollutant, when it has one (never
+	 * the HPI layer, which leads the Profile and Ranked tracts types).
+	 */
+	const layer = $derived.by(() => {
+		const pollutant = pollutantLayer(widget.data, known);
+		return pollutant?.entryType ? pollutant : undefined;
+	});
 	/** A dataset's name from the catalog (smoke and fire's layer labels). */
 	const datasetLabel = (id: string) => known?.find((d) => d.id === id)?.label;
+
+	// The HPI toolbar's field choices come from the HPI meta's groups: fetched (once per session,
+	// shared with the layer) whenever the tile has the layer, so the choices stay offered while
+	// the layer shows nothing (Field None, no outline) or is hidden.
+	let hpiGroups = $state.raw<Awaited<ReturnType<typeof fetchHpiMeta>>["groups"] | null>(null);
+	$effect(() => {
+		if (!hasHPI(widget.data) || !datasetLabel(HPI)) return;
+		const abort = new AbortController();
+		fetchHpiMeta(abort.signal).then(
+			(loaded) => (hpiGroups = loaded.groups),
+			() => {} // the layer's own Retry note reports a failed meta
+		);
+		return () => abort.abort();
+	});
 
 	/** The tile's own pesticide use layer (no entry type: its figure is an option), if any. */
 	const useLayer = $derived(
@@ -181,10 +211,13 @@
 	// and the filters it puts on the monitors. Its presets are made with the map.
 	let toolbar = $state.raw<MapToolbar | null>(null);
 	/**
-	 * Where the toolbar's changes go. None (Get data's preview, say): the toolbar is read-only, its
-	 * rows readable but changing nothing; a preview isn't a place to set options.
+	 * Where the toolbar's changes go: the dashboard's session, a viewer's held changes, or the Data
+	 * Portal's draft (its preview). None: the toolbar is read-only, its rows readable but changing
+	 * nothing.
 	 */
 	const tileOptionsContext = useTileOptions();
+	/** The Data Portal's preview (or no context): nothing that acts on a dashboard (D23). */
+	const preview = isPreview(tileOptionsContext);
 	const wiring: MapToolbarWiring = new MapToolbarWiring({
 		get widget() {
 			return widget;
@@ -234,6 +267,15 @@
 		},
 		get useFigures() {
 			return useFigures;
+		},
+		get hpi() {
+			return hasHPI(widget.data);
+		},
+		get hpiLabel() {
+			return datasetLabel(HPI);
+		},
+		get hpiChoices() {
+			return hpiChoices;
 		}
 	});
 	/** The options the tile shows (a viewer's held keys over the saved ones). */
@@ -333,10 +375,12 @@
 	const typesIdle = $derived(hasPollutant ? idleTypes(widget.data, known) : []);
 	/** Ticked sites that draw nothing for want of a Where. */
 	const sitesIdle = $derived(drawsLocations && !whereSet);
+	/** The HPI draws nothing for want of a Where: it shades only the Where's tracts. */
+	const hpiIdle = $derived(hasHPI(widget.data) && !whereSet);
 	/**
 	 * The Map has something to draw: a pollutant (inside a Where, or its searched monitors), smoke
-	 * and fire, spray notices, sites inside a Where, pesticide use or a region fill. With none, it
-	 * says what to add: a place, when one would make something draw.
+	 * and fire, spray notices, sites or the HPI inside a Where, pesticide use or a region fill. With
+	 * none, it says what to add: a place, when one would make something draw.
 	 */
 	const drawsAnything = $derived(
 		(hasPollutant && (whereSet || drawnMonitors(widget.data, known).monitors.length > 0)) ||
@@ -344,10 +388,11 @@
 			hasNotices(widget.data) ||
 			(drawsLocations && whereSet) ||
 			!!useLayer ||
+			(hasHPI(widget.data) && whereSet) ||
 			!!savedFill
 	);
-	/** A place would make something draw: ticked types or sites idle for want of a Where. */
-	const needsPlace = $derived(typesIdle.length > 0 || sitesIdle);
+	/** A place would make something draw: ticked types, sites or the HPI idle for want of a Where. */
+	const needsPlace = $derived(typesIdle.length > 0 || sitesIdle || hpiIdle);
 	/** No map is made: nothing to draw, or only the starter's unresolved place. */
 	const idle = $derived(!drawsAnything || widget.data.place?.kind === "default-place");
 	/**
@@ -507,8 +552,39 @@
 		},
 		get lensCenter() {
 			return lensCenter;
+		},
+		get hpiField() {
+			return hpiField;
+		},
+		get hpiOutline() {
+			return shown.hpiOutline === true;
+		},
+		get hpiShown() {
+			return shown.hpiShown !== false;
+		},
+		get hpiListed() {
+			return !!datasetLabel(HPI);
+		},
+		get hpiUnits() {
+			return hpiFieldInfo?.units;
 		}
 	};
+	// The Healthy Places Index: the field shaded (never written back) and its labels.
+	const hpiField = $derived(hpiFieldOf(shown, known));
+	/** The shaded field's label, from the catalog; none with no field shaded or no catalog entry. */
+	const hpiFieldInfo = $derived(
+		known?.find((d) => d.id === HPI)?.entryTypes.find((t) => t.id === hpiField)
+	);
+	const hpiFieldLabel = $derived(hpiFieldInfo?.label);
+	/** A tract card's field label and units, from the catalog. */
+	const hpiLabel = (id: string) =>
+		known?.find((d) => d.id === HPI)?.entryTypes.find((t) => t.id === id);
+	const hpiTooltip = hpiTooltips({
+		tract: (code) => data.hpiBlock.tract(code),
+		meta: () => data.hpiBlock.meta,
+		field: () => hpiField,
+		label: hpiLabel
+	});
 	// Pesticide use: the figure and period drawn (never written back), its query, and the zoom
 	// that switches townships to sections.
 	const useFigureId = $derived(wiring.useFigure);
@@ -570,6 +646,17 @@
 
 	const data: MapData = new MapData(() => dataInput, { now: getNowClient(), rating: metadata });
 	onDestroy(() => data.destroy());
+	/** The HPI is on the map: the tile has it, shows it, and the catalog names it. */
+	const hpiDrawn = $derived(data.hpiDrawn);
+	const hpiMeta = $derived(data.hpiBlock.meta);
+	const hpiGroupsKnown = $derived(hpiGroups ?? data.hpiBlock.meta?.groups ?? null);
+	const hpiChoices = $derived(
+		hpiChoicesOf(
+			hpiGroupsKnown && { groups: hpiGroupsKnown },
+			known?.find((d) => d.id === HPI)?.entryTypes ?? []
+		)
+	);
+	const hpiFailed = $derived(hpiDrawn && data.hpiBlock.state === "error");
 	const {
 		monitorsSource,
 		smokeSource,
@@ -888,6 +975,7 @@
 			hasNotices(widget.data) ? noticesLabel : undefined,
 			...tickedGroups.map((g) => g.label),
 			useLayer ? datasetLabel(PESTICIDE_USE) : undefined,
+			hasHPI(widget.data) ? datasetLabel(HPI) : undefined,
 			savedFill ? fillInfo?.plural : undefined
 		])
 	);
@@ -928,13 +1016,13 @@
 		metadata
 	);
 	// What the ⋯ menu's Show in a chart / table sends (D21): the sent marks, and the dataset as
-	// this person sees it. None in a preview (no tile options; D23); with no mark the entry is empty
+	// this person sees it. None in a preview (D23); with no mark the entry is empty
 	// (the menu lists nothing) but still serves a section card's button.
 	const sendOwner = Symbol();
 	$effect(() => {
 		const { ids, leftOut } = noteLinesOf.send;
 		// An empty entry still holds the draft a section card's button sends.
-		if (!tileOptionsContext) return;
+		if (preview) return;
 		return setMapSend(widget.id, sendOwner, {
 			marks: ids,
 			leftOut,
@@ -950,6 +1038,24 @@
 		// Only a section the source still holds: its name is its MTRS code.
 		if (found?.properties.level !== "section" || !found.properties.name) return;
 		runShowIn(app, widget.id, { kind: "section", code: found.properties.name }, "chart");
+	}
+	/** The HPI tract card's "Open as Neighborhood profile": the tract's code is read at the click. */
+	let openingProfile = false;
+	async function openTractProfile(ctx: CardContext) {
+		const found = data.hpiBlock.shading?.features?.features?.find(
+			(f) => f.properties.refKey === ctx.refKey
+		);
+		if (!found?.properties.code || openingProfile) return;
+		openingProfile = true;
+		try {
+			const mod = await loadLazy(() => import("./open-profile"));
+			await mod.openProfile(app, widget.id, found.properties.code);
+		} catch (error) {
+			report(error);
+			toast.error(m.map_show_in_failed());
+		} finally {
+			openingProfile = false;
+		}
 	}
 	/** The map's notes: the day's, then why marks are hidden. */
 	const noteLines = $derived(noteLinesOf.lines);
@@ -1042,8 +1148,14 @@
 				hook: "map-types-need-place"
 			});
 		}
-		if (sitesIdle && tickedGroups.length) {
-			const layers = formatList(tickedGroups.map((g) => g.label));
+		// Ticked sites and the HPI, each drawing nothing for want of a Where: one note naming them.
+		const hpiIdleLabel = hpiIdle ? datasetLabel(HPI) : undefined;
+		const placeless = [
+			...(sitesIdle ? tickedGroups.map((g) => g.label) : []),
+			...(hpiIdleLabel ? [hpiIdleLabel] : [])
+		];
+		if (placeless.length) {
+			const layers = formatList(placeless);
 			notes.push({
 				message: markable
 					? m.map_sites_need_place({ layers })
@@ -1086,6 +1198,13 @@
 				message: m.map_use_failed(),
 				hook: "map-use-failed",
 				action: { label: m.widget_state_retry(), onclick: retryUse }
+			});
+		}
+		if (hpiFailed) {
+			notes.push({
+				message: m.map_hpi_failed({ layer: datasetLabel(HPI) ?? "" }),
+				hook: "map-hpi-failed",
+				action: { label: m.widget_state_retry(), onclick: () => data.retryHPI() }
 			});
 		}
 		// A Map with a pollutant but no ticked types and no searched monitors (a new Map whose
@@ -1162,6 +1281,16 @@
 	<UseLegendNote filters={useLayer?.filters} />
 {/snippet}
 
+{#snippet hpiNote()}
+	{#if hpiMeta}
+		<div class="flex flex-col gap-1" data-hpi-legend-note>
+			<p>{hpiMeta.texts.estimates}</p>
+			<p>{m.map_hpi_data_years({ years: hpiMeta.vintage.data_years })}</p>
+			<p class="text-muted-foreground">{hpiMeta.attribution.credit}</p>
+		</div>
+	{/if}
+{/snippet}
+
 {#snippet cardActions(ctx: CardContext)}
 	{#if ctx.selectable}
 		<Button size="sm" variant="outline" onclick={() => ctx.toggle()}>
@@ -1170,9 +1299,15 @@
 	{/if}
 	<!-- Only the sections' cards (the townships' have none); none in a preview (D23). The code is
 		read at the click, so a refetch never unmounts the button under focus. -->
-	{#if tileOptionsContext && (ctx.pluginId === "sections" || ctx.pluginId === "lens")}
+	{#if !preview && (ctx.pluginId === "sections" || ctx.pluginId === "lens")}
 		<Button size="sm" variant="outline" onclick={() => showSectionInChart(ctx)}>
 			{m.map_show_in_chart()}
+		</Button>
+	{/if}
+	<!-- The HPI's tract cards only; none in a preview (D23). -->
+	{#if !preview && ctx.pluginId === "hpi"}
+		<Button size="sm" variant="outline" onclick={() => openTractProfile(ctx)}>
+			{m.map_hpi_open_profile()}
 		</Button>
 	{/if}
 {/snippet}
@@ -1232,6 +1367,18 @@
 		onlens={(center) => (lensCenter = center)}
 		noticesDay={noticesPastDay}
 		bind:lens={useLens}
+	/>
+	<HPILayers
+		{map}
+		shading={data.hpiBlock.shading}
+		outline={data.hpiBlock.outline}
+		label={hpiFieldLabel}
+		outlineLabel={hpiMeta?.texts.quartile["1"]}
+		noFigureLabel={hpiMeta?.texts.no_score_label}
+		drawn={hpiDrawn}
+		{loads}
+		note={hpiNote}
+		tooltip={hpiTooltip}
 	/>
 	<FillLayer
 		{map}
@@ -1301,8 +1448,12 @@
 			idleText={drawsAnything
 				? undefined
 				: needsPlace
-					? m.map_empty_add_place()
-					: m.map_empty_add_layers()}
+					? isDraft(tileOptionsContext)
+						? m.map_empty_add_place_preview()
+						: m.map_empty_add_place()
+					: isDraft(tileOptionsContext)
+						? m.map_empty_add_layers_preview()
+						: m.map_empty_add_layers()}
 			children={nothing}
 		/>
 	{:else if map}

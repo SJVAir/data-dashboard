@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Effective } from "$lib/data/dataset-rules";
+import { MAP_LEVELS, effectiveResolution, type Effective } from "$lib/data/dataset-rules";
+import { mapDatasetCatalog } from "$lib/data/metadata";
+import { SDK_DATASET_CATALOG } from "$lib/data/testing/dataset-catalog";
 import type { CatalogEntry } from "$lib/data/metadata";
 import type { Layer, WidgetDataConfig } from "$lib/data/schema";
 import { m } from "$lib/paraglide/messages.js";
@@ -42,5 +44,30 @@ describe("notShownNotes", () => {
 		expect(notShownNotes(["hms-smoke"], catalog, false)).toEqual([
 			{ id: "hms-smoke", message: "Wildfire Smoke isn't shown at this data resolution." }
 		]);
+	});
+});
+
+describe("mapNotShown with HPI", () => {
+	const hpi: Layer = { dataset: "hpi" };
+	const catalog: CatalogEntry[] = [
+		...mapDatasetCatalog(SDK_DATASET_CATALOG),
+		{
+			id: "hpi",
+			label: "HPI",
+			geographies: [],
+			entryTypes: [{ id: "hpi-score", label: "HPI", kind: "other", resolutions: [] }]
+		} as unknown as CatalogEntry
+	];
+	it("never lists an HPI layer, for the effective resolution of a 30-day Map", () => {
+		for (const resolution of [undefined, "day" as const]) {
+			const effective = effectiveResolution({
+				data: { layers: [pm25, hpi], resolution },
+				catalog,
+				place: "monitors",
+				spanDays: 30,
+				within: MAP_LEVELS
+			});
+			expect(mapNotShown(data(pm25, hpi), effective)).toEqual([]);
+		}
 	});
 });

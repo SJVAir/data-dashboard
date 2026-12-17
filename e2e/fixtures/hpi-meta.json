@@ -1,0 +1,4025 @@
+{
+	"data": {
+		"version": "3.0",
+		"vintage": {
+			"data_years": "2015–2019",
+			"published": 2022,
+			"tract_year": 2020
+		},
+		"attribution": {
+			"credit": "California Healthy Places Index, Public Health Alliance of Southern California",
+			"citation": "Bodenreider C, Damicis A, Delaney T, et al. California Healthy Places Index 3.0. Public Health Alliance of Southern California; 2022. Technical report. Accessed {date}. https://files.healthyplacesindex.org/CA_HPI_3_Technical_Report.pdf",
+			"copyright": "(c) Copyright 2024 Public Health Alliance of Southern California. All rights reserved. HPI, HEALTHY PLACES INDEX, and the PUBLIC HEALTH ALLIANCE OF SOUTHERN CALIFORNIA names and logos are trademarks or registered trademarks of Public Health Alliance of Southern California, fiscally administered by the Public Health Institute. Other product and company names and logos referenced herein are the trademarks of their respective owners.\nUse, reproduction and distribution of HPI and associated materials is for noncommercial purposes only, and should include proper attribution to the Public Health Alliance of Southern California, including copyright and trademark logos. Use of this material does not imply endorsement by the Public Health Alliance of Southern California.\nThe Public Health Alliance of Southern California does not represent or guarantee the accuracy, completeness, or suitability of the information contained herein, which information is provided as-is without warranties of any kind, including without limitation, the implied warranties of merchantability, fitness for a particular purpose and non-infringement. To the extent permitted under applicable law, under no circumstances shall the Public Health Alliance of Southern California, its fiscal administrator the Public Health Institute, or its affiliates be liable for any consequential, incidental, special, or indirect damages resulting from use of this information.",
+			"license": "Noncommercial use only, with attribution to the Public Health Alliance of Southern California.",
+			"url": "https://www.healthyplacesindex.org/",
+			"logo": null
+		},
+		"groups": [
+			{
+				"key": "overall",
+				"label": "Overall",
+				"entry_types": ["hpi-score", "hpi-life-expectancy"]
+			},
+			{
+				"key": "economic",
+				"label": "Economic",
+				"entry_type": "hpi-economic",
+				"weight": 0.35,
+				"entry_types": ["hpi-above-poverty", "hpi-employed", "hpi-per-capita-income"]
+			},
+			{
+				"key": "education",
+				"label": "Education",
+				"entry_type": "hpi-education",
+				"weight": 0.18,
+				"entry_types": [
+					"hpi-bachelors-education",
+					"hpi-high-school-enrollment",
+					"hpi-preschool-enrollment"
+				]
+			},
+			{
+				"key": "social",
+				"label": "Social",
+				"entry_type": "hpi-social",
+				"weight": 0.13,
+				"entry_types": ["hpi-voting", "hpi-census-response"]
+			},
+			{
+				"key": "transportation",
+				"label": "Transportation",
+				"entry_type": "hpi-transportation",
+				"weight": 0.13,
+				"entry_types": ["hpi-automobile-access", "hpi-active-commuting"]
+			},
+			{
+				"key": "housing",
+				"label": "Housing",
+				"entry_type": "hpi-housing",
+				"weight": 0.053,
+				"entry_types": [
+					"hpi-homeownership",
+					"hpi-housing-habitability",
+					"hpi-uncrowded-housing",
+					"hpi-homeowner-cost-burden",
+					"hpi-renter-cost-burden"
+				]
+			},
+			{
+				"key": "healthcare-access",
+				"label": "Healthcare access",
+				"entry_type": "hpi-healthcare-access",
+				"weight": 0.053,
+				"entry_types": ["hpi-insured-adults"]
+			},
+			{
+				"key": "clean-environment",
+				"label": "Clean environment",
+				"entry_type": "hpi-clean-environment",
+				"weight": 0.052,
+				"entry_types": ["hpi-pm25", "hpi-ozone", "hpi-diesel-pm", "hpi-drinking-water"]
+			},
+			{
+				"key": "neighborhood",
+				"label": "Neighborhood",
+				"entry_type": "hpi-neighborhood",
+				"weight": 0.052,
+				"entry_types": ["hpi-park-access", "hpi-tree-canopy", "hpi-retail-density"]
+			},
+			{
+				"key": "context",
+				"label": "About the people",
+				"entry_types": [
+					"hpi-population",
+					"hpi-group-quarters",
+					"hpi-hispanic-latino",
+					"hpi-white",
+					"hpi-black",
+					"hpi-asian",
+					"hpi-multiracial",
+					"hpi-american-indian",
+					"hpi-pacific-islander",
+					"hpi-other-race"
+				]
+			}
+		],
+		"fields": {
+			"hpi-score": {
+				"column": "hpi",
+				"role": "overall",
+				"group": "overall",
+				"format": "number",
+				"precision": 2,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "HPI 3.0, 2022",
+				"summary": "How healthy a neighborhood's conditions are, compared with every California census tract.",
+				"description": "The California Healthy Places Index combines 23 community conditions, such as income, education, housing and clean air, that are linked to how long people live. Each census tract is ranked against about 7,800 California tracts: a rank of 30% means healthier conditions than 30% of them. Most of the data is from 2015 to 2019.",
+				"link": null
+			},
+			"hpi-life-expectancy": {
+				"column": "leb",
+				"role": "overall",
+				"group": "overall",
+				"format": "number",
+				"precision": 1,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "CDC USALEEP, 2010–2015",
+				"summary": "How many years a baby born here can expect to live, on average.",
+				"description": "Estimated by the CDC's small-area life expectancy project from deaths in 2010 to 2015. HPI chose and weighted its conditions by how closely they track life expectancy; it isn't part of the HPI score.",
+				"link": null
+			},
+			"hpi-economic": {
+				"column": "economic",
+				"role": "policy-area",
+				"group": "economic",
+				"format": "number",
+				"precision": 2,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "HPI 3.0, 2022",
+				"summary": "Jobs, income and poverty.",
+				"description": "Whether people can afford the basics of a healthy life: employment, income per person, and the share of people living above twice the poverty line. The largest part of the HPI score (35%).",
+				"link": "https://policies.healthyplacesindex.org/economic"
+			},
+			"hpi-education": {
+				"column": "education",
+				"role": "policy-area",
+				"group": "education",
+				"format": "number",
+				"precision": 2,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "HPI 3.0, 2022",
+				"summary": "School enrollment and college degrees.",
+				"description": "Preschool and high school enrollment, and adults with a bachelor's degree or higher. 18% of the HPI score.",
+				"link": "https://policies.healthyplacesindex.org/education"
+			},
+			"hpi-social": {
+				"column": "social",
+				"role": "policy-area",
+				"group": "social",
+				"format": "number",
+				"precision": 2,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "HPI 3.0, 2022",
+				"summary": "Voting and census response.",
+				"description": "How engaged and represented a community is: turnout in the 2020 general election and response to the 2020 census. 13% of the HPI score.",
+				"link": "https://policies.healthyplacesindex.org/social"
+			},
+			"hpi-transportation": {
+				"column": "transportation",
+				"role": "policy-area",
+				"group": "transportation",
+				"format": "number",
+				"precision": 2,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "HPI 3.0, 2022",
+				"summary": "Car access, and walking, biking or transit to work.",
+				"description": "Households with a car, and workers who walk, bike or take transit to work. 13% of the HPI score.",
+				"link": "https://policies.healthyplacesindex.org/transportation"
+			},
+			"hpi-housing": {
+				"column": "housing",
+				"role": "policy-area",
+				"group": "housing",
+				"format": "number",
+				"precision": 2,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "HPI 3.0, 2022",
+				"summary": "Homeownership, housing quality, crowding and housing costs.",
+				"description": "Homeownership, homes with complete kitchens and plumbing, uncrowded homes, and low-income households that don't spend more than half their income on housing. 5.3% of the HPI score.",
+				"link": "https://policies.healthyplacesindex.org/housing"
+			},
+			"hpi-healthcare-access": {
+				"column": "insurance",
+				"role": "policy-area",
+				"group": "healthcare-access",
+				"format": "number",
+				"precision": 2,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "HPI 3.0, 2022",
+				"summary": "Adults with health insurance.",
+				"description": "The share of adults aged 18 to 64 with health insurance. 5.3% of the HPI score.",
+				"link": "https://policies.healthyplacesindex.org/healthcare-access"
+			},
+			"hpi-clean-environment": {
+				"column": "clean_enviro",
+				"role": "policy-area",
+				"group": "clean-environment",
+				"format": "number",
+				"precision": 2,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "HPI 3.0, 2022",
+				"summary": "Air pollution and drinking water.",
+				"description": "Fine particles (PM2.5), ozone, diesel particulate matter and drinking water contaminants, from California's CalEnviroScreen. These are estimates for 2011 to 2019, not SJVAir measurements. 5.2% of the HPI score.",
+				"link": "https://policies.healthyplacesindex.org/clean-environment"
+			},
+			"hpi-neighborhood": {
+				"column": "neighborhood",
+				"role": "policy-area",
+				"group": "neighborhood",
+				"format": "number",
+				"precision": 2,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "HPI 3.0, 2022",
+				"summary": "Parks, trees, and shops and services nearby.",
+				"description": "Park access, tree canopy, and the density of shops, food stores, entertainment and schools. 5.2% of the HPI score.",
+				"link": "https://policies.healthyplacesindex.org/neighborhood"
+			},
+			"hpi-above-poverty": {
+				"column": "abovepoverty",
+				"role": "indicator",
+				"group": "economic",
+				"format": "percent",
+				"precision": 0,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "ACS 2015–2019",
+				"summary": "The share of people whose income is more than twice the federal poverty level.",
+				"description": "The share of people whose income is more than twice the federal poverty level.",
+				"link": "https://policies.healthyplacesindex.org/economic/above-poverty"
+			},
+			"hpi-employed": {
+				"column": "employed",
+				"role": "indicator",
+				"group": "economic",
+				"format": "percent",
+				"precision": 0,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "ACS 2015–2019",
+				"summary": "The share of people aged 25 to 64 who have a job.",
+				"description": "The share of people aged 25 to 64 who have a job.",
+				"link": "https://policies.healthyplacesindex.org/economic/employed"
+			},
+			"hpi-per-capita-income": {
+				"column": "percapitaincome",
+				"role": "indicator",
+				"group": "economic",
+				"format": "currency",
+				"precision": 0,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "ACS 2015–2019",
+				"summary": "Average income per person, in dollars a year.",
+				"description": "Average income per person, in dollars a year.",
+				"link": "https://policies.healthyplacesindex.org/economic/per-capita-income"
+			},
+			"hpi-bachelors-education": {
+				"column": "bachelorsed",
+				"role": "indicator",
+				"group": "education",
+				"format": "percent",
+				"precision": 0,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "ACS 2015–2019",
+				"summary": "The share of adults over 25 with a bachelor's degree or higher.",
+				"description": "The share of adults over 25 with a bachelor's degree or higher.",
+				"link": "https://policies.healthyplacesindex.org/education/bachelor's-education"
+			},
+			"hpi-high-school-enrollment": {
+				"column": "inhighschool",
+				"role": "indicator",
+				"group": "education",
+				"format": "percent",
+				"precision": 0,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "ACS 2015–2019",
+				"summary": "The share of 15- to 17-year-olds enrolled in school.",
+				"description": "The share of 15- to 17-year-olds enrolled in school.",
+				"link": "https://policies.healthyplacesindex.org/education/high-school-enrollment"
+			},
+			"hpi-preschool-enrollment": {
+				"column": "inpreschool",
+				"role": "indicator",
+				"group": "education",
+				"format": "percent",
+				"precision": 0,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "ACS 2015–2019",
+				"summary": "The share of 3- and 4-year-olds enrolled in preschool.",
+				"description": "The share of 3- and 4-year-olds enrolled in preschool.",
+				"link": "https://policies.healthyplacesindex.org/education/preschool-enrollment"
+			},
+			"hpi-voting": {
+				"column": "voting",
+				"role": "indicator",
+				"group": "social",
+				"format": "percent",
+				"precision": 0,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "UC Berkeley, 2020",
+				"summary": "The share of registered voters who voted in the 2020 general election.",
+				"description": "The share of registered voters who voted in the 2020 general election.",
+				"link": "https://policies.healthyplacesindex.org/social/voting"
+			},
+			"hpi-census-response": {
+				"column": "censusresponse",
+				"role": "indicator",
+				"group": "social",
+				"format": "percent",
+				"precision": 0,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "Census, 2020",
+				"summary": "The share of households that answered the 2020 census.",
+				"description": "The share of households that answered the 2020 census.",
+				"link": "https://policies.healthyplacesindex.org/social/census-response"
+			},
+			"hpi-automobile-access": {
+				"column": "automobile",
+				"role": "indicator",
+				"group": "transportation",
+				"format": "percent",
+				"precision": 0,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "ACS 2015–2019",
+				"summary": "The share of households with a car.",
+				"description": "The share of households with a car.",
+				"link": "https://policies.healthyplacesindex.org/transportation/automobile-access"
+			},
+			"hpi-active-commuting": {
+				"column": "commute",
+				"role": "indicator",
+				"group": "transportation",
+				"format": "percent",
+				"precision": 0,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "ACS 2015–2019",
+				"summary": "The share of workers who walk, bike or take transit to work (people working from home aren't counted).",
+				"description": "The share of workers who walk, bike or take transit to work (people working from home aren't counted).",
+				"link": "https://policies.healthyplacesindex.org/transportation/active-commuting"
+			},
+			"hpi-homeownership": {
+				"column": "homeownership",
+				"role": "indicator",
+				"group": "housing",
+				"format": "percent",
+				"precision": 0,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "ACS 2015–2019",
+				"summary": "The share of occupied homes lived in by their owners.",
+				"description": "The share of occupied homes lived in by their owners.",
+				"link": "https://policies.healthyplacesindex.org/housing/homeownership"
+			},
+			"hpi-housing-habitability": {
+				"column": "houserepair",
+				"role": "indicator",
+				"group": "housing",
+				"format": "percent",
+				"precision": 0,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "CHAS 2014–2018",
+				"summary": "The share of homes with a complete kitchen and plumbing.",
+				"description": "The share of homes with a complete kitchen and plumbing.",
+				"link": "https://policies.healthyplacesindex.org/housing/housing-habitability"
+			},
+			"hpi-uncrowded-housing": {
+				"column": "uncrowded",
+				"role": "indicator",
+				"group": "housing",
+				"format": "percent",
+				"precision": 0,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "ACS 2015–2019",
+				"summary": "The share of homes with no more than one person per room.",
+				"description": "The share of homes with no more than one person per room.",
+				"link": "https://policies.healthyplacesindex.org/housing/uncrowded-housing"
+			},
+			"hpi-homeowner-cost-burden": {
+				"column": "ownsevere",
+				"role": "indicator",
+				"group": "housing",
+				"format": "percent",
+				"precision": 0,
+				"percentile": true,
+				"healthier": "lower",
+				"source": "CHAS 2014–2018",
+				"summary": "The share of low-income homeowners who spend more than half their income on housing. Lower is healthier.",
+				"description": "The share of low-income homeowners who spend more than half their income on housing. Lower is healthier.",
+				"link": "https://policies.healthyplacesindex.org/housing/severely-cost-burdened-low-income-homeowners"
+			},
+			"hpi-renter-cost-burden": {
+				"column": "rentsevere",
+				"role": "indicator",
+				"group": "housing",
+				"format": "percent",
+				"precision": 0,
+				"percentile": true,
+				"healthier": "lower",
+				"source": "CHAS 2013–2017",
+				"summary": "The share of low-income renters who spend more than half their income on housing. Lower is healthier.",
+				"description": "The share of low-income renters who spend more than half their income on housing. Lower is healthier.",
+				"link": "https://policies.healthyplacesindex.org/housing/severely-cost-burdened-low-income-renters"
+			},
+			"hpi-insured-adults": {
+				"column": "insured",
+				"role": "indicator",
+				"group": "healthcare-access",
+				"format": "percent",
+				"precision": 0,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "ACS 2015–2019",
+				"summary": "The share of adults aged 18 to 64 with health insurance.",
+				"description": "The share of adults aged 18 to 64 with health insurance.",
+				"link": "https://policies.healthyplacesindex.org/healthcare-access/insured-adults"
+			},
+			"hpi-pm25": {
+				"column": "pm25",
+				"role": "indicator",
+				"group": "clean-environment",
+				"format": "number",
+				"precision": 1,
+				"percentile": true,
+				"healthier": "lower",
+				"source": "CalEPA, 2015–2017",
+				"summary": "The yearly average of fine particle pollution (PM2.5), 2015 to 2017, estimated by California's CalEnviroScreen. Not an SJVAir measurement. Lower is healthier.",
+				"description": "The yearly average of fine particle pollution (PM2.5), 2015 to 2017, estimated by California's CalEnviroScreen. Not an SJVAir measurement. Lower is healthier.",
+				"link": "https://policies.healthyplacesindex.org/clean-environment/fine-particulate-matter-(pm2.5)"
+			},
+			"hpi-ozone": {
+				"column": "ozone",
+				"role": "indicator",
+				"group": "clean-environment",
+				"format": "number",
+				"precision": 3,
+				"percentile": true,
+				"healthier": "lower",
+				"source": "CalEPA, 2017–2019",
+				"summary": "Summer ozone: the average of each day's highest 8-hour ozone, May to October, 2017 to 2019, estimated by CalEnviroScreen. Not an SJVAir measurement. Lower is healthier.",
+				"description": "Summer ozone: the average of each day's highest 8-hour ozone, May to October, 2017 to 2019, estimated by CalEnviroScreen. Not an SJVAir measurement. Lower is healthier.",
+				"link": "https://policies.healthyplacesindex.org/clean-environment/ozone"
+			},
+			"hpi-diesel-pm": {
+				"column": "dieselpm",
+				"role": "indicator",
+				"group": "clean-environment",
+				"format": "number",
+				"precision": 2,
+				"percentile": true,
+				"healthier": "lower",
+				"source": "CalEPA, 2016",
+				"summary": "Diesel particulate emissions from on-road and off-road engines in and around the tract, in 2016. Lower is healthier.",
+				"description": "Diesel particulate emissions from on-road and off-road engines in and around the tract, in 2016. Lower is healthier.",
+				"link": "https://policies.healthyplacesindex.org/clean-environment/diesel-particulate-matter"
+			},
+			"hpi-drinking-water": {
+				"column": "water_contam",
+				"role": "indicator",
+				"group": "clean-environment",
+				"format": "number",
+				"precision": 0,
+				"percentile": true,
+				"healthier": "lower",
+				"source": "CalEPA (CalEnviroScreen 4.0), 2011–2019",
+				"summary": "CalEnviroScreen's drinking water contaminant index, from contaminants measured in local water systems, 2011 to 2019. Lower is healthier.",
+				"description": "CalEnviroScreen's drinking water contaminant index, from contaminants measured in local water systems, 2011 to 2019. Lower is healthier.",
+				"link": "https://policies.healthyplacesindex.org/clean-environment/safe-drinking-water"
+			},
+			"hpi-park-access": {
+				"column": "parkaccess",
+				"role": "indicator",
+				"group": "neighborhood",
+				"format": "percent",
+				"precision": 0,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "GreenInfo, 2012",
+				"summary": "The share of people living within half a mile of a park, beach or open space larger than an acre.",
+				"description": "The share of people living within half a mile of a park, beach or open space larger than an acre.",
+				"link": "https://policies.healthyplacesindex.org/neighborhood/park-access"
+			},
+			"hpi-tree-canopy": {
+				"column": "treecanopy",
+				"role": "indicator",
+				"group": "neighborhood",
+				"format": "percent",
+				"precision": 0,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "NLCD, 2011",
+				"summary": "How much of the area is shaded by trees, weighted toward where people live.",
+				"description": "How much of the area is shaded by trees, weighted toward where people live.",
+				"link": "https://policies.healthyplacesindex.org/neighborhood/tree-canopy"
+			},
+			"hpi-retail-density": {
+				"column": "retail",
+				"role": "indicator",
+				"group": "neighborhood",
+				"format": "number",
+				"precision": 1,
+				"percentile": true,
+				"healthier": "higher",
+				"source": "LODES, 2014–2018",
+				"summary": "Jobs per acre in shops, food stores, entertainment and schools: a sign of how many everyday places are nearby.",
+				"description": "Jobs per acre in shops, food stores, entertainment and schools: a sign of how many everyday places are nearby.",
+				"link": "https://policies.healthyplacesindex.org/neighborhood/retail-density"
+			},
+			"hpi-population": {
+				"column": "population",
+				"role": "context",
+				"group": "context",
+				"format": "number",
+				"precision": 0,
+				"percentile": false,
+				"healthier": null,
+				"source": "As published with HPI 3.0",
+				"summary": "The number of people living in the tract.",
+				"description": "The number of people living in the tract.",
+				"link": null
+			},
+			"hpi-group-quarters": {
+				"column": "pct_group_quarters",
+				"role": "context",
+				"group": "context",
+				"format": "percent",
+				"precision": 0,
+				"percentile": false,
+				"healthier": null,
+				"source": "As published with HPI 3.0",
+				"summary": "The share of residents living in dorms, nursing homes, prisons and similar places. HPI leaves out tracts where this is half or more.",
+				"description": "The share of residents living in dorms, nursing homes, prisons and similar places. HPI leaves out tracts where this is half or more.",
+				"link": null
+			},
+			"hpi-hispanic-latino": {
+				"column": "pop_latino_pct",
+				"role": "context",
+				"group": "context",
+				"format": "percent",
+				"precision": 0,
+				"percentile": false,
+				"healthier": null,
+				"source": "As published with HPI 3.0",
+				"summary": "The share of residents who are Hispanic or Latino, as published with HPI.",
+				"description": "The share of residents who are Hispanic or Latino, as published with HPI.",
+				"link": null
+			},
+			"hpi-white": {
+				"column": "pop_white_pct",
+				"role": "context",
+				"group": "context",
+				"format": "percent",
+				"precision": 0,
+				"percentile": false,
+				"healthier": null,
+				"source": "As published with HPI 3.0",
+				"summary": "The share of residents who are White, as published with HPI.",
+				"description": "The share of residents who are White, as published with HPI.",
+				"link": null
+			},
+			"hpi-black": {
+				"column": "pop_black_pct",
+				"role": "context",
+				"group": "context",
+				"format": "percent",
+				"precision": 0,
+				"percentile": false,
+				"healthier": null,
+				"source": "As published with HPI 3.0",
+				"summary": "The share of residents who are Black, as published with HPI.",
+				"description": "The share of residents who are Black, as published with HPI.",
+				"link": null
+			},
+			"hpi-asian": {
+				"column": "pop_asian_pct",
+				"role": "context",
+				"group": "context",
+				"format": "percent",
+				"precision": 0,
+				"percentile": false,
+				"healthier": null,
+				"source": "As published with HPI 3.0",
+				"summary": "The share of residents who are Asian, as published with HPI.",
+				"description": "The share of residents who are Asian, as published with HPI.",
+				"link": null
+			},
+			"hpi-multiracial": {
+				"column": "pop_multiple_pct",
+				"role": "context",
+				"group": "context",
+				"format": "percent",
+				"precision": 0,
+				"percentile": false,
+				"healthier": null,
+				"source": "As published with HPI 3.0",
+				"summary": "The share of residents who are of two or more races, as published with HPI.",
+				"description": "The share of residents who are of two or more races, as published with HPI.",
+				"link": null
+			},
+			"hpi-american-indian": {
+				"column": "pop_native_pct",
+				"role": "context",
+				"group": "context",
+				"format": "percent",
+				"precision": 0,
+				"percentile": false,
+				"healthier": null,
+				"source": "As published with HPI 3.0",
+				"summary": "The share of residents who are American Indian and Alaska Native, as published with HPI.",
+				"description": "The share of residents who are American Indian and Alaska Native, as published with HPI.",
+				"link": null
+			},
+			"hpi-pacific-islander": {
+				"column": "pop_pacisl_pct",
+				"role": "context",
+				"group": "context",
+				"format": "percent",
+				"precision": 0,
+				"percentile": false,
+				"healthier": null,
+				"source": "As published with HPI 3.0",
+				"summary": "The share of residents who are Pacific Islander, as published with HPI.",
+				"description": "The share of residents who are Pacific Islander, as published with HPI.",
+				"link": null
+			},
+			"hpi-other-race": {
+				"column": "pop_other_pct",
+				"role": "context",
+				"group": "context",
+				"format": "percent",
+				"precision": 0,
+				"percentile": false,
+				"healthier": null,
+				"source": "As published with HPI 3.0",
+				"summary": "The share of residents who are of another race, as published with HPI.",
+				"description": "The share of residents who are of another race, as published with HPI.",
+				"link": null
+			}
+		},
+		"texts": {
+			"percentile": "Healthier conditions than {percent} of California census tracts",
+			"field_percentile": "Better than {percent} of California census tracts",
+			"quartile": {
+				"1": "Least healthy 25% of California tracts",
+				"2": "Second quartile",
+				"3": "Third quartile",
+				"4": "Healthiest 25% of California tracts"
+			},
+			"not_scored": "HPI doesn't score this tract: it has fewer than 1,500 residents, or half or more live in group quarters such as dorms, nursing homes or prisons.",
+			"not_covered": "No Healthy Places Index data for this tract.",
+			"no_score_label": "No HPI score",
+			"no_value": "HPI has no value for this here.",
+			"estimates": "Healthy Places Index values are estimates, mostly for 2015 to 2019. They aren't SJVAir measurements."
+		},
+		"scales": {
+			"hpi-score": {
+				"id": "hpi-score",
+				"label": "Healthy Places Index score",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-life-expectancy": {
+				"id": "hpi-life-expectancy",
+				"label": "Life expectancy at birth",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-economic": {
+				"id": "hpi-economic",
+				"label": "Economic",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-education": {
+				"id": "hpi-education",
+				"label": "Education",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-social": {
+				"id": "hpi-social",
+				"label": "Social",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-transportation": {
+				"id": "hpi-transportation",
+				"label": "Transportation",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-housing": {
+				"id": "hpi-housing",
+				"label": "Housing",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-healthcare-access": {
+				"id": "hpi-healthcare-access",
+				"label": "Healthcare access",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-clean-environment": {
+				"id": "hpi-clean-environment",
+				"label": "Clean environment",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-neighborhood": {
+				"id": "hpi-neighborhood",
+				"label": "Neighborhood",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-above-poverty": {
+				"id": "hpi-above-poverty",
+				"label": "Above poverty",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-employed": {
+				"id": "hpi-employed",
+				"label": "Employed",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-per-capita-income": {
+				"id": "hpi-per-capita-income",
+				"label": "Income per person",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-bachelors-education": {
+				"id": "hpi-bachelors-education",
+				"label": "Bachelor's degree or higher",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-high-school-enrollment": {
+				"id": "hpi-high-school-enrollment",
+				"label": "High school enrollment",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-preschool-enrollment": {
+				"id": "hpi-preschool-enrollment",
+				"label": "Preschool enrollment",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-voting": {
+				"id": "hpi-voting",
+				"label": "Voting",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-census-response": {
+				"id": "hpi-census-response",
+				"label": "Census response",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-automobile-access": {
+				"id": "hpi-automobile-access",
+				"label": "Car access",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-active-commuting": {
+				"id": "hpi-active-commuting",
+				"label": "Walking, biking or transit to work",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-homeownership": {
+				"id": "hpi-homeownership",
+				"label": "Homeownership",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-housing-habitability": {
+				"id": "hpi-housing-habitability",
+				"label": "Complete kitchens and plumbing",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-uncrowded-housing": {
+				"id": "hpi-uncrowded-housing",
+				"label": "Uncrowded housing",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-homeowner-cost-burden": {
+				"id": "hpi-homeowner-cost-burden",
+				"label": "Low-income homeowners with severe housing costs",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-renter-cost-burden": {
+				"id": "hpi-renter-cost-burden",
+				"label": "Low-income renters with severe housing costs",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-insured-adults": {
+				"id": "hpi-insured-adults",
+				"label": "Adults with health insurance",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-pm25": {
+				"id": "hpi-pm25",
+				"label": "Fine particles (PM2.5)",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-ozone": {
+				"id": "hpi-ozone",
+				"label": "Ozone",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-diesel-pm": {
+				"id": "hpi-diesel-pm",
+				"label": "Diesel particulate matter",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-drinking-water": {
+				"id": "hpi-drinking-water",
+				"label": "Drinking water contaminants",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-park-access": {
+				"id": "hpi-park-access",
+				"label": "Park access",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-tree-canopy": {
+				"id": "hpi-tree-canopy",
+				"label": "Tree canopy",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-retail-density": {
+				"id": "hpi-retail-density",
+				"label": "Shops and services nearby",
+				"units": "",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "Healthier than 0–20% of California tracts",
+						"color": "#ffffcc",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "Healthier than 20–40% of California tracts",
+						"color": "#a1dab4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "Healthier than 40–60% of California tracts",
+						"color": "#41b6c4",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "Healthier than 60–80% of California tracts",
+						"color": "#2c7fb8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "Healthier than 80–100% of California tracts",
+						"color": "#253494",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-population": {
+				"id": "hpi-population",
+				"label": "Population",
+				"units": "people",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-2500",
+						"label": "Under 2,500 people",
+						"color": "#f2f0f7",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 2500,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "2500-4000",
+						"label": "2,500–4,000 people",
+						"color": "#cbc9e2",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 2500,
+						"max": 4000,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "4000-5500",
+						"label": "4,000–5,500 people",
+						"color": "#9e9ac8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 4000,
+						"max": 5500,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "5500-7000",
+						"label": "5,500–7,000 people",
+						"color": "#756bb1",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 5500,
+						"max": 7000,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "7000+",
+						"label": "7,000 or more people",
+						"color": "#54278f",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 7000,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-group-quarters": {
+				"id": "hpi-group-quarters",
+				"label": "Living in group quarters",
+				"units": "%",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "0–20% of residents",
+						"color": "#f2f0f7",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "20–40% of residents",
+						"color": "#cbc9e2",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "40–60% of residents",
+						"color": "#9e9ac8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "60–80% of residents",
+						"color": "#756bb1",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "80–100% of residents",
+						"color": "#54278f",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-hispanic-latino": {
+				"id": "hpi-hispanic-latino",
+				"label": "Hispanic or Latino",
+				"units": "%",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "0–20% of residents",
+						"color": "#f2f0f7",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "20–40% of residents",
+						"color": "#cbc9e2",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "40–60% of residents",
+						"color": "#9e9ac8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "60–80% of residents",
+						"color": "#756bb1",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "80–100% of residents",
+						"color": "#54278f",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-white": {
+				"id": "hpi-white",
+				"label": "White",
+				"units": "%",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "0–20% of residents",
+						"color": "#f2f0f7",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "20–40% of residents",
+						"color": "#cbc9e2",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "40–60% of residents",
+						"color": "#9e9ac8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "60–80% of residents",
+						"color": "#756bb1",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "80–100% of residents",
+						"color": "#54278f",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-black": {
+				"id": "hpi-black",
+				"label": "Black",
+				"units": "%",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "0–20% of residents",
+						"color": "#f2f0f7",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "20–40% of residents",
+						"color": "#cbc9e2",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "40–60% of residents",
+						"color": "#9e9ac8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "60–80% of residents",
+						"color": "#756bb1",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "80–100% of residents",
+						"color": "#54278f",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-asian": {
+				"id": "hpi-asian",
+				"label": "Asian",
+				"units": "%",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "0–20% of residents",
+						"color": "#f2f0f7",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "20–40% of residents",
+						"color": "#cbc9e2",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "40–60% of residents",
+						"color": "#9e9ac8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "60–80% of residents",
+						"color": "#756bb1",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "80–100% of residents",
+						"color": "#54278f",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-multiracial": {
+				"id": "hpi-multiracial",
+				"label": "Two or more races",
+				"units": "%",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "0–20% of residents",
+						"color": "#f2f0f7",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "20–40% of residents",
+						"color": "#cbc9e2",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "40–60% of residents",
+						"color": "#9e9ac8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "60–80% of residents",
+						"color": "#756bb1",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "80–100% of residents",
+						"color": "#54278f",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-american-indian": {
+				"id": "hpi-american-indian",
+				"label": "American Indian and Alaska Native",
+				"units": "%",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "0–20% of residents",
+						"color": "#f2f0f7",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "20–40% of residents",
+						"color": "#cbc9e2",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "40–60% of residents",
+						"color": "#9e9ac8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "60–80% of residents",
+						"color": "#756bb1",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "80–100% of residents",
+						"color": "#54278f",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-pacific-islander": {
+				"id": "hpi-pacific-islander",
+				"label": "Pacific Islander",
+				"units": "%",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "0–20% of residents",
+						"color": "#f2f0f7",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "20–40% of residents",
+						"color": "#cbc9e2",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "40–60% of residents",
+						"color": "#9e9ac8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "60–80% of residents",
+						"color": "#756bb1",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "80–100% of residents",
+						"color": "#54278f",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			},
+			"hpi-other-race": {
+				"id": "hpi-other-race",
+				"label": "Another race",
+				"units": "%",
+				"kind": "range",
+				"source": {
+					"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+					"url": "https://www.healthyplacesindex.org/"
+				},
+				"averaging_hours": null,
+				"daily_statistic": null,
+				"daily_statistic_label": null,
+				"period_statistic": null,
+				"period_statistic_label": null,
+				"levels": [
+					{
+						"key": "0-20",
+						"label": "0–20% of residents",
+						"color": "#f2f0f7",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0,
+						"max": 0.2,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "20-40",
+						"label": "20–40% of residents",
+						"color": "#cbc9e2",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.2,
+						"max": 0.4,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "40-60",
+						"label": "40–60% of residents",
+						"color": "#9e9ac8",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.4,
+						"max": 0.6,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "60-80",
+						"label": "60–80% of residents",
+						"color": "#756bb1",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.6,
+						"max": 0.8,
+						"value": null,
+						"opacity": null
+					},
+					{
+						"key": "80-100",
+						"label": "80–100% of residents",
+						"color": "#54278f",
+						"tier": null,
+						"description": "",
+						"guidance": "",
+						"min": 0.8,
+						"max": null,
+						"value": null,
+						"opacity": null
+					}
+				]
+			}
+		},
+		"outline": {
+			"id": "hpi-outline",
+			"label": "Least healthy 25% of California tracts",
+			"units": "",
+			"kind": "category",
+			"source": {
+				"name": "California Healthy Places Index 3.0 (Public Health Alliance of Southern California)",
+				"url": "https://www.healthyplacesindex.org/"
+			},
+			"averaging_hours": null,
+			"daily_statistic": null,
+			"daily_statistic_label": null,
+			"period_statistic": null,
+			"period_statistic_label": null,
+			"levels": [
+				{
+					"key": "least-healthy",
+					"label": "Least healthy 25% of California tracts",
+					"color": "#dd3497",
+					"tier": null,
+					"description": "",
+					"guidance": "",
+					"min": null,
+					"max": null,
+					"value": 1,
+					"opacity": 0
+				}
+			]
+		}
+	}
+}

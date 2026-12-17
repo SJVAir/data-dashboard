@@ -344,3 +344,16 @@ describe("resolutionBlock", () => {
 		expect(typeBlock(chartType, data({ resolution: "year" }), CATALOG, NOW)).toBeNull();
 	});
 });
+
+describe("offeredDatasets with a timeless dataset", () => {
+	it("keeps the entry types of a dataset with no resolutions", () => {
+		const hpi = dataset("hpi", [entryType("hpi-score", { kind: "other", resolutions: [] })]);
+		const hpiType = type({ accepts: { datasets: ["hpi"] } });
+		const offered = offeredDatasets(
+			[hpi],
+			[{ id: "hpi", overlays: undefined, offered: () => [] } as never],
+			[hpiType]
+		);
+		expect(offered.map((o) => o.entryTypes.map((e) => e.id))).toEqual([["hpi-score"]]);
+	});
+});

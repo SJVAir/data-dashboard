@@ -1,11 +1,43 @@
 # TODO / Current Status
 
-Last updated: 2026-12-14
+Last updated: 2026-12-16
 
 ## Start here
 
-**Now (2026-12-14):** the dashboard is live at sjvair.com `/workspace/` (since 2026-11-25), at
-**v1.1.0**. No dashboard code work is in progress.
+**Now (2026-12-16):** the dashboard is live at sjvair.com `/workspace/` (since 2026-11-25), at
+**v1.1.0**. The Healthy Places Index (HPI) is being built on the branch `feature/hpi`
+(design `docs/superpowers/specs/2026-12-15-hpi-design.md`), which merges into `main` once, at the
+end, with the user's yes.
+
+- **HPI spec 2 is done** (2026-12-15): the Data Portal's HPI section and HPI on the Map (tract
+  shading, the least-healthy outline, the tract card, the toolbar), on `@sjvair/sdk` `5.2.0` and
+  `@sjvair/map-sdk` `1.2.0`.
+- **HPI spec 3 is done** (2026-12-15): the Neighborhood profile widget (`hpi-profile`): Show as in
+  the Data Portal, a school's or point's 2020 tract, the policy areas and their indicators, the CSV
+  with HPI's attribution, "Open as Neighborhood profile" on the Map's tract card, and a shared
+  point swapped for its tract; on `@sjvair/sdk` `5.3.0`.
+- **HPI spec 4 is done** (2026-12-16): the Ranked tracts widget (`hpi-ranked`): an area's census
+  tracts (or every Valley tract) ranked by up to 8 HPI fields, sortable, with the least-healthy flag
+  and the "Least healthy 25% only" switch; `within_mode` `contained` for a county or tract,
+  `overlaps` (with the edge note) for other areas; fields chosen and ordered in the Data Portal;
+  tract names opening their profile; the profile's area note opening Ranked tracts; the CSV with
+  HPI's attribution and the notes that apply, following the options the tile shows.
+- **After spec 4, from the user's review on the dev server** (2026-12-16; spec 4's final review
+  was done before these, and each was reviewed on its own):
+  - A single field's percentile reads "Better than {percent} of California census tracts"; the
+    overall score keeps "Healthier conditions than …" (HPI meta's new `texts.field_percentile`,
+    sjvair.com #375; the branch is on `@sjvair/sdk` `5.5.0` and `@sjvair/map-sdk` `1.3.0`).
+  - The Map's HPI follows Where (spec 2 amendment, approved): an area's tracts by the Ranked tracts
+    rule, the region the other layers use for a school or point, and nothing with no Where.
+  - Empty states say "…in the Data Portal" ("Edit data" was renamed "Open in Data Portal" on
+    2026-11-19), and "…under What"/"…under Where" in the Data Portal's preview.
+  - The type's options button sits on its own row under Show as, so Show as and the preview don't
+    move when the type changes.
+  - Every flaky test in `DEFERRED.md` fixed or explained (see Done); the no-flakes rule is in
+    `CLAUDE.md`.
+- **Next on the branch:** the PR into `main`. The merge needs the user's yes, and waits for
+  sjvair.com's HPI server changes to be deployed to production (the HPI widgets need its endpoints
+  and `field_percentile`). After the merge, check every pushed commit landed (`git cherry`).
 
 - **v1.1.0** (2026-12-09, PR #82, tag only) added the welcome tour, a Data Portal tour, a viewer tour on
   live share links, Help → "How do I…", Add widget → Map through the Data Portal, and "Clear browser
@@ -1740,6 +1772,33 @@ Release 1's Foundations step (a fresh start). Its deferred follow-ups are in `DE
 → "Legacy Monitors-tab follow-ups".
 
 ## Done
+
+- [x] **Every flaky test in `DEFERRED.md` fixed or explained** (2026-12-16, on `feature/hpi`; the user:
+      "if there was an error, fix the error", now the no-flakes rule in `CLAUDE.md`). Each fix was
+      proven with a forced reproduction (a pause, a held animation, a slowed load) that failed before
+      and passes after. Removed from `DEFERRED.md`:
+  - Fixed now: the starter-Map Data Portal tests (`animationsSettled` waited on a skeleton's endless
+    pulse; 73c94e9), "only the resized widget animates its size" (73c94e9), the starter's first-edit
+    hand-off in `app.test.ts` (the real types loader; 83aa99b), the registry's Map test (a cold import
+    inside the test, in `src/lib/widgets/registry.test.ts`, not the path the entry gave; 36a3ec6, and
+    3dfe1c0 imports date-fns per function: 605 → 95 ms), PlaceBar's first test (886fd17), "restoring
+    twice" (082d777), the live region's gap (e0ae8af), the toast before a dialog closes (74e68f6),
+    autoscroll's frames and the phone breakpoint's slide (fe7ce52), the two-strip chart size
+    (e511893), and the strips' cursors, an app bug: a cursor moved before a strip was laid out
+    stayed hidden (607cc7b).
+  - Already fixed, entries never closed: the phone breakpoint's stray animation (c69a9ec), fullscreen
+    then Escape (eb55a8e: Chromium caps `history.length` at 50), the day-refresh test (5486f96: the
+    wall clock, not load), the keyboard resize (73c94e9), and the resize-animation redraw (178c87b).
+  - The "CI and dependency loose ends" entry, whose last open item (Playwright retries) the rule
+    rules out.
+  - The notice card's fixed 50 ms waits before negative checks, and about 30 more in the Map widget's
+    tests (a7d8e60, 78ce2dd): each now waits on what would make it fail (the meta's arrival, the
+    camera's fit, the browser's intersection report, the answers a path follows), with a proof that
+    the old check passed against a broken app made late.
+  - Still open, with findings: the drag performance check (the drag got slower: a forced layout
+    inside the pointer handler; next, on its own branch), "A Chart and a Data table…" in Firefox CI
+    (not reproduced; Firefox CI now keeps a trace, fce0beb) and the default-zone schools test (not
+    reproduced).
 
 - [x] **22 finished entries closed in the 2026-12-14 clean-up,** each checked against the code, its PR or
       the deploy record. Removed from `DEFERRED.md`:

@@ -10,6 +10,7 @@
 	import { placePicker } from "$lib/components/dialogs/lazy.svelte";
 	import { Button } from "$lib/components/ui/button";
 	import * as Dialog from "$lib/components/ui/dialog";
+	import { onlyTracts } from "$lib/widgets/hpi-types";
 	import { getMetadata, getResolvers, placeRegion } from "$lib/data";
 	import type { CatalogEntry } from "$lib/data/metadata";
 	import type { ChosenPlace, PlaceRef, WidgetDataConfig } from "$lib/data/schema";
@@ -343,6 +344,23 @@
 		return placeLimit(getWidgetType(type)) === 1;
 	}
 
+	/** Runs `lookup` with a signal that aborts with `signal` or after the timeout. */
+	async function timedLookup<T>(
+		signal: AbortSignal,
+		lookup: (timed: AbortSignal) => Promise<T>
+	): Promise<T> {
+		const timed = new AbortController();
+		const stop = () => timed.abort();
+		signal.addEventListener("abort", stop, { once: true });
+		const timer = setTimeout(stop, LOOKUP_TIMEOUT_MS);
+		try {
+			return await lookup(timed.signal);
+		} finally {
+			clearTimeout(timer);
+			signal.removeEventListener("abort", stop);
+		}
+	}
+
 	/** The region the widget would use for `point`, aborted with the dialog or after a timeout. */
 	async function regionOf(
 		ctx: Pick<Ready, "catalog">,
@@ -351,6 +369,14 @@
 		point: PointPlace,
 		signal: AbortSignal
 	): Promise<{ type: string; code: string } | null> {
+		// A Neighborhood profile shows one tract: its point's region is that tract.
+		if (onlyTracts(widgetType)) {
+			const { tractAt } = await import("$lib/data/hpi-tract");
+			return timedLookup(signal, async (timed) => {
+				const code = await tractAt(point.lat, point.lon, timed);
+				return code ? { type: "tract", code } : null;
+			});
+		}
 		if (data.layers.length === 0) return null;
 		// A widget with no main layer (a Forecast strip's) is looked up as a PM2.5 one at the place.
 		const pointData = withPoint(data, point);
@@ -367,16 +393,7 @@
 				: widgetInputs({ type: widgetType, data: lookup }, ctx.catalog, widgetPlaceKind(lookup))
 						.main;
 		if (!input) return null;
-		const timed = new AbortController();
-		const stop = () => timed.abort();
-		signal.addEventListener("abort", stop, { once: true });
-		const timer = setTimeout(stop, LOOKUP_TIMEOUT_MS);
-		try {
-			return await placeRegion(input, timed.signal);
-		} finally {
-			clearTimeout(timer);
-			signal.removeEventListener("abort", stop);
-		}
+		return timedLookup(signal, (timed) => placeRegion(input, timed));
 	}
 
 	async function done(picked: Picks): Promise<void> {

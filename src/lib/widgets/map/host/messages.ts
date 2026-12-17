@@ -122,7 +122,30 @@ export const MAP_MESSAGES: Record<MessageKey, Message> = {
 	mapsdk_options_basemap: fill(m.mapsdk_options_basemap),
 	mapsdk_options_theme: fill(m.mapsdk_options_theme),
 	mapsdk_options_reset: fill(m.mapsdk_options_reset),
-	mapsdk_options_none: fill(m.mapsdk_options_none)
+	mapsdk_options_none: fill(m.mapsdk_options_none),
+	mapsdk_weather_value: fill(m.mapsdk_weather_value),
+	mapsdk_weather_since_midnight: fill(m.mapsdk_weather_since_midnight),
+	mapsdk_weather_no_recent_reading: fill(m.mapsdk_weather_no_recent_reading),
+	mapsdk_weather_wind_from_n: fill(m.mapsdk_weather_wind_from_n),
+	mapsdk_weather_wind_from_ne: fill(m.mapsdk_weather_wind_from_ne),
+	mapsdk_weather_wind_from_e: fill(m.mapsdk_weather_wind_from_e),
+	mapsdk_weather_wind_from_se: fill(m.mapsdk_weather_wind_from_se),
+	mapsdk_weather_wind_from_s: fill(m.mapsdk_weather_wind_from_s),
+	mapsdk_weather_wind_from_sw: fill(m.mapsdk_weather_wind_from_sw),
+	mapsdk_weather_wind_from_w: fill(m.mapsdk_weather_wind_from_w),
+	mapsdk_weather_wind_from_nw: fill(m.mapsdk_weather_wind_from_nw),
+	mapsdk_weather_unavailable: fill(m.mapsdk_weather_unavailable),
+	mapsdk_weather_legend_wind_note: fill(m.mapsdk_weather_legend_wind_note),
+	mapsdk_weather_marker_temperature: fill(m.mapsdk_weather_marker_temperature),
+	mapsdk_weather_marker_dewpoint: fill(m.mapsdk_weather_marker_dewpoint),
+	mapsdk_weather_marker_humidity: fill(m.mapsdk_weather_marker_humidity),
+	mapsdk_weather_marker_precipitation: fill(m.mapsdk_weather_marker_precipitation),
+	mapsdk_options_weather_stations: fill(m.mapsdk_options_weather_stations),
+	mapsdk_weather_reading_temperature: fill(m.mapsdk_weather_reading_temperature),
+	mapsdk_weather_reading_humidity: fill(m.mapsdk_weather_reading_humidity),
+	mapsdk_weather_reading_dewpoint: fill(m.mapsdk_weather_reading_dewpoint),
+	mapsdk_weather_reading_wind: fill(m.mapsdk_weather_reading_wind),
+	mapsdk_weather_reading_precipitation: fill(m.mapsdk_weather_reading_precipitation)
 };
 
 /** map-sdk's `messages` provider over the dashboard's Paraglide catalog. */

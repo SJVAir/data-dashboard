@@ -1,7 +1,6 @@
 import { getPesticideLocations, type PesticideLocationFeature } from "@sjvair/sdk";
 import type { DataStatus, SchoolsSource } from "@sjvair/map-sdk/data";
 import { getResolvers, placeRegion } from "$lib/data";
-import type { ResolvedRegion } from "$lib/data/adapters/registry";
 import { untilAborted } from "$lib/data/metadata";
 import { unavailableMessage } from "$lib/data/messages";
 import type { NowState } from "$lib/data/now/client";
@@ -12,13 +11,12 @@ import { locationsLayer } from "$lib/get-data/map";
 import { DEFAULT_LAYER } from "$lib/widgets/defaults";
 import { mainLayer, queryLayer, widgetWhere } from "$lib/widgets/shared/input";
 import { mapMessages } from "../host/messages";
+import type { RegionRef } from "../regions";
 import { dataStatus } from "./status";
 import type { MapDataEntry } from "./types";
 
 /** The loaded schools and child care sites, every type (the Map filters by the ticked ones). */
 export type LocationsData = { features: PesticideLocationFeature[] };
-
-type RegionRef = { type: string; code: string };
 
 /**
  * A `type:code` region key (a selection id, or a school's fallback key) as a reference; null
@@ -37,41 +35,66 @@ function resolveAll(refs: (RegionRef | null)[], signal?: AbortSignal) {
 	);
 }
 
+type Refs = (RegionRef | null)[] | { unavailable: UnavailableReason };
+
+/**
+ * The Where's regions as references, each pick's own: a region is itself, a selection each of its
+ * areas (null for an id with no colon); a school is the first of its fallback keys (ZIP, city,
+ * county) whose region the server has, and gone only when none has one; a point is the region
+ * `placeRegion` gives, looked up for the Map's pollutant (PM2.5 without one, as a shared point's
+ * is). None with no Where; the starter's unresolved `default-place` is unsupported.
+ */
+async function whereRefs(data: WidgetDataConfig, signal?: AbortSignal): Promise<Refs> {
+	const { place, selection } = widgetWhere(data);
+	if (selection) return selection.ids.map(regionRef);
+	if (place?.kind === "region") return [{ type: place.type, code: place.code }];
+	if (place?.kind === "location") {
+		const found = await getResolvers().locations.resolve(place.source, place.code, signal);
+		if (!found?.keys.length) return { unavailable: "location-unresolved" };
+		const refs = found.keys.map(regionRef);
+		const regions = await resolveAll(refs, signal);
+		const at = regions.findIndex((r) => r !== null && r !== "unsupported");
+		if (at < 0) return { unavailable: "region-unresolved" };
+		return [refs[at]];
+	}
+	if (place?.kind === "point") {
+		const layer = mainLayer(data, undefined) ?? DEFAULT_LAYER;
+		const region = await placeRegion(currentInput(queryLayer(data, layer)), signal);
+		if (!region) return { unavailable: "point-outside" };
+		return [region];
+	}
+	// The starter's unresolved `default-place` isn't fetched.
+	if (place) return { unavailable: "place-unsupported" };
+	return [];
+}
+
+/**
+ * The regions of `data`'s Where, as `type:code` references (not looked up, except a school's
+ * fallback keys): the places the Map's place-bound layers draw inside (sites, the HPI). A
+ * selection id with no colon is no area; none with no Where; `{ unavailable }` as
+ * `locationAreas` says (a school with no region, a point outside, the starter's place).
+ */
+export async function whereRegionRefs(
+	data: WidgetDataConfig,
+	signal?: AbortSignal
+): Promise<RegionRef[] | { unavailable: UnavailableReason }> {
+	const refs = await whereRefs(data, signal);
+	if (!Array.isArray(refs)) return refs;
+	return refs.filter((ref): ref is RegionRef => ref !== null);
+}
+
 type Areas = string[] | { unavailable: UnavailableReason };
 
 /**
  * The region sqids the layer loads for `data`'s Where (sorted, each once); none with no Where
- * (sites are shown only inside a Where); `{ unavailable }` when a pick has no region on the server. A region is itself, each of a
- * selection's areas too; a school is the first of its fallback keys (ZIP, city, county) whose
- * region the server has, and gone only when none has one; a point is the
- * region `placeRegion` gives, looked up for the Map's pollutant (PM2.5 without one, as a shared
- * point's is).
+ * (sites are shown only inside a Where); `{ unavailable }` when a pick has no region on the server.
+ * The Where's regions are `whereRegionRefs`' (a selection id with no colon is a region the server
+ * hasn't got).
  */
 export async function locationAreas(data: WidgetDataConfig, signal?: AbortSignal): Promise<Areas> {
-	const { place, selection } = widgetWhere(data);
-	let refs: (RegionRef | null)[];
-	if (selection) {
-		refs = selection.ids.map(regionRef);
-	} else if (place?.kind === "region") {
-		refs = [{ type: place.type, code: place.code }];
-	} else if (place?.kind === "location") {
-		const found = await getResolvers().locations.resolve(place.source, place.code, signal);
-		if (!found?.keys.length) return { unavailable: "location-unresolved" };
-		const regions = await resolveAll(found.keys.map(regionRef), signal);
-		const region = regions.find((r): r is ResolvedRegion => r !== null && r !== "unsupported");
-		if (!region) return { unavailable: "region-unresolved" };
-		return [region.id];
-	} else if (place?.kind === "point") {
-		const layer = mainLayer(data, undefined) ?? DEFAULT_LAYER;
-		const region = await placeRegion(currentInput(queryLayer(data, layer)), signal);
-		if (!region) return { unavailable: "point-outside" };
-		refs = [region];
-	} else if (place) {
-		// The starter's unresolved `default-place` isn't fetched.
-		return { unavailable: "place-unsupported" };
-	} else {
-		return [];
-	}
+	const refs = await whereRefs(data, signal);
+	if (!Array.isArray(refs)) return refs;
+	if (refs.length === 0) return [];
 	// Looked up together; the first that can't be, in the Where's order, says why.
 	const ids: string[] = [];
 	for (const found of await resolveAll(refs, signal)) {

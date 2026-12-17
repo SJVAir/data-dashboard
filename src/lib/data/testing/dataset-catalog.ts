@@ -34,7 +34,7 @@ export const SDK_DATASET_CATALOG: DatasetCatalog = {
 					units: "%",
 					resolutions: ["raw"],
 					aggregate: "mean",
-					display: { precision: null, chart: null, y_min: null },
+					display: { precision: null, chart: null, y_min: null, format: null },
 					retired: null
 				},
 				{
@@ -44,7 +44,7 @@ export const SDK_DATASET_CATALOG: DatasetCatalog = {
 					units: "",
 					resolutions: ["raw"],
 					aggregate: "mean",
-					display: { precision: null, chart: null, y_min: null },
+					display: { precision: null, chart: null, y_min: null, format: null },
 					retired: null
 				},
 				{
@@ -54,7 +54,7 @@ export const SDK_DATASET_CATALOG: DatasetCatalog = {
 					units: "µg/m³",
 					resolutions: ["raw"],
 					aggregate: "mean",
-					display: { precision: null, chart: null, y_min: null },
+					display: { precision: null, chart: null, y_min: null, format: null },
 					retired: null,
 					available: false
 				},
@@ -65,7 +65,7 @@ export const SDK_DATASET_CATALOG: DatasetCatalog = {
 					units: "µg/m³",
 					resolutions: [...ALL],
 					aggregate: "mean",
-					display: { precision: null, chart: null, y_min: null },
+					display: { precision: null, chart: null, y_min: null, format: null },
 					retired: null,
 					available: true
 				}
@@ -90,7 +90,7 @@ export const SDK_DATASET_CATALOG: DatasetCatalog = {
 					units: "",
 					resolutions: ["day"],
 					aggregate: null,
-					display: { precision: null, chart: null, y_min: null },
+					display: { precision: null, chart: null, y_min: null, format: null },
 					retired: null
 				}
 			],
@@ -119,7 +119,7 @@ export const WEATHER_DATASET: DatasetCatalog["datasets"][number] = {
 			units: "in",
 			resolutions: ["raw", "hour", "day", "month", "quarter", "season", "year"],
 			aggregate: "sum",
-			display: { precision: 2, chart: "bar", y_min: 0 },
+			display: { precision: 2, chart: "bar", y_min: 0, format: null },
 			retired: null
 		},
 		{
@@ -129,7 +129,7 @@ export const WEATHER_DATASET: DatasetCatalog["datasets"][number] = {
 			units: "in",
 			resolutions: ["raw", "hour", "day", "month", "quarter", "season", "year"],
 			aggregate: "sum",
-			display: { precision: 2, chart: "bar", y_min: 0 },
+			display: { precision: 2, chart: "bar", y_min: 0, format: null },
 			retired: null
 		},
 		{
@@ -139,7 +139,7 @@ export const WEATHER_DATASET: DatasetCatalog["datasets"][number] = {
 			units: "°F",
 			resolutions: ["raw", "hour", "day", "month", "quarter", "season", "year"],
 			aggregate: "mean",
-			display: { precision: 1, chart: "line", y_min: null },
+			display: { precision: 1, chart: "line", y_min: null, format: null },
 			retired: null
 		},
 		{
@@ -149,7 +149,7 @@ export const WEATHER_DATASET: DatasetCatalog["datasets"][number] = {
 			units: "°",
 			resolutions: ["raw"],
 			aggregate: null,
-			display: { precision: 1, chart: "line", y_min: null },
+			display: { precision: 1, chart: "line", y_min: null, format: null },
 			retired: null
 		}
 	],
@@ -175,7 +175,7 @@ export const PESTICIDE_USE_DATASET: DatasetCatalog["datasets"][number] = {
 			units: "lbs",
 			resolutions: ["month", "year"],
 			aggregate: "sum",
-			display: { precision: 0, chart: "bar", y_min: 0 },
+			display: { precision: 0, chart: "bar", y_min: 0, format: null },
 			retired: null
 		},
 		{
@@ -185,7 +185,7 @@ export const PESTICIDE_USE_DATASET: DatasetCatalog["datasets"][number] = {
 			units: "acres",
 			resolutions: ["month", "year"],
 			aggregate: "sum",
-			display: { precision: 0, chart: "bar", y_min: 0 },
+			display: { precision: 0, chart: "bar", y_min: 0, format: null },
 			retired: null
 		},
 		{
@@ -195,7 +195,7 @@ export const PESTICIDE_USE_DATASET: DatasetCatalog["datasets"][number] = {
 			units: "applications",
 			resolutions: ["month", "year"],
 			aggregate: "sum",
-			display: { precision: 0, chart: "bar", y_min: 0 },
+			display: { precision: 0, chart: "bar", y_min: 0, format: null },
 			retired: null
 		}
 	],

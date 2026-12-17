@@ -88,6 +88,14 @@ describe("whatSections", () => {
 	});
 });
 
+describe("whatSections: HPI", () => {
+	it("lists hpi for the Map when the catalog has an hpi entry", () => {
+		const keys = whatSections([...CATALOG, entry("hpi")], OFFERED, []).map((s) => s.key);
+		expect(keys).toContain("hpi");
+		expect(sectionTypes("hpi", TYPES).map((t) => t.type)).toEqual(["map"]);
+	});
+});
+
 describe("whatSections: one Pesticides section", () => {
 	it("lists one Pesticides section where pesticide use is, with use and notices as parts", () => {
 		const sections = whatSections(CATALOG, OFFERED, []);

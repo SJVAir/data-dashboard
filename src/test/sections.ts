@@ -17,7 +17,7 @@ export async function openSection(name: string | RegExp): Promise<void> {
 }
 
 /**
- * Opens the type's options panel (the button beside Show as, e.g. "Chart options"); one already
+ * Opens the type's options panel (the button under Show as, e.g. "Chart options"); one already
  * open is left alone. The panel starts closed, and a click outside it closes it.
  */
 export async function openTypeOptions(name: string): Promise<void> {

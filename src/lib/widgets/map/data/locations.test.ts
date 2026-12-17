@@ -28,6 +28,7 @@ import {
 	locationAreas,
 	locationsEntry,
 	resetLocationsCache,
+	whereRegionRefs,
 	type LocationsData
 } from "./locations";
 
@@ -205,6 +206,53 @@ describe("locationAreas", () => {
 
 	it("no Where has no areas", async () => {
 		expect(await locationAreas(withWhere({}))).toEqual([]);
+	});
+});
+
+describe("whereRegionRefs", () => {
+	it("a region is itself; a selection is each area, unresolved (never looked up)", async () => {
+		expect(await whereRegionRefs(withWhere(COUNTY))).toEqual([{ type: "county", code: "fresno" }]);
+		const selection = withWhere({
+			selection: { kind: "regions", ids: ["county:fresno", "city:clovis", "bad"] }
+		});
+		// A selection id with no colon is no area.
+		expect(await whereRegionRefs(selection)).toEqual([
+			{ type: "county", code: "fresno" },
+			{ type: "city", code: "clovis" }
+		]);
+		expect(fakes.regions).not.toHaveBeenCalled();
+	});
+
+	it("a school is the first of its fallback keys the server has", async () => {
+		fakes.locations.mockResolvedValue({
+			name: "A school",
+			keys: ["zipcode:93721", "city:fresno", "county:fresno"]
+		});
+		fakes.regions.mockImplementation(async (type, code) =>
+			type === "zipcode" ? null : { id: sqid(type, code), name: code }
+		);
+		const data = withWhere({ place: { kind: "location", source: "cde", code: "123" } });
+		expect(await whereRegionRefs(data)).toEqual([{ type: "city", code: "fresno" }]);
+		fakes.regions.mockResolvedValue(null);
+		expect(await whereRegionRefs(data)).toEqual({ unavailable: "region-unresolved" });
+		fakes.locations.mockResolvedValue(null);
+		expect(await whereRegionRefs(data)).toEqual({ unavailable: "location-unresolved" });
+	});
+
+	it("a point is placeRegion's region, looked up for the Map's pollutant (PM2.5 without one)", async () => {
+		fakes.placeRegion.mockResolvedValue({ type: "zipcode", code: "93650" });
+		const data = withWhere({ place: { kind: "point", lat: 1, lon: 2 } }, [LOCATIONS]);
+		expect(await whereRegionRefs(data)).toEqual([{ type: "zipcode", code: "93650" }]);
+		const input = fakes.placeRegion.mock.calls[0][0] as { layer: Layer };
+		expect(input.layer).toMatchObject({ dataset: "air-quality", entryType: "pm25" });
+		fakes.placeRegion.mockResolvedValue(null);
+		expect(await whereRegionRefs(data)).toEqual({ unavailable: "point-outside" });
+	});
+
+	it("no Where is no areas; the starter's place is unsupported", async () => {
+		expect(await whereRegionRefs(withWhere({}))).toEqual([]);
+		const starter = withWhere({ place: { kind: "default-place" } });
+		expect(await whereRegionRefs(starter)).toEqual({ unavailable: "place-unsupported" });
 	});
 });
 

@@ -7,6 +7,8 @@ import { DocumentSession } from "$lib/store/document-session.svelte";
 import { MAP_TYPE } from "$lib/widgets/map/options";
 import {
 	changeTileOptions,
+	isDraft,
+	isPreview,
 	tileOptions,
 	ViewerChanges,
 	viewerReset,
@@ -55,6 +57,24 @@ async function session(doc: Dashboard): Promise<DocumentSession> {
 }
 
 const view = (changes = new ViewerChanges()): TileOptionsContext => ({ mode: "view", changes });
+
+describe("isPreview", () => {
+	it("is the Data Portal's preview (draft) or no context; never edit or view", () => {
+		expect(isPreview(undefined)).toBe(true);
+		expect(isPreview({ mode: "draft", write: () => {} })).toBe(true);
+		expect(isPreview({ mode: "edit", session: () => null })).toBe(false);
+		expect(isPreview({ mode: "view", changes: new ViewerChanges() })).toBe(false);
+	});
+});
+
+describe("isDraft", () => {
+	it("is the Data Portal's preview only: not without a context, nor edit or view", () => {
+		expect(isDraft({ mode: "draft", write: () => {} })).toBe(true);
+		expect(isDraft(undefined)).toBe(false);
+		expect(isDraft({ mode: "edit", session: () => null })).toBe(false);
+		expect(isDraft({ mode: "view", changes: new ViewerChanges() })).toBe(false);
+	});
+});
 
 describe("widgetOptionsValid", () => {
 	it("runs the document's Note and Map checks", () => {
@@ -224,5 +244,48 @@ describe("view mode", () => {
 		expect(changes.get("m")).toEqual({ clustered: false });
 		viewerReset(ctx, map(), ["clustered"]);
 		expect(changes.get("m")).toBeUndefined();
+	});
+});
+
+describe("draft mode (the Data Portal's preview)", () => {
+	/** A draft context recording each write. */
+	function draft() {
+		const writes: [string, Record<string, unknown> | undefined][] = [];
+		const ctx: TileOptionsContext = {
+			mode: "draft",
+			write: (widgetId, next) => writes.push([widgetId, next])
+		};
+		return { ctx, writes };
+	}
+
+	it("shows the widget's own options (the preview widget holds the draft's)", () => {
+		const { ctx } = draft();
+		const widget = map({ clustered: false });
+		expect(tileOptions(ctx, widget)).toBe(widget.options);
+	});
+
+	it("writes the options to the draft", () => {
+		const { ctx, writes } = draft();
+		changeTileOptions(ctx, map(), { hiddenTypes: ["purpleair"] }, ["hiddenTypes"]);
+		expect(writes).toEqual([["m", { hiddenTypes: ["purpleair"] }]]);
+	});
+
+	it("writes nothing when the options are unchanged (key order ignored)", () => {
+		const { ctx, writes } = draft();
+		const widget = map({ clustered: false, basemap: "satellite" });
+		changeTileOptions(ctx, widget, { basemap: "satellite", clustered: false }, []);
+		expect(writes).toEqual([]);
+	});
+
+	it("writes no keys as missing options, and `amend` changes nothing", () => {
+		const { ctx, writes } = draft();
+		changeTileOptions(ctx, map({ clustered: false }), {}, ["clustered"], { amend: true });
+		expect(writes).toEqual([["m", undefined]]);
+	});
+
+	it("isn't a viewer's: Reset's forgetting does nothing", () => {
+		const { ctx, writes } = draft();
+		viewerReset(ctx, map({ clustered: false }), ["clustered"]);
+		expect(writes).toEqual([]);
 	});
 });

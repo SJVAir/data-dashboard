@@ -23,6 +23,7 @@ import {
 	setLayers
 } from "../shared/test-harness/fake-data";
 import { PLACE_VIEWER_KEY, type PlaceViewer } from "../shared/viewer";
+import { TILE_OPTIONS_KEY } from "../shared/tile-options.svelte";
 import { generatedTitle } from "../titles.svelte";
 import DataTable from "./DataTable.svelte";
 
@@ -60,7 +61,7 @@ function tableWidget(ids: string[]): WidgetInstance {
 	return { ...chartWidget(ids), type: "data-table" };
 }
 
-async function show(widget: WidgetInstance, viewer?: PlaceViewer) {
+async function show(widget: WidgetInstance, viewer?: PlaceViewer, preview = false) {
 	const app = await initApp(createMemoryPlatform(), {
 		channel: createMemoryTabHub().channel(),
 		tabId: "t1"
@@ -70,7 +71,9 @@ async function show(widget: WidgetInstance, viewer?: PlaceViewer) {
 		props: { widget },
 		context: new Map<unknown, unknown>([
 			[APP_CONTEXT_KEY, app],
-			...(viewer ? [[PLACE_VIEWER_KEY, viewer] as const] : [])
+			...(viewer ? [[PLACE_VIEWER_KEY, viewer] as const] : []),
+			// The Data Portal's preview: a draft.
+			...(preview ? [[TILE_OPTIONS_KEY, { mode: "draft", write() {} }] as const] : [])
 		])
 	});
 }
@@ -103,8 +106,12 @@ test("a table with no layers (None and nothing else) shows its empty state", asy
 	const widget = tableWidget(["m1"]);
 	widget.data.layers = [];
 	const screen = await show(widget);
-	await expect.element(screen.getByText(m.widget_empty_add_layers())).toBeVisible();
+	await expect.element(screen.getByText("Choose what to show in the Data Portal.")).toBeVisible();
 	expect(frame.querySelectorAll("tbody tr")).toHaveLength(0);
+	screen.unmount();
+	// In the Data Portal's preview it names the page's What section.
+	const preview = await show(widget, undefined, true);
+	await expect.element(preview.getByText("Choose what to show under What.")).toBeVisible();
 });
 
 test("headers sort by keyboard and aria-sort follows", async () => {

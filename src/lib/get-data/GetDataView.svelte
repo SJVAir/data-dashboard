@@ -42,8 +42,12 @@
 		MAP_MAX_STOPS,
 		PESTICIDE_NOTICES,
 		PESTICIDE_USE,
+		hpiFieldOf,
 		mapOptions
 	} from "$lib/widgets/map/options";
+	import { HPI, HPI_RANKED_TYPE, isHPIType } from "$lib/widgets/hpi-types";
+	import { rankedOptions } from "$lib/widgets/hpi-ranked/options";
+	import LeastHealthySwitch from "$lib/widgets/hpi-ranked/LeastHealthySwitch.svelte";
 	import { dataTypes, getWidgetType, placeLimit, type WidgetType } from "$lib/widgets/registry";
 	import { offersNow } from "$lib/widgets/time";
 	import { DataWidget } from "$lib/widgets/shared/data-widget.svelte";
@@ -87,6 +91,17 @@
 		withArea,
 		type NowConversion
 	} from "./now";
+	import {
+		addHPIField,
+		countyToCheck,
+		fromHPI,
+		hpiBase,
+		moveHPIField,
+		removeHPIField,
+		toHPIDraft,
+		toRankedDraft,
+		withoutCounty
+	} from "./hpi-types";
 	import { showAsDraft } from "./show-as";
 	import NowControls, { type NowAlert } from "./NowControls.svelte";
 	import {
@@ -97,6 +112,9 @@
 		locationsLayer,
 		setMapPesticideFilters,
 		setNotices,
+		setHPI,
+		setHPIField,
+		setHPIOutline,
 		setSmokeAndFire,
 		setUse
 	} from "./map";
@@ -311,6 +329,20 @@
 	const isNow = $derived(!!type && offersNow(type));
 	/** A now type proper: no When (the Map has one, with a Now choice). */
 	const nowOnly = $derived(type?.time === "now");
+	/** A timeless type (the Neighborhood profile): no When, no Data resolution, never blocked. */
+	const timeless = $derived(type?.time === "none");
+	/**
+	 * The draft as added or saved: an HPI type keeps only what it uses, whatever an untrusted draft
+	 * carried: a profile its place and the one HPI layer (`toHPIDraft`), Ranked tracts its areas,
+	 * its fields and its switch (`toRankedDraft`).
+	 */
+	const applied = $derived<Draft>(
+		type && isHPIType(plain.type)
+			? plain.type === HPI_RANKED_TYPE
+				? toRankedDraft(plain).draft
+				: toHPIDraft(plain, type).draft
+			: plain
+	);
 	const range = $derived<DateRangeSpec>(plain.data.dateRange ?? DEFAULT_RANGE);
 	const main = $derived(mainLayer(plain.data, known));
 	const picks = $derived(fromWhere(plain.data));
@@ -324,10 +356,10 @@
 	);
 	/** Current conditions with no pollutant ticked (C2): Add and Save ask for one. */
 	const noPollutant = $derived(
-		plain.type === CURRENT_TYPE && currentPollutants(plain.data).length === 0
+		!timeless && plain.type === CURRENT_TYPE && currentPollutants(plain.data).length === 0
 	);
 	/** Only level layers (smoke, burn status): nothing to chart, so no Add, Save or Download. */
-	const levelOnly = $derived(layers.levelOnly(plain.data, known));
+	const levelOnly = $derived(!timeless && layers.levelOnly(plain.data, known));
 
 	const sections = $derived(
 		known
@@ -349,17 +381,24 @@
 	 * `fromNowDraft`), else `blockData`.
 	 */
 	const rangeBlockData = (t: WidgetType) =>
-		fromNow ? fromNowDraft(plain as Draft, t).draft.data : blockData;
+		isHPIType(plain.type)
+			? hpiBase(plain as Draft).data
+			: fromNow
+				? fromNowDraft(plain as Draft, t).draft.data
+				: blockData;
 	const showAs = $derived(
 		dataTypes().map((t) => {
 			if (!known) return { type: t, block: null };
 			// A type that offers now converts the draft to its shape, so it's never blocked, but for
-			// the Map's resolution: it shows daily, monthly or yearly data.
-			const block = offersNow(t)
-				? t.type === MAP_TYPE && resolutionBlock(t, plain.data)
-					? ("resolution" as const)
-					: null
-				: typeBlock(t, rangeBlockData(t), known, now);
+			// the Map's resolution: it shows daily, monthly or yearly data. An HPI type takes the
+			// first place and only HPI (`toHPIDraft`), so it's never blocked either.
+			const block = isHPIType(t.type)
+				? null
+				: offersNow(t)
+					? t.type === MAP_TYPE && resolutionBlock(t, plain.data)
+						? ("resolution" as const)
+						: null
+					: typeBlock(t, rangeBlockData(t), known, now);
 			const level =
 				block === "resolution"
 					? (resolutionBlock(t, offersNow(t) ? plain.data : rangeBlockData(t)) ?? undefined)
@@ -370,7 +409,7 @@
 	/** Where the places are fetched for, as the dataset rules count it. */
 	const placeKind = $derived(widgetPlaceKind(plain.data));
 	/** A Map on Now, or a now type: no range, so no data resolution. */
-	const hasRange = $derived(!nowOnly && (!isMap || !!plain.data.dateRange));
+	const hasRange = $derived(!nowOnly && !timeless && (!isMap || !!plain.data.dateRange));
 	/**
 	 * The dataset's resolution (Automatic included, decided from the range as picked), once the
 	 * catalog is known. The When summary and its notes show the range at it.
@@ -525,11 +564,13 @@
 	// through a PM2.5 layer, as its picker offers places.
 	const namesWidget = $derived.by<WidgetInstance>(() => {
 		// A now type's names come from its main layer (a Map's other layers are place-less).
-		const layers = isNow
-			? [main ?? { ...DEFAULT_LAYER }]
-			: plain.data.layers.length > 0
-				? plain.data.layers
-				: [{ ...DEFAULT_LAYER }];
+		const layers = timeless
+			? [{ ...DEFAULT_LAYER }]
+			: isNow
+				? [main ?? { ...DEFAULT_LAYER }]
+				: plain.data.layers.length > 0
+					? plain.data.layers
+					: [{ ...DEFAULT_LAYER }];
 		return { ...previewWidget, id: `${PREVIEW_ID}-names`, data: { ...plain.data, layers } };
 	});
 	const data = new DataWidget(() => namesWidget);
@@ -539,9 +580,11 @@
 	/**
 	 * What Where says with no places: "None" (nothing from Where), or that the searched monitors
 	 * show; a single-place widget takes one place or one monitor, so it asks for one, or says it
-	 * shows its monitor.
+	 * shows its monitor; Ranked tracts names the Valley (every tract).
 	 */
 	const whereEmptyText = $derived.by(() => {
+		// Ranked tracts with no areas lists every Valley tract.
+		if (plain.type === HPI_RANKED_TYPE) return m.hpi_ranked_valley();
 		const searched = widgetMonitors(plain.data).monitors.length > 0;
 		if (placeLimit(type) === 1) {
 			return searched ? m.get_data_where_one_monitor() : m.get_data_where_place_or_monitor();
@@ -730,6 +773,7 @@
 					: m.get_data_extra_places_left_out()
 			);
 		}
+		if (what.includes("county")) out.push(m.get_data_ranked_county_left_out());
 		if (what.includes("monitor-types")) out.push(m.get_data_monitor_types_left_out());
 		if (what.includes("area")) out.push(m.get_data_school_point_left_out());
 		if (what.includes("forecast")) {
@@ -780,6 +824,10 @@
 		if (what.includes("marks")) out.push(m.get_data_marks_left_out());
 		if (what.includes("fill")) out.push(m.getdata_note_fill_dropped());
 		if (what.includes("alert")) out.push(m.get_data_level_left_out());
+		if (what.includes("hpi")) {
+			const hpi = known?.find((d) => d.id === HPI)?.label;
+			out.push(hpi ? m.get_data_hpi_left_out({ dataset: hpi }) : m.get_data_hpi_left_out_unnamed());
+		}
 		const days = dropped.conversion.selection;
 		if (days) {
 			const text = formatDateRange(days.start, days.end);
@@ -812,6 +860,20 @@
 		if (start?.dropped.length) noteConversion({ ...start, draft: $state.snapshot(draft) as Draft });
 	}
 	noteStart();
+
+	/**
+	 * The preview's own change (the Map's toolbar): the draft's options become `next`, saved when
+	 * the Data Portal is applied and dropped when it's discarded, like the rest of the draft.
+	 */
+	function setPreviewOptions(next: WidgetInstance["options"]): void {
+		if (next) draft.options = next as Draft["options"];
+		else delete draft.options;
+	}
+
+	/** Ranked tracts' switch: `{ leastHealthyOnly: true }` when on, no options when off. */
+	function setLeastHealthyOnly(on: boolean): void {
+		setPreviewOptions(on ? { leastHealthyOnly: true } : undefined);
+	}
 
 	/** Replaces the whole draft (a conversion between range and now types). */
 	function replaceDraft(next: Draft): void {
@@ -867,6 +929,20 @@
 		return t.type === MAP_TYPE ? isMapShaped(d, now, known) : isNowShaped(d, t);
 	}
 
+	/**
+	 * A now type chosen from an HPI draft before the catalog was known: the draft became its base
+	 * (`hpiBase`), and the conversion once the catalog is known finishes as one from HPI (`fromHPI`,
+	 * from this HPI draft, whose first field the Map shades).
+	 */
+	let hpiOwed: Draft | null = null;
+	/** `converted` finished as a conversion from HPI when one is owed (`hpiOwed`). */
+	function owedFromHPI(converted: NowConversion, to: WidgetType): NowConversion {
+		if (!hpiOwed) return converted;
+		const from = hpiOwed;
+		hpiOwed = null;
+		return fromHPI(converted, to, from);
+	}
+
 	/** The draft as now type `next`, once its pollutant's scale has loaded. */
 	async function convertToNow(next: WidgetType, catalog: CatalogEntry[]): Promise<void> {
 		const id = ++changeId;
@@ -876,19 +952,23 @@
 			const allowed = await loadMapPollutants();
 			if (id !== changeId) return;
 			mapPollutants = allowed;
-			const converted = showAsDraft($state.snapshot(draft) as Draft, next, {
-				catalog,
-				allowed,
-				levels: "unavailable",
-				now
-			});
+			const converted = owedFromHPI(
+				showAsDraft($state.snapshot(draft) as Draft, next, {
+					catalog,
+					allowed,
+					levels: "unavailable",
+					now
+				}),
+				next
+			);
 			owed.clear();
 			replaceDraft(converted.draft);
 			noteConversion(converted);
 			return;
 		}
-		// From a Map, its pollutant is the one that converts.
-		const base = (d: Draft) => (d.type === MAP_TYPE ? mapShowingOnly(d, catalog).draft : d);
+		// From a Map, its pollutant is the one that converts; from an HPI type, its base's.
+		const base = (d: Draft) =>
+			isHPIType(d.type) ? hpiBase(d) : d.type === MAP_TYPE ? mapShowingOnly(d, catalog).draft : d;
 		// "Can we go outside?" offers only the pollutants with school guidelines; while they can't be
 		// loaded, any pollutant (the draft keeps its own).
 		const guidelines = next.type === OUTSIDE_TYPE ? await loadGuidelinePollutants() : undefined;
@@ -907,12 +987,15 @@
 		if (nowPollutant(base(fresh), next, catalog, offered) !== pollutant) {
 			return convertToNow(next, catalog);
 		}
-		const converted = showAsDraft(fresh, next, {
-			catalog,
-			allowed: offered ?? [],
-			levels,
-			now
-		});
+		const converted = owedFromHPI(
+			showAsDraft(fresh, next, {
+				catalog,
+				allowed: offered ?? [],
+				levels,
+				now
+			}),
+			next
+		);
 		owed.clear();
 		const owing = converted.defaultOwed ? nowEntryType(converted.draft) : undefined;
 		if (owing) owed.add(owing);
@@ -930,6 +1013,25 @@
 		const next = to.type;
 		guidelinesAsked = false;
 		locationGroupsAsked = false;
+		hpiOwed = null;
+		if (next === HPI_RANKED_TYPE) {
+			toRanked(to);
+			return;
+		}
+		if (isHPIType(next)) {
+			// To an HPI type: its first place and only HPI, with no scale to wait for.
+			++changeId;
+			owed.clear();
+			const converted = showAsDraft($state.snapshot(draft) as Draft, to, {
+				catalog: known ?? [],
+				allowed: [],
+				levels: "unavailable",
+				now
+			});
+			replaceDraft(converted.draft);
+			noteConversion(converted);
+			return;
+		}
 		if (offersNow(to) && known) {
 			void convertToNow(to, known);
 			return;
@@ -952,8 +1054,12 @@
 			return;
 		}
 		if (!offersNow(to)) convertRange(to, null);
-		// A now type chosen before the catalog is known is converted once it is (below).
-		else {
+		// A now type chosen before the catalog is known is converted once it is (below); from an
+		// HPI type, from its base, finished as a conversion from HPI then.
+		else if (isHPIType(plain.type)) {
+			hpiOwed = $state.snapshot(draft) as Draft;
+			replaceDraft({ ...hpiBase(plain), type: next });
+		} else {
 			const moved = switchRange($state.snapshot(draft.data), type, to, now);
 			if (moved.dateRange) draft.data.dateRange = moved.dateRange;
 			if (!moved.timeSubRange) delete draft.data.timeSubRange;
@@ -961,9 +1067,51 @@
 		}
 	}
 
+	/**
+	 * Show as Ranked tracts (`toRankedDraft`), with no scale to wait for. A school or point becomes
+	 * its area (as for a Chart: `areaToLookUp`, `withArea`); a profile's tract its county, once the
+	 * regions resolver finds it, else no area (every Valley tract) with a note (`withoutCounty`).
+	 */
+	function toRanked(to: WidgetType): void {
+		const id = ++changeId;
+		owed.clear();
+		const source = $state.snapshot(draft) as Draft;
+		const county = countyToCheck(source);
+		const school = areaToLookUp(source, to.type);
+		const finish = (converted: NowConversion) => {
+			if (id !== changeId) return;
+			replaceDraft(converted.draft);
+			noteConversion(converted);
+		};
+		if (county) {
+			void getResolvers()
+				.regions.resolve(county.type, county.code)
+				.catch((error: unknown) => {
+					report(error, { operation: "show-as-county" });
+					return null;
+				})
+				.then((found) => {
+					const converted = toRankedDraft(source);
+					finish(found && found !== "unsupported" ? converted : withoutCounty(converted));
+				});
+			return;
+		}
+		if (school) {
+			void import("$lib/starter/area")
+				.then(({ starterAreaOf }) => starterAreaOf(school))
+				.catch((error: unknown) => {
+					report(error, { operation: "show-as-area" });
+					return null;
+				})
+				.then((area) => finish(withArea(toRankedDraft(source), area)));
+			return;
+		}
+		finish(toRankedDraft(source));
+	}
+
 	/** Show as a range type: `area` stands in for a school or point the type can't show. */
 	function convertRange(to: WidgetType, area: ChosenPlace | null): void {
-		if (isNow) {
+		if (isNow || timeless) {
 			const converted = withArea(
 				showAsDraft(plain, to, { catalog: known ?? [], allowed: [], levels: "unavailable", now }),
 				area
@@ -983,7 +1131,7 @@
 	$effect(() => {
 		const to = type;
 		if (!known || !to || !offersNow(to)) return;
-		if (!untrack(() => shaped(plain, to))) void convertToNow(to, known);
+		if (hpiOwed || !untrack(() => shaped(plain, to))) void convertToNow(to, known);
 	});
 
 	// The alert level: the pollutant's scale (the one on the draft's layer once it's shaped).
@@ -1046,9 +1194,11 @@
 	 * points of interest and fill.
 	 */
 	const showTypeOptions = $derived(
-		plain.type === MAP_TYPE
-			? hasMapOptions(locationGroups, tickedLocations, fillTypes, mapOptions(plain).fill)
-			: !!type?.thresholds &&
+		plain.type === HPI_RANKED_TYPE
+			? true
+			: plain.type === MAP_TYPE
+				? hasMapOptions(locationGroups, tickedLocations, fillTypes, mapOptions(plain).fill)
+				: !!type?.thresholds &&
 					(isNow ? hasAlertLevels(nowAlerts) : hasLevelLine(shownLevels ?? undefined))
 	);
 	// The panel's last control gone (e.g. a dropped location type unticked): it closes, and focus,
@@ -1211,7 +1361,7 @@
 				{/if}
 			{/snippet}
 
-			{#if !nowOnly}
+			{#if !nowOnly && !timeless}
 				<section class="flex flex-col gap-2" aria-labelledby="{uid}-when" data-tour="portal-when">
 					<h2 id="{uid}-when" class="text-primary text-sm font-semibold">{m.get_data_when()}</h2>
 					{#if type}
@@ -1279,6 +1429,11 @@
 						onfilters={setFilters}
 						onstation={setStation}
 						blocked={datasetReason}
+						ranked={{
+							onadd: (id) => addHPIField(draft, id),
+							onremove: (index) => removeHPIField(draft, index),
+							onmove: (index, by) => moveHPIField(draft, index, by)
+						}}
 						guidelines={guidelinePollutants && known
 							? offeredPollutants(known, guidelinePollutants)
 							: undefined}
@@ -1293,7 +1448,12 @@
 								useYears = undefined;
 								useYearsTry++;
 							},
-							blocks: mapBlocks
+							blocks: mapBlocks,
+							hpiField: hpiFieldOf(mapOptions(plain), known),
+							hpiOutline: mapOptions(plain).hpiOutline === true,
+							onhpi: (on) => setHPI(draft, on),
+							onhpifield: (field) => setHPIField(draft, field),
+							onhpioutline: (on) => setHPIOutline(draft, on)
 						}}
 					/>
 				{/if}
@@ -1317,41 +1477,51 @@
 			data-testid="get-data-preview-column"
 			{@attach scrollFocusable}
 		>
-			<!-- Show as and the type's own options (a button opening a panel over the preview). The
-			     button sits at the row's bottom, so its panel opens below all of Show as. -->
-			<div class="flex flex-wrap items-end gap-2">
-				<div class="min-w-0 flex-1">
+			<!-- Show as, then the type's own options (a button opening a panel over the preview). From
+			     md up the button has a row of its own, kept, empty, for a type without options, so
+			     Show as keeps its width and the preview doesn't move when the type changes. On a
+			     phone it sits beside Show as, at the row's bottom, so the preview stays high enough to
+			     clear the sticky "Add to" bar. -->
+			<div class="flex flex-wrap items-end gap-2 md:flex-col md:flex-nowrap md:items-stretch">
+				<div class="min-w-0 flex-1 md:flex-none">
 					<ShowAs types={showAs} value={plain.type} onchange={setType} />
 				</div>
-				{#if showTypeOptions && type?.optionsLabel}
-					<TypeOptionsButton label={type.optionsLabel()} bind:open={optionsOpen}>
-						{#if plain.type === MAP_TYPE}
-							<MapOptions
-								groups={locationGroups}
-								ticked={tickedLocations}
-								onlocations={(types) => setLocationTypes(draft, types, locationGroups)}
-								fill={mapOptions(plain).fill}
-								{fillTypes}
-								onfill={(t) => setMapFill(draft, t)}
-							/>
-						{:else if isNow}
-							<!-- A now type's alert levels, one per pollutant (chosen in Air quality). -->
-							<NowControls
-								alerts={nowAlerts}
-								onthreshold={setThreshold}
-								onretry={(e) => void levelsOf(e)}
-							/>
-						{:else if shownLevels}
-							<ThresholdLineControl
-								levels={shownLevels}
-								thresholds={plain.thresholds}
-								onthreshold={setLineThreshold}
-								onretry={() => void levelsOf(lineEntryType)}
-								marks={isCalendarType(plain.type)}
-							/>
-						{/if}
-					</TypeOptionsButton>
-				{/if}
+				<div class="flex items-center md:min-h-8" data-testid="get-data-type-options-row">
+					{#if showTypeOptions && type?.optionsLabel}
+						<TypeOptionsButton label={type.optionsLabel()} bind:open={optionsOpen}>
+							{#if plain.type === HPI_RANKED_TYPE}
+								<LeastHealthySwitch
+									checked={rankedOptions(plain.options).leastHealthyOnly}
+									onchange={setLeastHealthyOnly}
+								/>
+							{:else if plain.type === MAP_TYPE}
+								<MapOptions
+									groups={locationGroups}
+									ticked={tickedLocations}
+									onlocations={(types) => setLocationTypes(draft, types, locationGroups)}
+									fill={mapOptions(plain).fill}
+									{fillTypes}
+									onfill={(t) => setMapFill(draft, t)}
+								/>
+							{:else if isNow}
+								<!-- A now type's alert levels, one per pollutant (chosen in Air quality). -->
+								<NowControls
+									alerts={nowAlerts}
+									onthreshold={setThreshold}
+									onretry={(e) => void levelsOf(e)}
+								/>
+							{:else if shownLevels}
+								<ThresholdLineControl
+									levels={shownLevels}
+									thresholds={plain.thresholds}
+									onthreshold={setLineThreshold}
+									onretry={() => void levelsOf(lineEntryType)}
+									marks={isCalendarType(plain.type)}
+								/>
+							{/if}
+						</TypeOptionsButton>
+					{/if}
+				</div>
 			</div>
 			{#if overlayFor}
 				<label class="flex flex-wrap items-center gap-2 text-sm">
@@ -1379,6 +1549,8 @@
 					gridWidth={width}
 					phone={phone.current}
 					onsize={(s) => (size = s)}
+					onoptions={setPreviewOptions}
+					onshowas={setType}
 				/>
 			{/if}
 		</div>
@@ -1404,8 +1576,8 @@
 			selected: add.selected,
 			others: add.others,
 			busy: add.busy,
-			onadd: (targetId) => add.onAdd(targetId, plain)
+			onadd: (targetId) => add.onAdd(targetId, applied)
 		}}
-		onsave={onSave && (() => onSave(plain))}
+		onsave={onSave && (() => onSave(applied))}
 	/>
 </div>

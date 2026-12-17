@@ -145,6 +145,51 @@ describe("a school or point bar place and areas-only widgets", () => {
 	});
 });
 
+describe("a Neighborhood profile and Change place", () => {
+	const SCHOOL: ChosenPlace = { kind: "location", source: "cde-public", code: "1" };
+	const POINT: ChosenPlace = { kind: "point", lat: 36.7, lon: -119.8 };
+	const TRACT: ChosenPlace = { kind: "region", type: "tract", code: "06019000602" };
+	const profile = (id: string, place: ChosenPlace): WidgetInstance => ({
+		...widget(id, at(place), [{ dataset: "hpi" }]),
+		type: "hpi-profile"
+	});
+	it("the bar never moves a profile to an area", () => {
+		const d = doc([profile("p", SCHOOL), widget("c", at(SCHOOL))], SCHOOL);
+		const next = replacePlace(d, SCHOOL, A, { others: true });
+		expect(next.body.widgets[0]).toBe(d.body.widgets[0]);
+		expect(next.body.widgets[1].data.place).toEqual(A);
+		expect(othersCount(doc([profile("p", SCHOOL)], B), B, A)).toBe(0);
+	});
+	it("a school, point or tract moves a profile", () => {
+		for (const to of [SCHOOL, POINT, TRACT]) {
+			const d = doc([profile("p", { ...TRACT, code: "other" })], A);
+			const next = replacePlace(d, A, to, { others: true });
+			expect(next.body.widgets[0].data.place).toEqual(to);
+		}
+	});
+});
+
+describe("Ranked tracts and Change place", () => {
+	const SCHOOL: ChosenPlace = { kind: "location", source: "cde-public", code: "1" };
+	const POINT: ChosenPlace = { kind: "point", lat: 36.7, lon: -119.8 };
+	const ranked = (id: string, place: ChosenPlace): WidgetInstance => ({
+		...widget(id, at(place), [{ dataset: "hpi", entryType: "hpi-score" }]),
+		type: "hpi-ranked"
+	});
+	it("the bar never moves ranked tracts to a school or point", () => {
+		for (const to of [SCHOOL, POINT]) {
+			const d = doc([ranked("r", A)], A);
+			const next = replacePlace(d, A, to, { others: true });
+			expect(next.body.widgets[0]).toBe(d.body.widgets[0]);
+			expect(othersCount(doc([ranked("r", B)], A), A, to)).toBe(0);
+		}
+	});
+	it("an area moves it", () => {
+		const d = doc([ranked("r", A)], A);
+		expect(replacePlace(d, A, C, { others: false }).body.widgets[0].data.place).toEqual(C);
+	});
+});
+
 describe("a Map and Change place", () => {
 	const AIR: Layer = { dataset: "air-quality" };
 	const mapWidget = (id: string, where: Where): WidgetInstance => ({

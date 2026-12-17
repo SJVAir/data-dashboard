@@ -127,7 +127,8 @@ describe("NoticeCard", () => {
 		await expect
 			.element(screen.getByText(m.map_notice_amount_no_units({ amount: formatNumber(3) })))
 			.toBeVisible();
-		await new Promise((r) => setTimeout(r, 50));
+		// The explainer shows in the same render as the meta's method labels.
+		await expect.element(screen.getByText(META.notes.noi_meaning.summary)).toBeVisible();
 		expect(screen.container.textContent).not.toContain(m.map_notice_method({ method: "" }));
 	});
 
@@ -320,8 +321,10 @@ describe("NoticeCard", () => {
 			links: { spraydays_signup: "" }
 		} as never);
 		const screen = await setup({ notices: [notice()] });
-		await expect.element(screen.getByText("Telone II")).toBeVisible();
-		await new Promise((r) => setTimeout(r, 50));
+		// The meta's label for the method shows in the same render as the link would.
+		await expect
+			.element(screen.getByText(m.map_notice_method({ method: "Field fumigation" })))
+			.toBeVisible();
 		expect(screen.getByRole("link").elements()).toHaveLength(0);
 	});
 
@@ -362,6 +365,15 @@ describe("NoticeCard", () => {
 
 	describe("the hover form", () => {
 		const FOCUSABLE = "button, a, input, select, textarea, [tabindex]";
+		/**
+		 * Waits until the meta has reached a pinned card rendered after the hover card. Both cards
+		 * share the one meta request and the hover card would hear it first, so by the time the
+		 * pinned card shows the explainer, the meta has had its chance to reach the hover card.
+		 */
+		async function metaArrived() {
+			const pinned = await setup({ notices: [notice()] });
+			await expect.element(pinned.getByText(META.notes.noi_meaning.summary)).toBeVisible();
+		}
 		const list = () => [
 			notice({ id: "a", scheduled: "2026-11-12T06:00:00-08:00" }),
 			notice({ id: "b", scheduled: "2026-11-14T09:30:00-08:00" })
@@ -376,8 +388,8 @@ describe("NoticeCard", () => {
 			await expect
 				.element(screen.getByText(m.map_notice_amount({ amount: formatNumber(12.5), units: "A" })))
 				.toBeVisible();
-			// Give the meta time to arrive: the hover form still shows no links.
-			await new Promise((r) => setTimeout(r, 50));
+			// Once the meta has reached a pinned card, the hover form still shows no links.
+			await metaArrived();
 			expect(screen.container.querySelectorAll(FOCUSABLE)).toHaveLength(0);
 			expect(screen.container.textContent).not.toContain("Telone II");
 		});
@@ -397,7 +409,7 @@ describe("NoticeCard", () => {
 					)
 				)
 				.toBeVisible();
-			await new Promise((r) => setTimeout(r, 50));
+			await metaArrived();
 			expect(screen.container.querySelectorAll(FOCUSABLE)).toHaveLength(0);
 		});
 

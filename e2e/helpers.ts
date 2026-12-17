@@ -276,7 +276,7 @@ export async function expectNoViolations(page: Page): Promise<void> {
 	expect(results.violations).toEqual([]);
 }
 
-/** Opens the type's options panel (the button beside Show as, e.g. "Chart options") when closed. */
+/** Opens the type's options panel (the button under Show as, e.g. "Chart options") when closed. */
 export async function openTypeOptions(page: Page, name: string): Promise<void> {
 	const trigger = page.getByRole("button", { name, exact: true });
 	if ((await trigger.getAttribute("aria-expanded")) === "false") await trigger.click();

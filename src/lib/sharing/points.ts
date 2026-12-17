@@ -6,6 +6,7 @@ import type { WidgetDataConfig } from "$lib/data/schema";
 import type { QueryInput } from "$lib/data/types";
 import type { Dashboard, WidgetInstance } from "$lib/documents/schema";
 import { m } from "$lib/paraglide/messages.js";
+import { onlyTracts } from "$lib/widgets/hpi-types";
 import { getWidgetType } from "$lib/widgets/registry";
 import { offersNow } from "$lib/widgets/time";
 import { DEFAULT_LAYER } from "$lib/widgets/defaults";
@@ -94,13 +95,17 @@ function lookupInput(
 
 /**
  * Each point widget's region (via `placeRegion`: the widget's own query, so the region it shows
- * now); rejects when a lookup fails, `signal` aborts, or 20 seconds pass.
+ * now; a Neighborhood profile's is its 2020 tract); rejects when a lookup fails, `signal`
+ * aborts, or 20 seconds pass.
  */
 export async function pointSwaps(doc: Dashboard, signal?: AbortSignal): Promise<PointSwap[]> {
 	const found = pointWidgets(doc);
 	if (found.length === 0) return [];
 	const { getMetadata, placeRegion } = await import("$lib/data");
 	const { untilAborted } = await import("$lib/data/metadata");
+	const tracts = found.some(({ widget }) => onlyTracts(widget.type))
+		? (await import("$lib/data/hpi-tract")).tractAt
+		: null;
 	const timed = bounded(signal);
 	try {
 		timed.signal.throwIfAborted();
@@ -108,6 +113,12 @@ export async function pointSwaps(doc: Dashboard, signal?: AbortSignal): Promise<
 		const catalog = listed === "unavailable" ? undefined : listed;
 		return await Promise.all(
 			found.map(async ({ widget, point }): Promise<PointSwap> => {
+				// A profile shows one tract: its point's region is that tract.
+				if (tracts && onlyTracts(widget.type)) {
+					const code = await tracts(point.lat, point.lon, timed.signal);
+					const region = code ? { type: "tract", code } : null;
+					return { widgetId: widget.id, point: { lat: point.lat, lon: point.lon }, region };
+				}
 				const input = lookupInput(widget, catalog);
 				const region = input ? await placeRegion(input, timed.signal) : null;
 				return { widgetId: widget.id, point: { lat: point.lat, lon: point.lon }, region };
@@ -120,15 +131,18 @@ export async function pointSwaps(doc: Dashboard, signal?: AbortSignal): Promise<
 
 /**
  * The bar's place once `swaps` are applied: the region of a swapped widget at its point (so
- * the bar still matches its widgets), else none. `applied` are the swaps that applied.
+ * the bar still matches its widgets), else none. `applied` are the swaps that applied. A
+ * profile's tract is taken only when no other widget at the point has a region.
  */
 function swappedBar(
 	bar: Dashboard["body"]["placeBar"],
-	applied: PointSwap[]
+	applied: PointSwap[],
+	tractOnly: Set<string>
 ): Dashboard["body"]["placeBar"] {
 	// Read defensively, as `pointWidgets` (a read-only document is unvalidated).
 	if (bar?.place?.kind !== "point") return bar;
-	const region = applied.find((s) => s.region && samePoint(bar.place, s))?.region;
+	const at = applied.filter((s) => s.region && samePoint(bar.place, s));
+	const region = (at.find((s) => !tractOnly.has(s.widgetId)) ?? at[0])?.region;
 	return region ? { ...bar, place: { kind: "region", ...region } } : undefined;
 }
 
@@ -139,6 +153,9 @@ function swappedBar(
 export function withSwaps(doc: Dashboard, swaps: PointSwap[]): Dashboard {
 	if (swaps.length === 0 && !barHasPoint(doc)) return doc;
 	const applied: PointSwap[] = [];
+	const tractOnly = new Set(
+		doc.body.widgets.filter((w) => w && onlyTracts(w.type)).map((w) => w.id)
+	);
 	const byWidget = new Map(swaps.map((s) => [s.widgetId, s]));
 	const widgets = doc.body.widgets.map((widget) => {
 		const swap = widget && byWidget.get(widget.id);
@@ -154,7 +171,7 @@ export function withSwaps(doc: Dashboard, swaps: PointSwap[]): Dashboard {
 		};
 	});
 	const { placeBar, ...body } = doc.body;
-	const bar = swappedBar(placeBar, applied);
+	const bar = swappedBar(placeBar, applied, tractOnly);
 	return { ...doc, body: { ...body, widgets, ...(bar ? { placeBar: bar } : {}) } };
 }
 
