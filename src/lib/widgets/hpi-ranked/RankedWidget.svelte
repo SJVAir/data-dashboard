@@ -33,6 +33,7 @@
 	import HpiCredit from "../shared/HpiCredit.svelte";
 	import {
 		changeTileOptions,
+		isDraft,
 		isPreview,
 		tileOptions,
 		useTileOptions
@@ -267,7 +268,9 @@
 		state={shared}
 		{widget}
 		onretry={() => tries++}
-		idleText={m.widget_empty_add_layers()}
+		idleText={isDraft(tileOptionsContext)
+			? m.widget_empty_add_layers_preview()
+			: m.widget_empty_add_layers()}
 		children={none}
 	/>
 {:else if base}

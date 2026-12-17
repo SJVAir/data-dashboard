@@ -18,6 +18,7 @@
 	import { DataWidget } from "../shared/data-widget.svelte";
 	import WidgetState from "../shared/WidgetState.svelte";
 	import { idleText, offersChoosePlace } from "../shared/idle-text";
+	import { isDraft, useTileOptions } from "../shared/tile-options.svelte";
 	import { openPlacePicker } from "$lib/components/dialogs/lazy.svelte";
 	import { sourceLabel } from "../shared/source-label";
 	import { placeLabel } from "../title";
@@ -28,6 +29,8 @@
 	let { widget }: { widget: WidgetInstance } = $props();
 
 	const app = useApp();
+	/** In the Data Portal's preview, the idle text names its What section. */
+	const inPreview = isDraft(useTileOptions());
 	/** Whether notes can point at Edit data: the dashboard isn't read-only. */
 	const editable = $derived(!!app.current.session && !app.current.session.readOnly);
 	/**
@@ -174,7 +177,7 @@
 				? () => openPlacePicker({ widgetId: widget.id })
 				: undefined}
 			emptyText={pesticideMain ? m.data_none_pesticides() : undefined}
-			idleText={idleText(w.picked.empty)}
+			idleText={idleText(w.picked.empty, inPreview)}
 		>
 			{#snippet children(data)}
 				{@const rows = sortRows(wideRows(data, overlays), sort.column, sort.dir)}

@@ -7,6 +7,7 @@ import { DocumentSession } from "$lib/store/document-session.svelte";
 import { MAP_TYPE } from "$lib/widgets/map/options";
 import {
 	changeTileOptions,
+	isDraft,
 	isPreview,
 	tileOptions,
 	ViewerChanges,
@@ -63,6 +64,15 @@ describe("isPreview", () => {
 		expect(isPreview({ mode: "draft", write: () => {} })).toBe(true);
 		expect(isPreview({ mode: "edit", session: () => null })).toBe(false);
 		expect(isPreview({ mode: "view", changes: new ViewerChanges() })).toBe(false);
+	});
+});
+
+describe("isDraft", () => {
+	it("is the Data Portal's preview only: not without a context, nor edit or view", () => {
+		expect(isDraft({ mode: "draft", write: () => {} })).toBe(true);
+		expect(isDraft(undefined)).toBe(false);
+		expect(isDraft({ mode: "edit", session: () => null })).toBe(false);
+		expect(isDraft({ mode: "view", changes: new ViewerChanges() })).toBe(false);
 	});
 });
 

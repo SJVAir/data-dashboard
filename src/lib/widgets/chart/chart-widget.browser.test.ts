@@ -18,6 +18,7 @@ import { APP_CONTEXT_KEY, initApp } from "$lib/store/app.svelte";
 import { DocumentSession } from "$lib/store/document-session.svelte";
 import { createMemoryTabHub } from "$lib/store/tab-channel";
 import { PLACE_VIEWER_KEY, type PlaceViewer } from "../shared/viewer";
+import { TILE_OPTIONS_KEY } from "../shared/tile-options.svelte";
 import { generatedTitle } from "../titles.svelte";
 import ChartWidget from "./ChartWidget.svelte";
 import {
@@ -64,7 +65,7 @@ afterEach(() => {
 	frame.remove();
 });
 
-async function show(widget: WidgetInstance, viewer?: PlaceViewer) {
+async function show(widget: WidgetInstance, viewer?: PlaceViewer, preview = false) {
 	const app = await initApp(createMemoryPlatform(), {
 		channel: createMemoryTabHub().channel(),
 		tabId: "t1"
@@ -74,7 +75,9 @@ async function show(widget: WidgetInstance, viewer?: PlaceViewer) {
 		props: { widget },
 		context: new Map<unknown, unknown>([
 			[APP_CONTEXT_KEY, app],
-			...(viewer ? [[PLACE_VIEWER_KEY, viewer] as const] : [])
+			...(viewer ? [[PLACE_VIEWER_KEY, viewer] as const] : []),
+			// The Data Portal's preview: a draft.
+			...(preview ? [[TILE_OPTIONS_KEY, { mode: "draft", write() {} }] as const] : [])
 		])
 	});
 }
@@ -207,8 +210,12 @@ test("a widget with no layers (None and nothing else) shows its empty state", as
 	const widget = chartWidget(["m1"]);
 	widget.data.layers = [];
 	const screen = await show(widget);
-	await expect.element(screen.getByText(m.widget_empty_add_layers())).toBeVisible();
+	await expect.element(screen.getByText("Choose what to show in the Data Portal.")).toBeVisible();
 	expect(requests).toEqual([]);
+	screen.unmount();
+	// In the Data Portal's preview it names the page's What section.
+	const preview = await show(widget, undefined, true);
+	await expect.element(preview.getByText("Choose what to show under What.")).toBeVisible();
 });
 
 test("an editor's no-layers state offers no Choose a place (a place can't fix it)", async () => {

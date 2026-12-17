@@ -496,17 +496,25 @@ function mapWidget(at: LayerAt): WidgetInstance {
 	};
 }
 
-async function show(widget: WidgetInstance, viewer?: PlaceViewer) {
+async function show(
+	widget: WidgetInstance,
+	viewer?: PlaceViewer,
+	tileOptions?: TileOptionsContext
+) {
 	await openSession(widget);
 	return render(MapWidget, {
 		target: frame,
 		props: { widget },
 		context: new Map<unknown, unknown>([
 			[APP_CONTEXT_KEY, shownApp],
-			...(viewer ? [[PLACE_VIEWER_KEY, viewer] as const] : [])
+			...(viewer ? [[PLACE_VIEWER_KEY, viewer] as const] : []),
+			...(tileOptions ? [[TILE_OPTIONS_KEY, tileOptions] as const] : [])
 		])
 	});
 }
+
+/** The Data Portal preview's context: a draft. */
+const drafting = (): TileOptionsContext => ({ mode: "draft", write() {} });
 
 /**
  * Shows the Map as the session's document holds it, following its changes (undo, redo); with
@@ -634,7 +642,10 @@ test("a Map with nothing to draw says what to add, and loads nothing", async () 
 	const widget = mapWidget(region("019"));
 	widget.data.layers = [];
 	const screen = await show(widget);
-	await expect.element(screen.getByText(m.map_empty_add_layers())).toBeVisible();
+	// "Open in Data Portal" (the widget menu) leads there.
+	await expect
+		.element(screen.getByText("Choose what this map shows in the Data Portal."))
+		.toBeVisible();
 	await metadataHeard();
 	expect(fakeMaps.made).toHaveLength(0);
 	expect(getMonitors).not.toHaveBeenCalled();
@@ -686,9 +697,22 @@ test("map: a new Map's every type ticked draws every monitor in Where", async ()
 	);
 });
 
+test("in the Data Portal's preview, the empty Map points at What and Where on the page", async () => {
+	// The preview is already the Data Portal: its What and Where sections are where to act.
+	const nothing = mapWidget(region("019"));
+	nothing.data.layers = [];
+	let screen = await show(nothing, undefined, drafting());
+	await expect.element(screen.getByText("Choose what this map shows under What.")).toBeVisible();
+	await screen.unmount();
+	screen = await show(mapWidget({ monitorTypes: ["purpleair"] }), undefined, drafting());
+	await expect.element(screen.getByText("Choose a place for this map under Where.")).toBeVisible();
+});
+
 test("with no Where, ticked types alone draw nothing: the Map asks for a place", async () => {
 	const screen = await show(mapWidget({ monitorTypes: ["purpleair"] }));
-	await expect.element(screen.getByText(m.map_empty_add_place())).toBeVisible();
+	await expect
+		.element(screen.getByText("Choose a place for this map in the Data Portal."))
+		.toBeVisible();
 	await metadataHeard();
 	expect(fakeMaps.made).toHaveLength(0);
 	expect(getMonitors).not.toHaveBeenCalled();

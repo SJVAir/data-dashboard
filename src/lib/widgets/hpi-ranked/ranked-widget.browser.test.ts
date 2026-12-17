@@ -474,9 +474,14 @@ test("a failed request shows Retry and retrying loads", async () => {
 
 test("fields all unknown show the add data state", async () => {
 	const { screen } = await show(ranked(COUNTY, undefined, ["hpi-made-up"]));
-	await expect.element(screen.getByText(m.widget_empty_add_layers())).toBeVisible();
+	await expect.element(screen.getByText("Choose what to show in the Data Portal.")).toBeVisible();
 	expect(screen.container.querySelector("table")).toBeNull();
 	expect(screen.getByRole("button", { name: m.widget_state_choose_place() }).query()).toBeNull();
+});
+
+test("in the Data Portal's preview, fields all unknown point at What", async () => {
+	const { screen } = await show(ranked(COUNTY, undefined, ["hpi-made-up"]), "draft");
+	await expect.element(screen.getByText("Choose what to show under What.")).toBeVisible();
 });
 
 test("credit toggletip", async () => {

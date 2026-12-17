@@ -45,7 +45,7 @@
 		widgetEffective,
 		widgetPlaceKind
 	} from "../shared/input";
-	import { isPreview, useTileOptions } from "../shared/tile-options.svelte";
+	import { isDraft, isPreview, useTileOptions } from "../shared/tile-options.svelte";
 	import { PLACE_VIEWER_KEY, type PlaceViewer } from "../shared/viewer";
 	import WidgetSkeleton from "../shared/WidgetSkeleton.svelte";
 	import WidgetState from "../shared/WidgetState.svelte";
@@ -1448,8 +1448,12 @@
 			idleText={drawsAnything
 				? undefined
 				: needsPlace
-					? m.map_empty_add_place()
-					: m.map_empty_add_layers()}
+					? isDraft(tileOptionsContext)
+						? m.map_empty_add_place_preview()
+						: m.map_empty_add_place()
+					: isDraft(tileOptionsContext)
+						? m.map_empty_add_layers_preview()
+						: m.map_empty_add_layers()}
 			children={nothing}
 		/>
 	{:else if map}

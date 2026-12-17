@@ -106,6 +106,14 @@ export function isPreview(ctx: TileOptionsContext | undefined): boolean {
 	return !ctx || ctx.mode === "draft";
 }
 
+/**
+ * Whether the tile is in the Data Portal's preview (draft mode) only. Text pointing at where to act
+ * names the page's own sections there ("under Where"); outside any dashboard there is no such page.
+ */
+export function isDraft(ctx: TileOptionsContext | undefined): boolean {
+	return ctx?.mode === "draft";
+}
+
 /** The Data Portal preview's Show as (draft mode, when it offers one): else `undefined`. */
 export function draftShowAs(
 	ctx: TileOptionsContext | undefined
