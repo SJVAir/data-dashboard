@@ -1647,6 +1647,20 @@ parentheses; search for its title.
 
 ## Map plugins
 
+- **Upgrading to `@sjvair/map-sdk` 1.4.0 (spray notices).** _Deferred 2026-12-16 (the user; map-sdk
+  #51 released 1.4.0 while the dashboard stays on 1.3.0)._ (1) **Required with the upgrade:**
+  `MAP_MESSAGES: Record<MessageKey, Message>` (`src/lib/widgets/map/host/messages.ts`) must add the
+  37 new `mapsdk_spray_*` keys, plural forms included (map-sdk README "Changes → 1.4.0"; source
+  `src/lib/data/messages/en.json`; 37 checked 2026-12-17). Nothing breaks while the dashboard stays
+  on 1.3.0. (2) **Optional, the dashboard's own decision:** map-sdk's spray-notices preset
+  (`createSprayNoticesStore`, `sprayNoticesPlugin`, `sprayNoticesOptions`) could replace the
+  dashboard's own notices layer (`src/lib/widgets/map/data/notices.ts`, NoticesLayer/NoticeCard).
+  As map-sdk #51 describes it (not checked here), the preset shows only open or upcoming notices,
+  with no day picker, no filters, no per-notice links, paint-gun badges and a 6-hour refresh. (3)
+  Everything else in 1.4.0 is opt-in (`pointsPlugin` `countChip`, `FormatProvider.shortDateTime`
+  and `shortDate`, `symbols` legends' `unitsLine` and `note`). **Why deferred:** not part of the HPI
+  or drag work. **Revisit when** the dashboard upgrades to map-sdk 1.4.0.
+
 - **The regions meta doesn't say which types the server simplifies.** _Deferred 2026-11-15
   (step 5 spec 4, Task 12)._ `regions/geojson/?simplify=1` is accepted only for county,
   zipcode and tract (sjvair.com answers 400 for any other type), and no `regions/meta/` field
@@ -2706,19 +2720,19 @@ parentheses; search for its title.
   is 116–152 ms on the throttled profile, under the 200 ms mark, and 224 ms on the local stack's
   saved dashboard. Still open for the real Chromebook._
   _Flaked again in CI on 2026-11-24 (step 6 spec 2, run 45470864704, Chromium; passed on rerun)._
-  _Looked at 2026-12-16 (flake fixes on `feature/hpi`): the check measures correctly; the drag got
-  slower._ Calibration lands at 3.7–4.2x. Locally the p95 was 33.3 ms in 4 of 5 runs (one frame step
-  from the 34 ms limit), against 16.7 ms and no dropped frames at the 2026-10-28 baseline. Each drag
-  of about 75 frames has 4–5 frames of 33–50 ms: each time the dragged widget's target cell changes,
-  `pointer-drag.svelte.ts`'s move handler calls `retarget()` → `arrangement.moveTo`, then
-  `flushSync()`, then reads `frame.offsetLeft/offsetTop`, which forces a layout of the whole
-  dashboard inside the event (29–32 ms of the 34–50 ms at 4x). Idle frames, warm-up and the throttle
-  reset don't cause the failures. **Why deferred:** a performance fix to the app's drag code, not
-  HPI work, and it shouldn't hold up the HPI PR (the user, 2026-12-16). It failed the check outright
-  on 2026-12-16 at 17:11 (p95 50 ms; load average 6–8 on 32 cores). **Do next (the user,
-  2026-12-16):** a new session on a branch from `feature/hpi`, its PR stacked on the HPI PR, both
-  merged at the end. Find what made laying out the dashboard this costly since October, and stop
-  forcing it inside the pointer handler; the check should then pass with frames to spare.
+  _Looked at 2026-12-16 (flake fixes on `feature/hpi`): the check measured correctly; the drag had
+  got slower_ (p95 33.3 ms in 4 of 5 local runs, 4–5 frames of 33–50 ms per drag; it failed on
+  2026-12-16 at p95 50 ms). **Cause found and fixed 2026-12-17** (`fix/drag-performance`, spec
+  `docs/superpowers/specs/2026-12-17-drag-performance-design.md`): each frame's grid place was set
+  with inherited custom properties, so a retarget restyled every element inside the ~20 frames it
+  moved (530–610 elements), and frames had grown from 15 to 24 elements since October (Minimize and
+  Fullscreen); `Flip.play` also forced 20–30 style and layout passes per retarget. The properties
+  are now registered non-inheriting (`--frame-col`, `--frame-row`, `--frame-prow` in `src/app.css`)
+  and `play` reads every box in one pass. Locally, 12 runs: no dropped frame in 11, one 33 ms frame
+  in one; p95 16.7–16.8 ms, the October baseline. One forced style and layout per retarget stays in
+  the pointer handler (FLIP must read where frames landed before the frame paints; the user,
+  2026-12-17, kept it there). **Still open:** the loose threshold, the JavaScript-only calibration
+  and the real Chromebook check above.
 - **Pen long-press still opens the context menu.** _Deferred 2026-10-28 (step 2, spec 2a)._ Only
   touch is blocked. **Revisit if** pen users report it.
 - **Screen-reader check of keyboard arranging (NVDA/JAWS browse mode, VoiceOver).** _Deferred

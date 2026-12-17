@@ -432,3 +432,19 @@
 		transparent 1px 4px
 	);
 }
+
+/* A widget frame's grid place (WidgetFrame, and the drop target in DashboardGrid). Registered as
+   non-inheriting: a drag changes them on many frames at once, and an inherited custom property
+   would restyle every element inside each of those frames (the drag's dropped frames, 2026-12-17). */
+@property --frame-col {
+	syntax: "*";
+	inherits: false;
+}
+@property --frame-row {
+	syntax: "*";
+	inherits: false;
+}
+@property --frame-prow {
+	syntax: "*";
+	inherits: false;
+}

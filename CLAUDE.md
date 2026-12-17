@@ -170,6 +170,18 @@ Two traps found fixing them (2026-12-16): Vitest's `expect.poll`, `expect.elemen
 advance fake timers on every check, so don't poll inside a fake-timer window; and an endless animation (a
 skeleton's pulse) never finishes, so never wait on every animation in a subtree without skipping those.
 
+## Check before designing — standing rule
+
+**Before proposing any option, read the code it touches in every repo involved** (other repos
+read-only) and say what you checked. Before stating what exists, read it (the user, 2026-12-17, for
+every SJVAir project).
+
+## Don't design around breaking another SJVAir repo — standing rule
+
+The user owns every SJVAir repo and updates and releases them together (the user, 2026-12-17). A
+new message key, option or changed signature is fine: put things where they belong, list the change
+in the release notes, and tell the coordinator, so the other repo adopts it in its own session.
+
 ## Key Libraries
 
 Installed:

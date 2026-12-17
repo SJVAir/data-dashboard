@@ -455,10 +455,10 @@
 							<div
 								aria-hidden="true"
 								data-testid="drop-target"
-								class="border-ring pointer-events-none [grid-column:1/-1] [grid-row:var(--prow)] rounded-lg border-2 border-dashed md:[grid-column:var(--col)] md:[grid-row:var(--row)]"
-								style:--col="{target.rect.x + 1} / span {target.rect.w}"
-								style:--row="{target.rect.y + 1} / span {target.rect.h}"
-								style:--prow="{target.phoneRow + 1} / span {target.phoneSpan}"
+								class="border-ring pointer-events-none [grid-column:1/-1] [grid-row:var(--frame-prow)] rounded-lg border-2 border-dashed md:[grid-column:var(--frame-col)] md:[grid-row:var(--frame-row)]"
+								style:--frame-col="{target.rect.x + 1} / span {target.rect.w}"
+								style:--frame-row="{target.rect.y + 1} / span {target.rect.h}"
+								style:--frame-prow="{target.phoneRow + 1} / span {target.phoneSpan}"
 							></div>
 						{/if}
 					</div>
