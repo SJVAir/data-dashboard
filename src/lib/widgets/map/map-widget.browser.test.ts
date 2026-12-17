@@ -29,7 +29,7 @@ import type { FeatureListItem } from "@sjvair/map-sdk";
 import { encodeRef, type ScaleRef } from "@sjvair/map-sdk/data";
 import { useScaleFor } from "./data/use-scale";
 import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { page, userEvent, type Locator } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { getMetadata, getResolvers, placeRegion } from "$lib/data";
 import { loadDashboard } from "$lib/documents/load";
@@ -2372,7 +2372,9 @@ test("the Data Portal's preview toolbar edits the draft, as the dashboard's edit
 	await expect.element(airnow).not.toBeChecked();
 	expect(draft.options).not.toHaveProperty("monitorTypes");
 	await clusters.click();
-	await expect.poll(() => draft.options).toEqual({ hiddenTypes: ["airnow"], clustered: false });
+	await expect
+		.poll(() => draft.options)
+		.toEqual({ hiddenTypes: ["airnow"], clusters: { monitors: false } });
 	await expect
 		.poll(() => map.plugins.find((p) => p.id === "monitors")!.options)
 		.toMatchObject({ clustered: false });
@@ -2482,7 +2484,7 @@ test("an options-only change (the same places) never clears the focus area", asy
 	await screen
 		.getByRole("checkbox", { name: mapMessages("mapsdk_options_marker_clusters") })
 		.click();
-	await expect.poll(optionsOf).toEqual({ clustered: false });
+	await expect.poll(optionsOf).toEqual({ clusters: { monitors: false } });
 	// Another tab's (or a live link's) copy: the same places, in a new data object.
 	const session = app().current.session!;
 	const current = session.doc.body.widgets[0];
@@ -4013,6 +4015,13 @@ type NoticesPlugin = {
 const noticesOf = (map: FakeMap) =>
 	map.plugins.find((p) => p.id === "notices") as unknown as NoticesPlugin | undefined;
 
+/** The Layers group's Spray Notices row (Settings' Marker Clusters has one by that name too). */
+function noticesRow(screen: Pick<Locator, "getByRole">): Locator {
+	return screen
+		.getByRole("group", { name: mapMessages("mapsdk_options_layers") })
+		.getByRole("checkbox", { name: "Spray Notices" });
+}
+
 /** A Map of county 019 with the spray notices layer (with `filters`, if given). */
 function noticesMap(filters?: Record<string, unknown>): WidgetInstance {
 	return {
@@ -4252,10 +4261,106 @@ test("the notices row appears only when the tile has notices", async () => {
 	const screen = await showLive(noticesMap(), editing());
 	const map = await madeMap();
 	map.ready = true;
-	await expect.element(screen.getByRole("checkbox", { name: "Spray Notices" })).toBeChecked();
+	await expect.element(noticesRow(screen)).toBeChecked();
 	expect(fakeToolbars.last!.groups.find((g) => g.id === "layers")?.rows.map((r) => r.id)).toEqual([
 		"notices"
 	]);
+});
+
+/** Settings' Marker Clusters checkbox for `name`'s layer (one per layer, with the notices). */
+function clustersRow(screen: Pick<Locator, "getByRole">, name: string): Locator {
+	return screen
+		.getByRole("group", { name: mapMessages("mapsdk_options_settings") })
+		.getByRole("checkbox", { name, exact: true });
+}
+
+test("with the notices, Marker Clusters is a checkbox per layer, each driving its own layer", async () => {
+	vi.mocked(getMonitors).mockResolvedValue([reading("a")] as never);
+	vi.mocked(getActivePesticideNotices).mockResolvedValue(
+		noticeCollection([sprayNotice("n1", "s1")]) as never
+	);
+	const screen = await showLive(noticesMap(), editing());
+	const map = await madeMap();
+	map.ready = true;
+	await expect.poll(() => pluginIds(map)).toEqual(["focus", "notices", "monitors"]);
+	const settings = fakeToolbars.last!.groups.find((g) => g.id === "settings")!;
+	const clusters = settings.rows.find((r) => r.id === "clustered");
+	expect(clusters?.kind).toBe("group");
+	const monitorsBox = clustersRow(screen, mapMessages("mapsdk_options_clusters_monitors"));
+	const noticesBox = clustersRow(screen, "Spray Notices");
+	await expect.element(monitorsBox).toBeChecked();
+	await expect.element(noticesBox).toBeChecked();
+
+	await monitorsBox.click();
+	await expect.poll(optionsOf).toEqual({ clusters: { monitors: false } });
+	await expect
+		.poll(() => map.plugins.find((p) => p.id === "monitors")!.options)
+		.toMatchObject({ clustered: false });
+	expect(noticesOf(map)!.options.cluster).toBeDefined();
+
+	await noticesBox.click();
+	await expect.poll(optionsOf).toEqual({ clusters: { monitors: false, notices: false } });
+	await expect.poll(() => noticesOf(map)?.options.cluster).toBeUndefined();
+	expect(map.plugins.find((p) => p.id === "monitors")!.options).toMatchObject({
+		clustered: false
+	});
+});
+
+test("an old document's clustered: false unclusters both layers, and a change moves it to clusters", async () => {
+	vi.mocked(getMonitors).mockResolvedValue([reading("a")] as never);
+	vi.mocked(getActivePesticideNotices).mockResolvedValue(
+		noticeCollection([sprayNotice("n1", "s1")]) as never
+	);
+	const screen = await showLive({ ...noticesMap(), options: { clustered: false } }, editing());
+	const map = await madeMap();
+	map.ready = true;
+	await expect.poll(() => pluginIds(map)).toEqual(["focus", "notices", "monitors"]);
+	expect(map.plugins.find((p) => p.id === "monitors")!.options).toMatchObject({
+		clustered: false
+	});
+	expect(noticesOf(map)!.options.cluster).toBeUndefined();
+	const monitorsBox = clustersRow(screen, mapMessages("mapsdk_options_clusters_monitors"));
+	await expect.element(monitorsBox).not.toBeChecked();
+	await expect.element(clustersRow(screen, "Spray Notices")).not.toBeChecked();
+
+	await monitorsBox.click();
+	await expect.poll(optionsOf).toEqual({ clusters: { notices: false } });
+	await expect
+		.poll(() => map.plugins.find((p) => p.id === "monitors")!.options)
+		.toMatchObject({ clustered: true });
+	expect(noticesOf(map)!.options.cluster).toBeUndefined();
+});
+
+test("a viewer's per-layer Marker Clusters are held, and back at the owner's they're dropped", async () => {
+	vi.mocked(getMonitors).mockResolvedValue([reading("a")] as never);
+	vi.mocked(getActivePesticideNotices).mockResolvedValue(
+		noticeCollection([sprayNotice("n1", "s1")]) as never
+	);
+	// The owner's old shape: every layer unclustered.
+	const widget = { ...noticesMap(), options: { clustered: false } };
+	const changes = new ViewerChanges();
+	const screen = await showViewer(widget, changes);
+	const map = await madeMap();
+	map.ready = true;
+	await expect.poll(() => pluginIds(map)).toEqual(["focus", "notices", "monitors"]);
+	const noticesBox = clustersRow(screen, "Spray Notices");
+	await expect.element(noticesBox).not.toBeChecked();
+
+	// The notices' clusters on: held in the new shape, the monitors still unclustered.
+	await noticesBox.click();
+	await expect.poll(() => noticesOf(map)?.options.cluster).toBeDefined();
+	expect(map.plugins.find((p) => p.id === "monitors")!.options).toMatchObject({
+		clustered: false
+	});
+	expect(changes.get(widget.id)).toHaveProperty("clusters", { monitors: false });
+	expect(changes.get(widget.id)).toHaveProperty("clustered", undefined);
+	expect(optionsOf()).toEqual({ clustered: false });
+
+	// Back off: the same clustering as the owner's, so nothing is held.
+	await noticesBox.click();
+	await expect.poll(() => noticesOf(map)?.options.cluster).toBeUndefined();
+	expect(changes.get(widget.id)).toBeUndefined();
+	expect(optionsOf()).toEqual({ clustered: false });
 });
 
 test("the Layers row hides notices without unloading them", async () => {
@@ -4269,7 +4374,7 @@ test("the Layers row hides notices without unloading them", async () => {
 	await expect.poll(() => pluginIds(map)).toEqual(["focus", "notices", "monitors"]);
 	await expect.poll(() => noticesOf(map)?.options.source.features?.features).toHaveLength(1);
 	const asked = vi.mocked(getActivePesticideNotices).mock.calls.length;
-	const box = screen.getByRole("checkbox", { name: "Spray Notices" });
+	const box = noticesRow(screen);
 	await box.click();
 	await expect.poll(() => pluginIds(map)).toEqual(["focus", "monitors"]);
 	expect(optionsOf()).toEqual({ noticesShown: false });
@@ -4291,12 +4396,12 @@ test("a viewer hides the notices for themselves, writing nothing", async () => {
 	const map = await madeMap();
 	map.ready = true;
 	await expect.poll(() => pluginIds(map)).toEqual(["focus", "notices", "monitors"]);
-	await screen.getByRole("checkbox", { name: "Spray Notices" }).click();
+	await noticesRow(screen).click();
 	await expect.poll(() => pluginIds(map)).toEqual(["focus", "monitors"]);
 	// The row's key is held as the option it writes (noticesShown), nothing else.
 	expect(changes.get(widget.id)).toEqual({ noticesShown: false });
 	expect(optionsOf()).toBeUndefined();
-	await screen.getByRole("checkbox", { name: "Spray Notices" }).click();
+	await noticesRow(screen).click();
 	await expect.poll(() => pluginIds(map)).toEqual(["focus", "notices", "monitors"]);
 	expect(changes.get(widget.id)).toBeUndefined();
 });

@@ -11,6 +11,8 @@ import {
 	type TileOptionsContext
 } from "../../shared/tile-options.svelte";
 import {
+	CLUSTER_LAYERS,
+	clusteredOf,
 	HMS_FIRE,
 	HMS_SMOKE,
 	MAP_TOOLBAR_KEYS,
@@ -31,6 +33,7 @@ import {
 } from "./toolbar.svelte";
 import {
 	activeFilters,
+	CLUSTERED_KEY,
 	isExempt,
 	LOCATION_PREFIX,
 	NOTICES_KEY,
@@ -116,6 +119,9 @@ function optionKeys(changed: string[]): (keyof MapOptions)[] {
 			if (key === NOTICES_KEY) return ["noticesShown"];
 			if (key === USE_KEY) return ["useShown"];
 			if (key === HPI_KEY) return ["hpiShown"];
+			if (key === CLUSTERED_KEY || key.startsWith(`${CLUSTERED_KEY}:`)) {
+				return ["clusters", "clustered"];
+			}
 			if (key.startsWith(TYPE_PREFIX)) return ["hiddenTypes"];
 			if (key.startsWith(LOCATION_PREFIX)) return ["hiddenLocationGroups"];
 			return (MAP_TOOLBAR_KEYS as readonly string[]).includes(key) ? [key as keyof MapOptions] : [];
@@ -131,6 +137,15 @@ function sameOption(key: keyof MapOptions, a: unknown, b: unknown): boolean {
 		return x.length === y.length && x.every((v, i) => v === y[i]);
 	}
 	return a === b;
+}
+
+/**
+ * Whether two options cluster the layers drawn alike: the old `clustered` and `clusters` are one
+ * choice, so a viewer back at the owner's clustering (in either shape) holds neither.
+ */
+function sameClusters(a: MapOptions, b: MapOptions, notices: boolean): boolean {
+	const layers = notices ? CLUSTER_LAYERS : (["monitors"] as const);
+	return layers.every((layer) => clusteredOf(a, layer) === clusteredOf(b, layer));
 }
 
 /**
@@ -337,7 +352,11 @@ export class MapToolbarWiring {
 			return;
 		}
 		const saved = this.saved;
-		const back = keys.filter((key) => sameOption(key, options[key], saved[key]));
+		const back = keys.filter((key) =>
+			key === "clusters" || key === "clustered"
+				? sameClusters(options, saved, this.offer.notices)
+				: sameOption(key, options[key], saved[key])
+		);
 		const held = keys.filter((key) => !back.includes(key));
 		if (back.length) viewerReset(ctx, widget, back);
 		if (held.length) changeTileOptions(ctx, widget, options, held);

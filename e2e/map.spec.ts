@@ -323,7 +323,7 @@ async function openMenu(map: Locator, name: string): Promise<void> {
 
 /**
  * Switches AirNow off in the Monitors dropdown. It's the only type in its group, so the group's
- * own checkbox (Reference-grade) goes off with it, and folds its rows away.
+ * own checkbox (Reference-grade) goes off with it (its list stays open).
  */
 async function hideAirNow(map: Locator): Promise<void> {
 	await openMenu(map, "Monitors");
@@ -336,9 +336,9 @@ function referenceGrade(map: Locator): Locator {
 	return toolbarOf(map).getByRole("checkbox", { name: "Reference-grade", exact: true });
 }
 
-/** The Settings dropdown's Basemap select (its value is the variant id drawn). */
+/** The Settings dropdown's Map Style select (its value is the variant id drawn). */
 function basemapSelect(map: Locator): Locator {
-	return toolbarOf(map).getByRole("combobox", { name: "Basemap", exact: true });
+	return toolbarOf(map).getByRole("combobox", { name: "Map Style", exact: true });
 }
 
 /** Shows the Map fullscreen and waits until its GL map has grown into the bigger frame. */
@@ -1614,6 +1614,45 @@ test.describe("a Map's spray notices", () => {
 			expect(params.has("bbox")).toBe(false);
 			expect(params.has("region")).toBe(false);
 		}
+	});
+
+	test("an old document's Marker Clusters: off for both layers, then a checkbox per layer, kept after a reload", async ({
+		page
+	}) => {
+		// Saved before clusters were per layer: one `clustered` for every layer.
+		const doc = noticesDoc();
+		(doc.body.widgets[0] as Record<string, unknown>).options = { clustered: false };
+		await openSharedDoc(page, doc);
+		const map = mapOf(page, FRESNO_MAP);
+		await expect(inView(map)).toHaveText(FRESNO_VIEW);
+		const toolbar = toolbarOf(map);
+		const monitorsBox = toolbar.getByRole("checkbox", { name: "Monitors", exact: true });
+		// Settings' own (a closed menu's rows are hidden, so the Layers row isn't matched).
+		const noticesBox = toolbar.getByRole("checkbox", {
+			name: NOTICES_META.catalogLabel,
+			exact: true
+		});
+		const choices = toolbar.getByRole("button", { name: "Marker Clusters choices" });
+
+		// Both off, so the group's list starts closed: its chevron opens it.
+		await openMenu(map, "Settings");
+		await expect(toolbar.getByRole("checkbox", { name: "Marker Clusters" })).not.toBeChecked();
+		await expect(choices).toHaveAttribute("aria-expanded", "false");
+		await choices.click();
+		await expect(choices).toHaveAttribute("aria-expanded", "true");
+		await expect(monitorsBox).not.toBeChecked();
+		await expect(noticesBox).not.toBeChecked();
+
+		// The monitors' back on: the notices' stays off.
+		await monitorsBox.click();
+		await expect(monitorsBox).toBeChecked();
+		await expect(noticesBox).not.toBeChecked();
+		await expectSaved(page);
+		await page.reload();
+		await expect(widgetTitles(page)).toHaveText([FRESNO_MAP]);
+		await openMenu(map, "Settings");
+		await expect(monitorsBox).toBeChecked();
+		await expect(noticesBox).not.toBeChecked();
 	});
 
 	test("notices follow a step to a past day", async ({ page }) => {

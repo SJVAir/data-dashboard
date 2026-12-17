@@ -80,7 +80,18 @@ export const MapOptionsSchema = z.strictObject({
 	hpiOutline: z.literal(true).optional(),
 	/** Only `false` is stored (missing: the HPI is shown). */
 	hpiShown: z.literal(false).optional(),
+	/**
+	 * Marker clusters for every layer, from before they were per layer: read (a layer without its
+	 * own value in `clusters` follows it), never written again.
+	 */
 	clustered: z.boolean().optional(),
+	/** Marker clusters per layer: only `false` is stored (missing: `clustered`, else on). */
+	clusters: z
+		.strictObject({
+			monitors: z.literal(false).optional(),
+			notices: z.literal(false).optional()
+		})
+		.optional(),
 	fireAndSmoke: z.boolean().optional(),
 	/** Show inactive monitors. */
 	inactive: z.boolean().optional(),
@@ -106,6 +117,7 @@ export type MapOptions = z.infer<typeof MapOptionsSchema>;
 export const MAP_TOOLBAR_KEYS = [
 	"basemap",
 	"clustered",
+	"clusters",
 	"fireAndSmoke",
 	"fillShown",
 	"noticesShown",
@@ -119,6 +131,15 @@ export const MAP_TOOLBAR_KEYS = [
 	"hiddenTypes",
 	"hiddenLocationGroups"
 ] as const;
+
+/** The layers with marker clusters of their own (the monitors, the spray notices). */
+export type ClusterLayer = "monitors" | "notices";
+export const CLUSTER_LAYERS: readonly ClusterLayer[] = ["monitors", "notices"];
+
+/** Whether `layer`'s markers cluster: its own value, else the old `clustered`, else on. */
+export function clusteredOf(options: MapOptions, layer: ClusterLayer): boolean {
+	return options.clusters?.[layer] ?? options.clustered ?? true;
+}
 
 /** A Map's options; invalid or missing options read as none (nothing marked). */
 export function mapOptions(widget: Pick<WidgetInstance, "options">): MapOptions {
