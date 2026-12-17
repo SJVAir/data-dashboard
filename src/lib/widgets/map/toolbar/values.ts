@@ -2,7 +2,14 @@ import type { OptionValues } from "@sjvair/map-sdk";
 import { decodeRef, type MonitorFeatureProperties } from "@sjvair/map-sdk/data";
 import type { FeatureCollection, Geometry } from "geojson";
 import type { Layer } from "$lib/data/schema";
-import { HPI_SCORE, MAP_TOOLBAR_KEYS, type MapOptions } from "../options";
+import {
+	CLUSTER_LAYERS,
+	clusteredOf,
+	HPI_SCORE,
+	MAP_TOOLBAR_KEYS,
+	type ClusterLayer,
+	type MapOptions
+} from "../options";
 
 /** The toolbar value key of the spray notices row. */
 export const NOTICES_KEY = "notices";
@@ -18,6 +25,18 @@ export const USE_FIGURE_KEY = "useFigure";
 export const HPI_KEY = "hpi";
 export const HPI_FIELD_KEY = "hpiField";
 export const HPI_OUTLINE_KEY = "hpiOutline";
+
+/**
+ * The Marker Clusters value keys: the one checkbox (the monitors', while they're the only layer
+ * with clusters) and, with the spray notices too, a checkbox per layer (`clustered:<layer>`).
+ */
+export const CLUSTERED_KEY = "clustered";
+const CLUSTERED_PREFIX = `${CLUSTERED_KEY}:`;
+
+/** The value key of `layer`'s Marker Clusters checkbox. */
+export function clusteredKey(layer: ClusterLayer): string {
+	return `${CLUSTERED_PREFIX}${layer}`;
+}
 
 /** What the tile's data offers the toolbar. */
 export type MapOffer = {
@@ -47,7 +66,7 @@ export type MonitorFilters = {
 };
 
 const TYPE_PREFIX = "type:";
-const FLAT_KEYS = ["basemap", "clustered", "fireAndSmoke", "inactive", "inside"] as const;
+const FLAT_KEYS = ["basemap", "fireAndSmoke", "inactive", "inside"] as const;
 
 /** The toolbar's values: saved options over the defaults; the pollutant is the one drawn. */
 export function toValues(
@@ -62,6 +81,16 @@ export function toValues(
 	for (const key of FLAT_KEYS) {
 		const saved = options[key];
 		if (saved !== undefined) values[key] = saved;
+	}
+	// Per layer when the defaults have the layers' keys (settingsGroup's `clusters.types`); an old
+	// `clustered` shows on each layer without its own value.
+	if (clusteredKey("monitors") in defaults) {
+		for (const layer of CLUSTER_LAYERS) {
+			if (clusteredKey(layer) in defaults)
+				values[clusteredKey(layer)] = clusteredOf(options, layer);
+		}
+	} else {
+		values[CLUSTERED_KEY] = clusteredOf(options, "monitors");
 	}
 	values.regions = options.fillShown !== false;
 	values[NOTICES_KEY] = options.noticesShown !== false;
@@ -92,9 +121,24 @@ export function toOptions(
 	let typesChanged = false;
 	const hiddenGroups = new Set(current.hiddenLocationGroups);
 	let groupsChanged = false;
+	// The layers the toolbar shows a Marker Clusters checkbox for (the one checkbox: the
+	// monitors'). Only theirs are written, so an old `clustered` leaves nothing hidden behind.
+	const perLayer = CLUSTER_LAYERS.filter((layer) => clusteredKey(layer) in next);
+	const clusterLayers: readonly ClusterLayer[] = perLayer.length ? perLayer : ["monitors"];
+	const clusters = Object.fromEntries(
+		clusterLayers.map((layer) => [layer, clusteredOf(current, layer)])
+	) as Partial<Record<ClusterLayer, boolean>>;
+	let clustersChanged = false;
 	for (const key of changed) {
 		const value = next[key];
-		if (key.startsWith(LOCATION_PREFIX)) {
+		if (key === CLUSTERED_KEY || key.startsWith(CLUSTERED_PREFIX)) {
+			// The one checkbox is the monitors' (it shows only while they're the only such layer).
+			const layer = key === CLUSTERED_KEY ? "monitors" : key.slice(CLUSTERED_PREFIX.length);
+			if ((clusterLayers as readonly string[]).includes(layer)) {
+				clusters[layer as ClusterLayer] = value !== false;
+				clustersChanged = true;
+			}
+		} else if (key.startsWith(LOCATION_PREFIX)) {
 			const group = key.slice(LOCATION_PREFIX.length);
 			if (value === false) hiddenGroups.add(group);
 			else hiddenGroups.delete(group);
@@ -133,6 +177,13 @@ export function toOptions(
 	if (typesChanged) {
 		if (hidden.size === 0) delete out.hiddenTypes;
 		else out.hiddenTypes = [...hidden];
+	}
+	if (clustersChanged) {
+		// Each layer's value, so the old `clustered` can go: only the layers switched off.
+		delete out.clustered;
+		const off = clusterLayers.filter((layer) => !clusters[layer]);
+		if (off.length === 0) delete out.clusters;
+		else out.clusters = Object.fromEntries(off.map((layer) => [layer, false]));
 	}
 	if (groupsChanged) {
 		if (hiddenGroups.size === 0) delete out.hiddenLocationGroups;

@@ -174,10 +174,20 @@ export class MapToolbar {
 		layerRows.push(...locationRows);
 		if (useRow) layerRows.push(useRow);
 		if (hpiRow) layerRows.push(hpiRow);
+		// With the spray notices, Marker Clusters is a checkbox per layer (the notices named as their
+		// Layers row is); with the monitors alone, the one checkbox.
 		const forSettings = settingsGroup(this.#map, {
 			icon: settings,
 			cluster: CLUSTER,
-			clusters: { icon: clusters },
+			clusters: {
+				icon: clusters,
+				...(noticesRow && {
+					types: [
+						{ id: "monitors", icon: monitors },
+						{ id: "notices", label: noticesLabel!, icon: notices }
+					]
+				})
+			},
 			basemap: { icons: { basemap, theme } }
 		});
 

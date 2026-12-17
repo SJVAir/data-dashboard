@@ -30,7 +30,7 @@
 		drawn: boolean;
 		/** Whether the tile loads its data. */
 		loads: boolean;
-		/** Marker clusters, as the monitors'. */
+		/** Marker clusters (the notices' own choice). */
 		clustered: boolean;
 		/** Whether the tile shows now (not a day stop); read when a card is shown. */
 		onNow: boolean;
@@ -41,9 +41,9 @@
 	} = $props();
 
 	// The notices: above the fill, under the monitors; numbered markers, in the color of the
-	// server's one-level spray-notice scale. Clustered as the monitors are. The legend section is
-	// the scale's level, a units line for the number, and the note (none for the day, filters,
-	// the explainer).
+	// server's one-level spray-notice scale, clustered by their own Marker Clusters choice. The
+	// legend section is the scale's level, a units line for the number, and the note (none for
+	// the day, filters, the explainer).
 	$effect(() => {
 		const current = map;
 		const layerLabel = label;

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { OptionValues } from "@sjvair/map-sdk";
 import type { MonitorFeatureProperties } from "@sjvair/map-sdk/data";
 import type { FeatureCollection, Point } from "geojson";
+import { clusteredOf, MapOptionsSchema } from "../options";
 import {
 	activeFilters,
 	filterMonitors,
@@ -80,7 +81,7 @@ describe("toOptions", () => {
 			["clustered"],
 			defaults
 		);
-		expect(out).toEqual({ marks: ["a"], clustered: false });
+		expect(out).toEqual({ marks: ["a"], clusters: { monitors: false } });
 	});
 });
 
@@ -426,5 +427,106 @@ describe("HPI", () => {
 			{ id: "hpi-score", label: "HPI score" },
 			{ id: "hpi-pm25", label: "Fine particles", group: "Environment", unit: "µg/m³" }
 		]);
+	});
+});
+
+describe("marker clusters per layer", () => {
+	const perLayer: OptionValues = {
+		basemap: "streets",
+		"clustered:monitors": true,
+		"clustered:notices": true
+	};
+	const withNotices: MapOffer = { ...offer, notices: true };
+
+	it("clusteredOf reads the layer's own value, else the old one, else on", () => {
+		expect(clusteredOf({}, "monitors")).toBe(true);
+		expect(clusteredOf({ clustered: false }, "notices")).toBe(false);
+		expect(clusteredOf({ clustered: false, clusters: { notices: false } }, "monitors")).toBe(false);
+		expect(clusteredOf({ clusters: { notices: false } }, "monitors")).toBe(true);
+		expect(clusteredOf({ clusters: { notices: false } }, "notices")).toBe(false);
+	});
+
+	it("the schema takes clusters with only false, and still takes the old clustered", () => {
+		expect(MapOptionsSchema.safeParse({ clusters: { monitors: false } }).success).toBe(true);
+		expect(MapOptionsSchema.safeParse({ clusters: { monitors: true } }).success).toBe(false);
+		expect(MapOptionsSchema.safeParse({ clusters: { other: false } }).success).toBe(false);
+		expect(MapOptionsSchema.safeParse({ clustered: false }).success).toBe(true);
+	});
+
+	it("an old document's clustered: false shows both layers' checkboxes off", () => {
+		const v = toValues({ clustered: false }, withNotices, perLayer, "pm25");
+		expect(v["clustered:monitors"]).toBe(false);
+		expect(v["clustered:notices"]).toBe(false);
+		expect(v).not.toHaveProperty("clustered");
+	});
+
+	it("a layer's own value shows over the old one", () => {
+		const v = toValues(
+			{ clustered: false, clusters: { notices: false } },
+			withNotices,
+			perLayer,
+			"pm25"
+		);
+		expect(v["clustered:notices"]).toBe(false);
+		expect(v["clustered:monitors"]).toBe(false);
+		const fresh = toValues({ clusters: { notices: false } }, withNotices, perLayer, "pm25");
+		expect(fresh["clustered:monitors"]).toBe(true);
+	});
+
+	it("with one layer, the single checkbox shows the monitors' value", () => {
+		expect(toValues({ clusters: { monitors: false } }, offer, defaults, "pm25").clustered).toBe(
+			false
+		);
+		expect(toValues({ clustered: false }, offer, defaults, "pm25").clustered).toBe(false);
+		expect(toValues({}, offer, defaults, "pm25").clustered).toBe(true);
+	});
+
+	it("ticking Monitors on an old document moves it to clusters", () => {
+		const out = toOptions(
+			{ clustered: false },
+			{ ...perLayer, "clustered:monitors": true, "clustered:notices": false },
+			["clustered:monitors"],
+			perLayer
+		);
+		expect(out).toEqual({ clusters: { notices: false } });
+	});
+
+	it("switching a layer off writes only that layer; back on removes clusters", () => {
+		const off = toOptions(
+			{},
+			{ ...perLayer, "clustered:notices": false },
+			["clustered:notices"],
+			perLayer
+		);
+		expect(off).toEqual({ clusters: { notices: false } });
+		const on = toOptions(off, { ...perLayer }, ["clustered:notices"], perLayer);
+		expect(on).toEqual({});
+	});
+
+	it("the single checkbox writes the monitors' value", () => {
+		expect(toOptions({}, { ...defaults, clustered: false }, ["clustered"], defaults)).toEqual({
+			clusters: { monitors: false }
+		});
+		expect(
+			toOptions(
+				{ clusters: { monitors: false } },
+				{ ...defaults, clustered: true },
+				["clustered"],
+				defaults
+			)
+		).toEqual({});
+		// An old clustered: false leaves nothing for the notices, which have no checkbox here.
+		expect(
+			toOptions({ clustered: false }, { ...defaults, clustered: true }, ["clustered"], defaults)
+		).toEqual({});
+		expect(
+			toOptions({ clustered: false }, { ...defaults, clustered: false }, ["clustered"], defaults)
+		).toEqual({ clusters: { monitors: false } });
+	});
+
+	it("Reset removes clusters and the old clustered", () => {
+		expect(
+			withoutToolbar({ clustered: false, clusters: { monitors: false }, at: "2026-11-14" })
+		).toEqual({ at: "2026-11-14" });
 	});
 });

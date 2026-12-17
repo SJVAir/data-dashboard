@@ -88,6 +88,7 @@
 	import { periodLegendUnits, thinDetail } from "./thin-detail";
 	import { canMark, marksChange, sameIds } from "./marks";
 	import {
+		clusteredOf,
 		HPI,
 		hpiFieldOf,
 		MAP_MARKS_MAX,
@@ -770,8 +771,9 @@
 	);
 	/** Smoke and fire failed to load, while they're shown. */
 	const hmsFailed = $derived(data.hmsFailed && smokeAndFire);
-	/** Marker clusters: the saved choice, else the preset's default. */
-	const clustered = $derived(shown.clustered ?? wiring.state?.presetDefaults.clustered !== false);
+	/** Marker clusters, per layer: the monitors' and the spray notices'. */
+	const clustered = $derived(clusteredOf(shown, "monitors"));
+	const noticesClustered = $derived(clusteredOf(shown, "notices"));
 	const smokeLabel = $derived(datasetLabel(HMS_SMOKE));
 	const fireLabel = $derived(datasetLabel(HMS_FIRE));
 
@@ -1405,7 +1407,7 @@
 		label={noticesLabel}
 		drawn={noticesDrawn}
 		{loads}
-		{clustered}
+		clustered={noticesClustered}
 		onNow={(days.at ?? "now") === "now"}
 		byRef={noticesByRef}
 		note={noticesNote}
