@@ -1272,19 +1272,21 @@ parentheses; search for its title.
   tract joins, or asks for HPI by city, county or district (needs PHASoCal's roll-up files on the
   server, not averages of tract ranks).
 - **An outline of the least healthy 25% of the Where's own tracts, beside HPI's statewide one.**
-  _Deferred 2026-12-16 (the user: a new session, after the HPI branch merges)._ The Map's "Outline
-  the least healthy 25% of California tracts" (`hpiOutline: true`) draws HPI's `least_healthy` flag,
-  the worst quarter of every California tract: about half the Valley's (480 of 952 scored tracts on
-  the local stack, 112 of 225 in Fresno County), so at a county it outlines most of the map. The
-  user wants a second choice that outlines the worst quarter of the tracts in the Where. My
-  proposal, not yet approved: the Map only (Ranked tracts already sorts); the checkbox becomes one
-  setting with three choices (no outline; the California one; "of these tracts"), one at a time,
-  existing Maps keeping the California outline; "least healthy" by the overall HPI score's
-  percentile among the Where's scored tracts; the new choice's label and legend line from HPI meta
-  (a sjvair.com text and an SDK release, as `field_percentile`). Open: those four points, ties at
-  the 25% cut, a Where with very few tracts, and the saved option's shape. **Why deferred:** it
-  crosses sjvair.com, sdk-js and the dashboard and has open design questions; the HPI branch was
-  ready to merge. **Revisit:** the next session's work, once `feature/hpi` is merged.
+  _Deferred 2026-12-16 (the user: "put that idea somewhere where we won't lose it? I might want to
+  add it later")._ The Map's "Outline the least healthy 25% of California tracts"
+  (`hpiOutline: true`) draws HPI's `least_healthy` flag, the worst quarter of every California
+  tract: about half the Valley's (480 of 952 scored tracts on the local stack, 112 of 225 in Fresno
+  County), so at a county it outlines most of the map. The user wants a second choice that outlines
+  the worst quarter of the tracts in the Where. My proposal, not yet approved: the Map only (Ranked
+  tracts already sorts); the checkbox becomes one setting with three choices (no outline; the
+  California one; "of these tracts"), one at a time, existing Maps keeping the California outline;
+  "least healthy" by the overall HPI score's percentile among the Where's scored tracts; the new
+  choice's label and legend line from HPI meta (a sjvair.com text and an SDK release, as
+  `field_percentile`). Open: those four points, ties at the 25% cut, a Where with very few tracts,
+  and the saved option's shape. **Why deferred:** it crosses sjvair.com, sdk-js and the dashboard
+  and has open design questions; the HPI branch was ready to merge, and the user may not need it.
+  **Revisit when** the user asks for it. A starting prompt exists:
+  `coordinator/prompts/data-dashboard-hpi-where-outline.txt`.
 
 - **The Data Portal preview not updating after Clear → Fresno County (not reproduced).**
   _Set aside 2026-11-25 by the user (`where-empty`)._ The user saw the preview not update after
