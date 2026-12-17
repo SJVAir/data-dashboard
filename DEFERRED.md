@@ -2714,9 +2714,11 @@ parentheses; search for its title.
   `flushSync()`, then reads `frame.offsetLeft/offsetTop`, which forces a layout of the whole
   dashboard inside the event (29–32 ms of the 34–50 ms at 4x). Idle frames, warm-up and the throttle
   reset don't cause the failures. **Why deferred:** a performance fix to the app's drag code, not HPI
-  work, and it shouldn't hold up the HPI PR (the user, 2026-12-16). **Do next, on its own branch
-  after the HPI PR merges:** find what made laying out the dashboard this costly since October, and
-  stop forcing it inside the pointer handler; the check should then pass with frames to spare.
+  work, and it shouldn't hold up the HPI PR (the user, 2026-12-16). It failed the check outright on
+  2026-12-16 at 17:11 (p95 50 ms; load average 6–8 on 32 cores). **Do next (the user, 2026-12-16):**
+  a new session on a branch from `feature/hpi`, its PR stacked on the HPI PR, both merged at the
+  end. Find what made laying out the dashboard this costly since October, and stop forcing it inside
+  the pointer handler; the check should then pass with frames to spare.
 - **Pen long-press still opens the context menu.** _Deferred 2026-10-28 (step 2, spec 2a)._ Only
   touch is blocked. **Revisit if** pen users report it.
 - **Screen-reader check of keyboard arranging (NVDA/JAWS browse mode, VoiceOver).** _Deferred
