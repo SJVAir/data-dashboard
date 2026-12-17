@@ -33,7 +33,7 @@ test.use({ reducedMotion: "reduce" });
 
 const SECTION = /^Healthy Places Index/;
 const SWITCH = "Show Healthy Places Index";
-const OUTLINE = "Outline the least healthy 25%";
+const OUTLINE = "Outline the least healthy 25% of California tracts";
 const PM25 = "Fine particles (PM2.5)";
 const MAP = "PM2.5 map · Fresno County";
 /** The outline's one level (meta's `outline` scale). */
@@ -654,7 +654,9 @@ test("the Ranked tracts switch narrows to the least healthy and is saved", async
 	const ranked = rankedOf(page);
 	const table = ranked.getByRole("table", { name: "Census tracts in Fresno" });
 	await expect(table.locator("tr[data-ranked-tract]")).toHaveCount(6);
-	const only = ranked.getByRole("switch", { name: "Least healthy 25% only" });
+	const only = ranked.getByRole("switch", {
+		name: "Only the least healthy 25% of California tracts"
+	});
 	await expect(only).not.toBeChecked();
 
 	await only.check();
@@ -668,7 +670,7 @@ test("the Ranked tracts switch narrows to the least healthy and is saved", async
 	await page.reload();
 	await expect(widgetTitles(page)).toHaveText(["Fresno"]);
 	await expect(
-		rankedOf(page).getByRole("switch", { name: "Least healthy 25% only" })
+		rankedOf(page).getByRole("switch", { name: "Only the least healthy 25% of California tracts" })
 	).toBeChecked();
 	await expect(rankedOf(page).locator("tr[data-ranked-tract]")).toHaveCount(2);
 });

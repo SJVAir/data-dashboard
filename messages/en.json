@@ -1545,7 +1545,7 @@
 	"map_hpi_data_years": "Data years: {years}",
 	"map_hpi_none": "None",
 	"map_hpi_open_profile": "Open as Neighborhood profile",
-	"map_hpi_outline": "Outline the least healthy 25%",
+	"map_hpi_outline": "Outline the least healthy 25% of California tracts",
 	"map_hpi_value": "{value} {units}",
 	"map_use_filter_gone": "Pesticide use can't be shown: a filter it uses is no longer available.",
 	"map_use_sections_failed": "Pesticide use by section couldn't be loaded.",
@@ -1691,7 +1691,7 @@
 			}
 		}
 	],
-	"hpi_ranked_least_healthy_only": "Least healthy 25% only",
+	"hpi_ranked_least_healthy_only": "Only the least healthy 25% of California tracts",
 	"hpi_ranked_least_healthy": "In California's least healthy 25%",
 	"hpi_ranked_caption": "Census tracts in {areas}",
 	"hpi_ranked_caption_valley": "Every San Joaquin Valley census tract",

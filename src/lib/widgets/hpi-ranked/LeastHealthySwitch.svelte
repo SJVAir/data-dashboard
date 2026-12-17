@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { m } from "$lib/paraglide/messages.js";
 
-	// "Least healthy 25% only": a real switch (a checkbox with the switch role), the widget's one
+	// "Only the least healthy 25% of California tracts": a real switch (a checkbox with the switch role), the widget's one
 	// toolbar control. Where its change goes (saved, held for the visit, the draft) is the caller's.
 	let {
 		checked,

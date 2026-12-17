@@ -295,7 +295,9 @@ test("a least-healthy tract has the flag, hidden, with words in its name", async
 
 test("the switch turns on and refetches with leastHealthyOnly", async () => {
 	const { screen, session } = await show(ranked(COUNTY));
-	const toggle = screen.getByRole("switch", { name: m.hpi_ranked_least_healthy_only() });
+	const toggle = screen.getByRole("switch", {
+		name: "Only the least healthy 25% of California tracts"
+	});
 	await expect.element(toggle).not.toBeChecked();
 	await toggle.click();
 	const saved = () => session.doc.body.widgets[0];

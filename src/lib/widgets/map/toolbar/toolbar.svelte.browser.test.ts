@@ -419,7 +419,8 @@ describe("MapToolbar", () => {
 				{ value: "hpi-score", label: "HPI score" },
 				{ value: "hpi-pm25", label: "Fine particles", group: "Environment", unit: "µg/m³" }
 			]);
-			expect(outline.label).toBe(m.map_hpi_outline());
+			// HPI's flag compares each tract with all of California, which the label says.
+			expect(outline.label).toBe("Outline the least healthy 25% of California tracts");
 			expect(defaults).toMatchObject({ hpi: true, hpiOutline: false, hpiField: "hpi-score" });
 			expect(values).toMatchObject({ hpi: true, hpiOutline: false, hpiField: "hpi-score" });
 		});

@@ -3144,7 +3144,8 @@ editing. Viewing is described in "Security baseline for untrusted content".
   the data reloads (the switch, the areas, Retry), back to the default when the columns change.
   The edge and missing-areas notes, then the credit (`widgets/shared/HpiCredit.svelte`, shared with
   the profile).
-- **The switch** ("Least healthy 25% only", `LeastHealthySwitch.svelte`, a native checkbox with
+- **The switch** ("Only the least healthy 25% of California tracts", reworded 2026-12-16 so it
+  says the flag compares with all of California; `LeastHealthySwitch.svelte`, a native checkbox with
   `role="switch"`) is the server's `least_healthy_25pct=true` filter. It goes through
   `TileOptionsContext` like the Map's toolbar: saved in edit mode, held for the visit in view mode
   (read-only and share views), and into the draft's options in the Data Portal's preview (draft
