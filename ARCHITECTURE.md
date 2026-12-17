@@ -318,17 +318,20 @@ now inside the dataset sections.
   (`role="status"`) stays outside the collapsible part so a note that appears while it is
   closed is still announced.
 - **"More options" is gone (2026-11-24, the user; it held the threshold line since step 5 spec
-  7a).** A type's own settings open from a **button beside Show as** (2026-11-25, the user: an
-  always-open section there took a row and pushed the preview down), named by one whole message
+  7a).** A type's own settings open from a **button on its own row under Show as** (2026-12-16,
+  the user; it was beside Show as from 2026-11-25, so an always-open section there wouldn't push the
+  preview down, but sharing the row took width from Show as only for types with options, so Show as
+  rewrapped and the button moved whenever the type changed). The row is kept, empty, for a type
+  without options, so neither Show as nor the preview moves. The button is named by one whole message
   per type held on its registry entry (`optionsLabel`): the **level line** for the Chart and both
   calendars ("Chart options", "Calendar options"), the **alert levels** for Current conditions
   and "Can we go outside?" ("Alert levels"), and **"Map options"** (below). The button opens a
   non-modal panel (bits-ui Popover, `role="dialog"`, named by the label) floating over the
-  preview, aligned to the button's end, kept 8 px off the screen edges (on a phone, the screen's
+  preview, aligned to the button's start, kept 8 px off the screen edges (on a phone, the screen's
   width less those margins) and scrolling inside when taller. It follows the button in the page
   (not portalled) and doesn't trap focus: Esc closes it and returns focus to the button; a click
   elsewhere, or Tab past its last control, closes it and focus stays where the person put it. It
-  sits at the bottom of the Show as row, so the panel never covers a wrapped Show as; a type
+  sits under Show as, so the panel never covers Show as; a type
   change closes it, and so does losing its last control (focus then goes to the chosen type);
   changes apply live. The button shows only when the panel has a control to show right now
   (the level line needs its pollutant's scale; alert levels need a ticked pollutant with levels;

@@ -1477,12 +1477,11 @@
 			data-testid="get-data-preview-column"
 			{@attach scrollFocusable}
 		>
-			<!-- Show as and the type's own options (a button opening a panel over the preview). The
-			     button sits at the row's bottom, so its panel opens below all of Show as. -->
-			<div class="flex flex-wrap items-end gap-2">
-				<div class="min-w-0 flex-1">
-					<ShowAs types={showAs} value={plain.type} onchange={setType} />
-				</div>
+			<!-- Show as, then the type's own options on a row of their own (a button opening a panel
+			     over the preview). The row is kept, empty, for a type without options, so Show as
+			     keeps its width and the preview doesn't move when the type changes. -->
+			<ShowAs types={showAs} value={plain.type} onchange={setType} />
+			<div class="flex min-h-8 items-center" data-testid="get-data-type-options-row">
 				{#if showTypeOptions && type?.optionsLabel}
 					<TypeOptionsButton label={type.optionsLabel()} bind:open={optionsOpen}>
 						{#if plain.type === HPI_RANKED_TYPE}

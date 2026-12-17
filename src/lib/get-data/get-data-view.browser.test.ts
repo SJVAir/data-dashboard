@@ -3169,6 +3169,30 @@ describe("now widgets", () => {
 	});
 });
 
+// The type's options sit on their own row under Show as, kept for every type: Show as keeps its
+// width (its choices never rewrap) and the preview doesn't move when a type has no options.
+test("the options button sits under Show as, and switching types moves neither Show as nor the preview", async () => {
+	for (const width of [1024, 1280, 1600]) {
+		await page.viewport(width, 800);
+		const { host } = await show(monitorsDraft(["m1"]));
+		const showAs = page.getByRole("group", { name: m.get_data_show_as(), exact: true });
+		const preview = page.getByRole("region", { name: m.get_data_preview() });
+		const button = page.getByRole("button", { name: "Chart options" });
+		await expect.element(button).toBeVisible();
+		const withOptions = showAs.element().getBoundingClientRect();
+		expect(button.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(
+			withOptions.bottom - 0.5
+		);
+		const previewTop = preview.element().getBoundingClientRect().top;
+		await page.getByRole("radio", { name: "Data table" }).click();
+		await expect.element(button).not.toBeInTheDocument();
+		const without = showAs.element().getBoundingClientRect();
+		expect([without.width, without.height]).toEqual([withOptions.width, withOptions.height]);
+		expect(preview.element().getBoundingClientRect().top).toBe(previewTop);
+		host.remove();
+	}
+});
+
 test("a Chart's Threshold line defaults to Off and saves the chosen level", async () => {
 	const { host, current } = await show(monitorsDraft(["m1"]));
 	const select = page.getByRole("combobox", { name: m.get_data_line_at_level() });
