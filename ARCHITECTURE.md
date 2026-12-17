@@ -2989,7 +2989,11 @@ Decided 2026-09-23 (IDEA.md Open Question #4).
   `grid-column`/`grid-row`; drag by the title bar, **resize via edge/corner hover
   handles** (resize cursors), all via pointer events. Chosen over `gridstack.js`,
   which owns DOM positioning and fights Svelte's rendering; the core algorithm is
-  small enough to own.
+  small enough to own. A frame's place is set with **registered, non-inheriting custom
+  properties** (`--frame-col`, `--frame-row`, `--frame-prow`, `@property` in `src/app.css`;
+  2026-12-17): a drag changes them on many frames at once, and inherited ones restyled every
+  element inside each frame, which dropped frames. The FLIP that slides pushed widgets reads
+  every box in one pass (`Flip.play`), not one restyle and layout per widget.
 - **Fullscreen** overlays the dashboard area (not the browser window), animated from
   the widget's grid rect (FLIP-style); the underlying grid layout is untouched.
 - **Minimize** moves the widget to the bottom taskbar (horizontally scrolling when
