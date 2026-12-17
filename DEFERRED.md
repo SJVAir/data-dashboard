@@ -447,6 +447,19 @@ parentheses; search for its title.
 
 ## Documents & saving
 
+- **A new option in a strict schema reads as "invalid" in an older build, not "newer".** _Deferred
+  2026-12-17 (the user; raised by the map-sdk 1.5.1 session, checked by the coordinator)._ #85 added
+  `clusters` to `MapOptionsSchema` (strict) without raising `schemaVersion` (still 1). A tab on a
+  build before 1.2.0 that opens a dashboard saved with `clusters` fails `DashboardSchema` and opens
+  it read-only as "invalid" (`src/lib/documents/load.ts`), never overwriting it, but without the
+  "saved by a newer version, reload to edit" message that a `schemaVersion` bump would give. Not
+  checked: a document that arrives by sync in a tab that's already open, where that tile's options
+  may read as none until a reload (`MapOptionsSchema.safeParse` in `options.ts`). **Why deferred:**
+  low risk: the version check offers a reload on focus and hourly, and `/workspace/` is limited to
+  beta testers. **Revisit before** the next change to a strict options or document schema: decide
+  whether adding an option raises `schemaVersion`, or whether an older build should read unknown
+  keys as "newer" rather than "invalid", and check the open-tab sync case.
+
 - **Copying a shared dashboard with a point needs the network.** _Deferred 2026-11-04 (step 4
   spec 2, Task 13 review)._ A copy made from a share (link, file, or live link) always swaps a
   point for its region, and that lookup needs the server; offline the copy fails with the
