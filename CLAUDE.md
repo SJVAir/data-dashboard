@@ -311,6 +311,30 @@ Decided 2026-09-28.
   recreate or rebuild any shared container or image (sjvair db, redis, sjvaircom_*); if the stack
   is down, stop and report." Ask reviewers whether each new test would fail on wrong behaviour.
 
+## Working notes (drag performance, 2026-12-17)
+
+The cause, numbers and fix are in `docs/superpowers/specs/2026-12-17-drag-performance-design.md`,
+`ARCHITECTURE.md` ("Dashboard layout mechanics") and `DEFERRED.md`'s drag entry. Lessons beside them:
+
+- **A custom property set inline on an element that changes often inherits**, so each change
+  restyles the element's whole subtree (a widget frame's grid place restyled ~20 frames, 530–610
+  elements, per retarget). When nothing inside reads it, register it with
+  `@property { syntax: "*"; inherits: false; }`, and give it a specific name (`--frame-*`), since
+  registration applies page-wide.
+- **FLIP: read every box before cancelling or starting any animation.** Cancel, read, animate per
+  item forces one restyle and layout per item.
+- **Measuring drag frames:** on a quiet machine the check's p95 can't tell good from bad (the old
+  code got 16.8 ms in 3 single runs). Use a frame-logging copy of the check (frames over 20 ms, the
+  top frames) with `--repeat-each=6`. For the cause, record a Chromium trace with
+  `browser.startTracing`, categories `devtools.timeline` plus
+  `disabled-by-default-devtools.timeline.invalidationTracking`, and read `UpdateLayoutTree`'s
+  `elementCount` and `StyleRecalcInvalidationTracking`'s reasons. Run the same probe on an old
+  commit in a scratch worktree to compare.
+- **A stacked PR moved onto `main` after its base merges gets no CI:** a base change is an
+  "edited" event, and CI runs on opened, synchronize and reopened. Merge `main` into the branch and
+  push to start `e2e-full`; don't start CI by hand.
+- **Worktrees have no `.env`.** For a dev server, link it: `ln -s ../../.env .env` (git-ignored).
+
 ## Code Style
 
 - **Tabs** for indentation (not spaces)
