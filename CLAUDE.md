@@ -78,7 +78,7 @@ reuse existing code only if it's exactly what the new design needs.
 
 ### Related SJVAir projects
 
-- `@sjvair/map-sdk` (sibling repo `../map-sdk`) — the map library, at 1.3.0: the per-map core,
+- `@sjvair/map-sdk` (sibling repo `../map-sdk`) — the map library, at 1.5.1: the per-map core,
   plugins, `MapView` and data stores. **Dashboard map widgets use its `MapView`, not monitor-map.**
   See `ARCHITECTURE.md` → "Map SDK".
 - `@sjvair/monitor-map` (sibling repo `../monitor-map`) — SJVAir's interactive map _experience_
@@ -208,7 +208,7 @@ Installed:
 | `lexical`, `@lexical/*`            | Notes editor (0.53.0, pinned exactly; lazy)                        |
 | `marked`                           | Notes Markdown lexer, raw HTML off (18.2.0; lazy)                  |
 | `uplot`                            | **All** charts, time-series-first (1.6.32, pinned exactly)         |
-| `@sjvair/map-sdk`                  | Map widget: core, plugins, `MapView` (1.3.0, pinned exactly; lazy) |
+| `@sjvair/map-sdk`                  | Map widget: core, plugins, `MapView` (1.5.1, pinned exactly; lazy) |
 
 Planned (decided, not yet installed — see `ARCHITECTURE.md` → "Tech stack"):
 
@@ -259,6 +259,8 @@ Decided 2026-09-28.
   behaviour to make a feature usable between specs: a step branch merges into `main` once, at the
   end. Between specs, keep the test suite green, every other widget working, and saved documents
   opening without errors.
+- **No PR just for a version bump** (the user, 2026-12-15): the bump goes in the branch that carries
+  the work. A `release/x.y.z` branch is only for a release that gathers several feature branches.
 - **`main` is not branch-protected** for now (see `DEFERRED.md`).
 - **The `planning` branch was merged into `main` on 2026-10-19** (PR #5), with the user's
   approval, once planning was finished.
@@ -334,6 +336,26 @@ The cause, numbers and fix are in `docs/superpowers/specs/2026-12-17-drag-perfor
   "edited" event, and CI runs on opened, synchronize and reopened. Merge `main` into the branch and
   push to start `e2e-full`; don't start CI by hand.
 - **Worktrees have no `.env`.** For a dev server, link it: `ln -s ../../.env .env` (git-ignored).
+
+## Working notes (map-sdk 1.5.1, 2026-12-17)
+
+- **A map-sdk upgrade's message keys:** `messages.test.ts` checks `MAP_MESSAGES` against map-sdk's
+  catalog, so it fails until every new key is in `messages/en.json` and the table. Count them from
+  map-sdk's tags (`git diff vA vB -- src/lib/data/messages/en.json`); the installed catalog is at
+  `node_modules/@sjvair/map-sdk/dist/data/messages/en.json`.
+- **map-sdk's `group` rows (1.5):** a group's list starts open if a child is on when its menu first
+  opens, then stays as the person leaves it; unticking leaves it open. The chevron is a separate
+  button named "{label} choices". A closed menu's rows are drawn but hidden, so Playwright role
+  queries see only the open menu's rows (two rows with one label in two menus don't clash there);
+  in Vitest browser tests with `FakeOptionsToolbar` every row is visible, so scope to the group.
+- **Await `expect.element(locator)` before `locator.element()`** in a browser spec: `.element()`
+  is synchronous and throws while a menu is still opening, which looks like a correct first failure.
+- **Marker Clusters per layer:** read a layer's clustering with `clusteredOf(options, layer)`
+  (`src/lib/widgets/map/options.ts`), never `options.clustered`: old documents keep `clustered`,
+  new ones `clusters`. A viewer's change is compared by what each drawn layer does
+  (`sameClusters` in `toolbar/wiring.svelte.ts`), since the two shapes mean the same.
+- **Narrow Map tiles fold the toolbar into one "Open map options" panel** of sections, so a
+  screenshot or E2E step that opens menus by their buttons must open the panel first.
 
 ## Code Style
 

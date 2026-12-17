@@ -2594,8 +2594,10 @@ for the data that tile holds.
   (the dashboard loads none). A Map can have no pollutant ("None" in the Data Portal): it then
   draws its other layers, and a region fill draws as outlines, uncoloured, with no legend section
   (R19).
-- **Settings** keeps monitor-map's set: marker clusters, basemap, basemap theme (the variant), and
-  Reset to defaults.
+- **Settings** keeps monitor-map's set: marker clusters, basemap (map-sdk 1.5's "Map Style"),
+  basemap theme (the variant), and Reset to defaults. With the spray notices, Marker Clusters is a
+  checkbox per layer (map-sdk 1.5's `settingsGroup` `clusters.types`: Monitors, and the notices
+  named as their Layers row is); with the monitors alone it is the one checkbox (2026-12-17).
 - **Values are saved with the tile**, in its options.
 - **The Data Portal's preview toolbar edits the draft** (the user, 2026-12-16, replacing the
   read-only preview toolbar of 2026-11-13). Every row in the preview's toolbar edits the widget
@@ -2619,7 +2621,10 @@ for the data that tile holds.
   back to a default and never throws. Every MapTiler basemap is offered at its newest version; it
   opens on Streets v4 without POI layers.
 - **The saved shape** (`MapOptionsSchema`, `src/lib/widgets/map/options.ts`), next to
-  `marks` (spec 7a removed `showing`: a Map holds one pollutant or none, the layer's entry type): `basemap`, `clustered`, `fireAndSmoke`, `inactive`, `inside`, and `hiddenTypes` (the
+  `marks` (spec 7a removed `showing`: a Map holds one pollutant or none, the layer's entry type): `basemap`, `clusters` (`{ monitors?: false, notices?: false }`, only the layers switched off;
+  the old `clustered`, for every layer, is still read where a layer has no value of its own, and is
+  replaced on the next clusters change, 2026-12-17), `fireAndSmoke`, `inactive`, `inside`, and
+  `hiddenTypes` (the
   monitor types switched off, unique and bounded). Types are saved as the ones switched **off**, so
   a type the server adds later shows as on with nothing to fix in old dashboards.
 - **Missing means default, and a default is never written.** A missing option is drawn as its
@@ -2746,8 +2751,8 @@ for the data that tile holds.
   - **Markers.** Each notice is drawn at its section's centre (SprayDays gives the square mile,
     not the field). The notices of one section are one `pointsPlugin` marker with a count
     (`count: { property: "count" }`); a notice with no section is a marker of its own
-    (`notice:<id>`). They cluster, with summed counts, while the toolbar's Clusters setting is on
-    (radius 40, max zoom 9, as the monitors).
+    (`notice:<id>`). They cluster, with summed counts, while their own Marker Clusters checkbox is
+    on (radius 40, max zoom 9, as the monitors).
   - **Colour and legend from the server.** The colour, the legend row and its label come from
     the pesticides meta's one-level `scales["spray-notice"]` (the user, 2026-11-16, chosen over a
     map-sdk change for unscaled layers), through one `ScaleRef` constant (`NOTICES_SCALE`), since
@@ -2912,8 +2917,9 @@ for the data that tile holds.
   connects them to the widget and to `changeTileOptions`. How each key drives the map: `pollutant`
   is the layer's entry type (shown only with two or more pollutants offered); `type:*`, `inactive` and `inside` are **filters the dashboard applies to
   the monitors' features inside `MapData`** (map-sdk never filters a host's data), and
-  `monitorsDrawn`, which the hidden-marks note reads, stays unfiltered; `clustered` is the
-  monitors plugin's clustering; `basemap` is `map.basemap.select`; `fireAndSmoke` adds or removes
+  `monitorsDrawn`, which the hidden-marks note reads, stays unfiltered; `clustered` (one
+  checkbox) or `clustered:monitors` and `clustered:notices` (one per layer) are each layer's
+  clustering, read through `clusteredOf`; `basemap` is `map.basemap.select`; `fireAndSmoke` adds or removes
   the smoke and fire plugins. The pollutant shown is the one **drawn** (the layer's entry type, or none). The dashboard doesn't subscribe to
   `map.basemap.onFallback`: fallbacks are drawn, not saved. The toolbar and the List button show
   above the loading skeleton, and so do the map's notes (under the toolbar, using

@@ -1647,32 +1647,12 @@ parentheses; search for its title.
 
 ## Map plugins
 
-- **Upgrading to `@sjvair/map-sdk` 1.4.0 (spray notices) and 1.5.0 (options restyle).** _Deferred 2026-12-16
-  (the user; map-sdk #51 released 1.4.0 while the dashboard stays on 1.3.0); 1.5.0 added 2026-12-17 by the
-  coordinator (map-sdk #52)._ (1) **Required with the upgrade:**
-  `MAP_MESSAGES: Record<MessageKey, Message>` (`src/lib/widgets/map/host/messages.ts`) must add the
-  37 new `mapsdk_spray_*` keys, plural forms included (map-sdk README "Changes → 1.4.0"; source
-  `src/lib/data/messages/en.json`; 37 checked 2026-12-17). Nothing breaks while the dashboard stays
-  on 1.3.0. (2) **Optional, the dashboard's own decision:** map-sdk's spray-notices preset
-  (`createSprayNoticesStore`, `sprayNoticesPlugin`, `sprayNoticesOptions`) could replace the
-  dashboard's own notices layer (`src/lib/widgets/map/data/notices.ts`, NoticesLayer/NoticeCard).
-  As map-sdk #51 describes it (not checked here), the preset shows only open or upcoming notices,
-  with no day picker, no filters, no per-notice links, paint-gun badges and a 6-hour refresh. (3)
-  Everything else in 1.4.0 is opt-in (`pointsPlugin` `countChip`, `FormatProvider.shortDateTime`
-  and `shortDate`, `symbols` legends' `unitsLine` and `note`). (4) **1.5.0** (map-sdk README "Changes →
-  1.5.0" and its spec `docs/superpowers/specs/2026-12-17-options-restyle-design.md`; checked against
-  this repo 2026-12-17): **required:** `MAP_MESSAGES` adds `mapsdk_options_group_toggle` ("{label}
-  choices"), `mapsdk_options_clusters_monitors` and `mapsdk_options_clusters_spray_notices`. **Changes
-  that arrive with it:** every toolbar's options rows are restyled (headings not bold, icons in one
-  column, nested rows at the parent's text), and every `group` row becomes a dropdown with a chevron
-  button, including the Monitors menu's Reference-grade and Low-cost groups; check the Map toolbar's
-  tests and screenshots. map-sdk's "Basemap" now reads "Map Style": the dashboard keeps its own text
-  (`messages/en.json`, `mapsdk_options_basemap`), so change it there to match. **Optional:**
-  `settingsGroup`'s `clusters.types` gives a Marker Clusters toggle per layer (keys `clustered:<id>`);
-  the dashboard stores one `clustered` in a tile's options (`src/lib/widgets/map/options.ts`,
-  `toolbar/values.ts`), so adopting it means map-sdk's `carryClustered` when a tile's options are read,
-  and a schema change. **Why deferred:** not part of the HPI or drag work. **Revisit when** the
-  dashboard upgrades map-sdk.
+- **map-sdk 1.4.0's opt-in extras aren't used.** _Deferred 2026-12-17 (map-sdk 1.5.1 upgrade,
+  approved in its spec by the user)._ `pointsPlugin`'s `countChip`, `FormatProvider.shortDateTime`
+  and `shortDate`, and `symbols` legends' `unitsLine` and `note` (map-sdk README "Changes →
+  1.4.0"). **Why:** nothing in the dashboard needs them; the upgrade to `1.5.1` took only what it
+  required, plus per-layer Marker Clusters. **Revisit when** a dashboard layer wants a count pill
+  on icon markers, the short date forms, or a units line or note on a symbols legend.
 
 - **The regions meta doesn't say which types the server simplifies.** _Deferred 2026-11-15
   (step 5 spec 4, Task 12)._ `regions/geojson/?simplify=1` is accepted only for county,
@@ -3171,6 +3151,13 @@ Recorded so nobody re-proposes these without the context. Reopen only with a new
 ## Dropped
 
 - **monitor-map: a selected monitor may show no ring while its panel is open.** _Closed 2026-11-25 (the user), after `monitor-map-c5` traced it:_ not a bug. monitor-map's `selectedStyle: "enlarge"` draws the selected monitor 1.3× with no ring, as 4.3.0 does; only a monitor inside a cluster bubble shows no mark, also as in 4.3.0.
+
+- **Replacing the Map's spray notices layer with map-sdk's spray-notices preset.** _Dropped
+  2026-12-17 by the user (map-sdk 1.5.1 upgrade)._ map-sdk 1.4.0's `createSprayNoticesStore`
+  fetches only the notices open now or upcoming (`getActivePesticideNotices` with no day and no
+  filters) and refreshes every 6 hours; the dashboard's own layer
+  (`src/lib/widgets/map/data/notices.ts`) follows the tile's day stop and its pesticide filters.
+  Swapping would lose both. The dashboard keeps its own layer.
 
 Dropped 2026-09-24 with the user's approval (docs review), each overtaken by later decisions:
 
