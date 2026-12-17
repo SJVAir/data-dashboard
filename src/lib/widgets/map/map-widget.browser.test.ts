@@ -4015,7 +4015,6 @@ type NoticesPlugin = {
 const noticesOf = (map: FakeMap) =>
 	map.plugins.find((p) => p.id === "notices") as unknown as NoticesPlugin | undefined;
 
-/** A Map of county 019 with the spray notices layer (with `filters`, if given). */
 /** The Layers group's Spray Notices row (Settings' Marker Clusters has one by that name too). */
 function noticesRow(screen: Pick<Locator, "getByRole">): Locator {
 	return screen
@@ -4023,6 +4022,7 @@ function noticesRow(screen: Pick<Locator, "getByRole">): Locator {
 		.getByRole("checkbox", { name: "Spray Notices" });
 }
 
+/** A Map of county 019 with the spray notices layer (with `filters`, if given). */
 function noticesMap(filters?: Record<string, unknown>): WidgetInstance {
 	return {
 		...mapWidget({}),
@@ -4329,6 +4329,38 @@ test("an old document's clustered: false unclusters both layers, and a change mo
 		.poll(() => map.plugins.find((p) => p.id === "monitors")!.options)
 		.toMatchObject({ clustered: true });
 	expect(noticesOf(map)!.options.cluster).toBeUndefined();
+});
+
+test("a viewer's per-layer Marker Clusters are held, and back at the owner's they're dropped", async () => {
+	vi.mocked(getMonitors).mockResolvedValue([reading("a")] as never);
+	vi.mocked(getActivePesticideNotices).mockResolvedValue(
+		noticeCollection([sprayNotice("n1", "s1")]) as never
+	);
+	// The owner's old shape: every layer unclustered.
+	const widget = { ...noticesMap(), options: { clustered: false } };
+	const changes = new ViewerChanges();
+	const screen = await showViewer(widget, changes);
+	const map = await madeMap();
+	map.ready = true;
+	await expect.poll(() => pluginIds(map)).toEqual(["focus", "notices", "monitors"]);
+	const noticesBox = clustersRow(screen, "Spray Notices");
+	await expect.element(noticesBox).not.toBeChecked();
+
+	// The notices' clusters on: held in the new shape, the monitors still unclustered.
+	await noticesBox.click();
+	await expect.poll(() => noticesOf(map)?.options.cluster).toBeDefined();
+	expect(map.plugins.find((p) => p.id === "monitors")!.options).toMatchObject({
+		clustered: false
+	});
+	expect(changes.get(widget.id)).toHaveProperty("clusters", { monitors: false });
+	expect(changes.get(widget.id)).toHaveProperty("clustered", undefined);
+	expect(optionsOf()).toEqual({ clustered: false });
+
+	// Back off: the same clustering as the owner's, so nothing is held.
+	await noticesBox.click();
+	await expect.poll(() => noticesOf(map)?.options.cluster).toBeUndefined();
+	expect(changes.get(widget.id)).toBeUndefined();
+	expect(optionsOf()).toEqual({ clustered: false });
 });
 
 test("the Layers row hides notices without unloading them", async () => {

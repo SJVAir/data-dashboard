@@ -179,9 +179,13 @@ export function toOptions(
 		else out.hiddenTypes = [...hidden];
 	}
 	if (clustersChanged) {
-		// Each layer's value, so the old `clustered` can go: only the layers switched off.
+		// Each layer's value, so the old `clustered` can go: only the layers switched off. A layer
+		// with no checkbox now keeps its own saved off (as a hidden row's value is kept); one it
+		// only inherited from `clustered` isn't carried.
 		delete out.clustered;
-		const off = clusterLayers.filter((layer) => !clusters[layer]);
+		const off = CLUSTER_LAYERS.filter((layer) =>
+			clusterLayers.includes(layer) ? !clusters[layer] : current.clusters?.[layer] === false
+		);
 		if (off.length === 0) delete out.clusters;
 		else out.clusters = Object.fromEntries(off.map((layer) => [layer, false]));
 	}

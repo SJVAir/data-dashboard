@@ -524,6 +524,26 @@ describe("marker clusters per layer", () => {
 		).toEqual({ clusters: { monitors: false } });
 	});
 
+	it("a layer's own off is kept while it has no checkbox; an inherited one isn't", () => {
+		// The notices aren't offered now (catalog loading, or not shown): their saved choice stays.
+		expect(
+			toOptions(
+				{ clusters: { notices: false } },
+				{ ...defaults, clustered: false },
+				["clustered"],
+				defaults
+			)
+		).toEqual({ clusters: { monitors: false, notices: false } });
+		expect(
+			toOptions(
+				{ clusters: { monitors: false, notices: false } },
+				{ ...defaults, clustered: true },
+				["clustered"],
+				defaults
+			)
+		).toEqual({ clusters: { notices: false } });
+	});
+
 	it("Reset removes clusters and the old clustered", () => {
 		expect(
 			withoutToolbar({ clustered: false, clusters: { monitors: false }, at: "2026-11-14" })
