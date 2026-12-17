@@ -2320,7 +2320,7 @@ test.describe("schools and child care", () => {
 		};
 		await openSharedDoc(page, valleyDoc);
 		// Ticked types and sites draw only inside a Where: nothing to draw, so it asks for one.
-		await expect(page.getByText("Choose a place for this map in Edit data.")).toBeVisible();
+		await expect(page.getByText("Choose a place for this map in the Data Portal.")).toBeVisible();
 		expect(locationRequests).toHaveLength(0);
 	});
 
