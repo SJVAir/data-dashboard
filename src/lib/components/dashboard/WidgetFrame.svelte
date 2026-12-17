@@ -676,7 +676,7 @@
 		"group bg-card text-card-foreground border-card-border flex min-h-0 flex-col overflow-hidden border",
 		fullscreen
 			? "fixed inset-x-0 top-(--fullscreen-top) bottom-0 z-(--z-fullscreen) overscroll-contain"
-			: "relative [grid-column:1/-1] [grid-row:var(--prow)] scroll-mb-[calc(var(--taskbar-height)+var(--grid-gap))] rounded-lg md:[grid-column:var(--col)] md:[grid-row:var(--row)]",
+			: "relative [grid-column:1/-1] [grid-row:var(--frame-prow)] scroll-mb-[calc(var(--taskbar-height)+var(--grid-gap))] rounded-lg md:[grid-column:var(--frame-col)] md:[grid-row:var(--frame-row)]",
 		// Picked up: the focus ring's look (sky outline, --ring-edge ring) marks it, raised.
 		!fullscreen &&
 			(pickedUp
@@ -690,9 +690,9 @@
 	onkeydown={trapTab}
 	{onfocusin}
 	{onfocusout}
-	style:--col="{rect.x + 1} / span {rect.w}"
-	style:--row="{rect.y + 1} / span {rect.h}"
-	style:--prow="{phoneRow + 1} / span {phoneSpan ?? rect.h}"
+	style:--frame-col="{rect.x + 1} / span {rect.w}"
+	style:--frame-row="{rect.y + 1} / span {rect.h}"
+	style:--frame-prow="{phoneRow + 1} / span {phoneSpan ?? rect.h}"
 	data-testid="widget-{widget.id}"
 	data-flip-id={widget.id}
 	{@attach menuScope(provider)}

@@ -547,6 +547,21 @@ test("dragging a title bar moves the widget on drop", async () => {
 	expect(session.canUndo).toBe(false);
 });
 
+// A frame's place is set with custom properties registered as non-inheriting (src/app.css): a
+// retarget changes them on many frames at once, and if they inherited, every element inside each
+// of those frames would be restyled (the drag's dropped frames, 2026-12-17).
+test("a frame's place stays on the frame, not on its contents", async () => {
+	await seed(halves());
+	await expect.element(titleBar("Readings")).toBeVisible();
+	const section = frame("a");
+	const inside = section.querySelector("h2");
+	if (!inside) throw new Error("No title");
+	for (const name of ["--frame-col", "--frame-row", "--frame-prow"]) {
+		expect(getComputedStyle(section).getPropertyValue(name).trim()).not.toBe("");
+		expect(getComputedStyle(inside).getPropertyValue(name).trim()).toBe("");
+	}
+});
+
 test("a click on the title bar without moving doesn't start a drag", async () => {
 	const { app, session } = await seed(halves());
 	await expect.element(titleBar("Readings")).toBeVisible();
