@@ -70,3 +70,35 @@ test("a jump asked for at measure is for that play only", () => {
 	flip.play(box);
 	expect(running(a, b)).toBe(2);
 });
+
+// Reading a box after another item's animation starts or stops forces the browser to restyle and
+// lay out again, once per item: with a dashboard of frames that made each drag retarget 20–30
+// passes (2026-12-17). `play` stops every running animation, reads every box, then animates.
+test("play reads every box before it starts or stops any animation", () => {
+	const { box, a, b } = setup();
+	const flip = new Flip();
+	flip.measure(box, 12);
+	swap(a, b);
+	flip.play(box);
+	flip.measure(box, 12);
+	// Both somewhere new, while the first moves are still running.
+	a.style.top = "120px";
+	b.style.top = "180px";
+	const calls: string[] = [];
+	for (const el of [a, b]) {
+		const read = el.getBoundingClientRect.bind(el);
+		el.getBoundingClientRect = () => (calls.push("read"), read());
+		const animate = el.animate.bind(el);
+		el.animate = (...args: Parameters<Element["animate"]>) => (
+			calls.push("animate"),
+			animate(...args)
+		);
+		for (const animation of el.getAnimations()) {
+			const cancel = animation.cancel.bind(animation);
+			animation.cancel = () => (calls.push("cancel"), cancel());
+		}
+	}
+	flip.play(box);
+	expect(calls).toEqual(["cancel", "cancel", "read", "read", "animate", "animate"]);
+	expect(running(a, b)).toBe(2);
+});

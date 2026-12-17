@@ -41,12 +41,20 @@ export class Flip {
 		const jump = this.#jump;
 		this.#jump = false;
 		const { duration, easing } = motion(container);
-		for (const [id, el] of items(container)) {
+		// Stop every running animation, then read every box, then animate: a read after an
+		// animation starts or stops makes the browser restyle and lay out again, once per item.
+		const all = [...items(container)];
+		for (const [id] of all) {
 			this.#running.get(id)?.cancel();
 			this.#running.delete(id);
+		}
+		const moves: { id: string; el: HTMLElement; from: DOMRect; to: DOMRect }[] = [];
+		for (const [id, el] of all) {
 			const from = before.get(id);
 			if (!from || jump || id === skip || duration <= 0) continue;
-			const to = el.getBoundingClientRect();
+			moves.push({ id, el, from, to: el.getBoundingClientRect() });
+		}
+		for (const { id, el, from, to } of moves) {
 			const dx = from.left - to.left;
 			const dy = from.top - to.top;
 			const resized =
