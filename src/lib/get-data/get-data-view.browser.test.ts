@@ -3513,7 +3513,7 @@ describe("a type's own options", () => {
 	const optionsButton = (name: string) => column().getByRole("button", { name, exact: true });
 	const optionsPanel = (name: string) => page.getByRole("dialog", { name });
 
-	test("each type's options open from the button beside Show as", async () => {
+	test("each type's options open from the button under Show as", async () => {
 		const month = monthCalendarDraft();
 		const cases: [Draft, string, string][] = [
 			[monitorsDraft(["m1"]), "Chart options", m.get_data_line_at_level()],

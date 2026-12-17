@@ -168,6 +168,15 @@ describe("HPIBlock", () => {
 		expect(props.get("D")).toMatchObject({ value: null, detail: "No value." });
 	});
 
+	// The overall score's percentile is healthier conditions; any other field's is better than.
+	it("reads the overall score's percentile as healthier conditions", async () => {
+		const { block } = make({ on: true, field: "hpi-score", outline: false });
+		await settle();
+		expect(byCode(block).get("A")?.valueText).toBe(
+			"Healthier conditions than 20% of California census tracts"
+		);
+	});
+
 	it("shades a share field by its value, reading as a percent", async () => {
 		const { block } = make({ on: true, field: "hpi-white", outline: false, units: "%" });
 		await settle();
