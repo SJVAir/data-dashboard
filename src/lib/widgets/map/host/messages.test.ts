@@ -17,6 +17,8 @@ describe("map-sdk messages", () => {
 	it("picks the plural form by count", () => {
 		expect(mapMessages("mapsdk_hms_fire_detections", { count: 1 })).toBe("1 fire detection");
 		expect(mapMessages("mapsdk_hms_fire_detections", { count: 3 })).toBe("3 fire detections");
+		expect(mapMessages("mapsdk_spray_notice_count", { count: 1 })).toBe("1 spray notice");
+		expect(mapMessages("mapsdk_spray_notice_count", { count: 4 })).toBe("4 spray notices");
 	});
 
 	it("fills params", () => {
