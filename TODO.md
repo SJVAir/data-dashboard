@@ -22,8 +22,22 @@ end, with the user's yes.
   `overlaps` (with the edge note) for other areas; fields chosen and ordered in the Data Portal;
   tract names opening their profile; the profile's area note opening Ranked tracts; the CSV with
   HPI's attribution and the notes that apply, following the options the tile shows.
-- **Next on the branch:** the HPI branch's final review, then its PR into `main` (the merge needs
-  the user's yes).
+- **After spec 4, from the user's review on the dev server** (2026-12-16; spec 4's final review
+  was done before these, and each was reviewed on its own):
+  - A single field's percentile reads "Better than {percent} of California census tracts"; the
+    overall score keeps "Healthier conditions than …" (HPI meta's new `texts.field_percentile`,
+    sjvair.com #375; the branch is on `@sjvair/sdk` `5.5.0` and `@sjvair/map-sdk` `1.3.0`).
+  - The Map's HPI follows Where (spec 2 amendment, approved): an area's tracts by the Ranked tracts
+    rule, the region the other layers use for a school or point, and nothing with no Where.
+  - Empty states say "…in the Data Portal" ("Edit data" was renamed "Open in Data Portal" on
+    2026-11-19), and "…under What"/"…under Where" in the Data Portal's preview.
+  - The type's options button sits on its own row under Show as, so Show as and the preview don't
+    move when the type changes.
+  - Every flaky test in `DEFERRED.md` fixed or explained (see Done); the no-flakes rule is in
+    `CLAUDE.md`.
+- **Next on the branch:** the PR into `main`. The merge needs the user's yes, and waits for
+  sjvair.com's HPI server changes to be deployed to production (the HPI widgets need its endpoints
+  and `field_percentile`). After the merge, check every pushed commit landed (`git cherry`).
 
 - **v1.1.0** (2026-12-09, PR #82, tag only) added the welcome tour, a Data Portal tour, a viewer tour on
   live share links, Help → "How do I…", Add widget → Map through the Data Portal, and "Clear browser
